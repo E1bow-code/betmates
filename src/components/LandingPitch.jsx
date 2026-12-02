@@ -1,4 +1,5 @@
 import { OddsIcon, TrackerIcon, SocialIcon } from './icons/NavIcons.jsx'
+import LandingPreview from './LandingPreview.jsx'
 
 // Shown above the sign-up form for a first-time, logged-out visitor (see
 // AuthPage.jsx - only in signup mode, never in signin, so a returning
@@ -32,6 +33,8 @@ export default function LandingPitch({ onGetStarted }) {
         BetMates compares odds across the major UK bookmakers, logs the bets you back - your pick, your stake - and keeps the score
         with your mates, so "I called it" actually means something.
       </p>
+
+      <LandingPreview />
 
       <div className="landing-features">
         {FEATURES.map(({ Icon, title, body }) => (

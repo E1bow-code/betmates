@@ -1053,6 +1053,36 @@ body.slip-bar-open .app-content {
 
 .landing-cta { width: 100%; max-width: 300px; }
 
+/* LandingPreview.jsx - a static, clearly-tagged "Example" group board on the
+   signed-out landing so a visitor sees the product before the email ask. The
+   frame sits on --surface-2 so the inner .leaderboard-row cards (--surface)
+   stand out; the #1 row keeps its green rank/border-left accent to read as
+   top even where its own --surface-2 blends with the frame. */
+.landing-preview {
+  margin: var(--space-10) 0 var(--space-12);
+  padding: var(--space-8);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+.landing-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-6);
+}
+.landing-preview-title { font-weight: 700; font-size: var(--text-sm); color: var(--text-dim); }
+.landing-preview-tag {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sharp);
+  padding: 1px var(--space-4);
+}
+
 /* 880px, not the 860px this used to be - matches the one breakpoint every
    other desktop-layout-shift in the app uses (BottomNav's sidebar switch,
    etc.) instead of desyncing the auth page's own responsive behavior by
