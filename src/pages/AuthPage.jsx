@@ -14,6 +14,22 @@ function todayMinusYears(years) {
   return d.toISOString().slice(0, 10)
 }
 
+// The date input's `max` attribute stops the picker UI offering an under-18
+// date, but it's not a real guard: a typed/pasted/programmatic value sails
+// past it in several browsers, and nothing stops an empty field either. Age
+// is a legal gate here, so compute it and block on submit rather than trust
+// the control. Returns null for an absent or unparseable date.
+function ageFromDob(dob) {
+  if (!dob) return null
+  const d = new Date(dob)
+  if (Number.isNaN(d.getTime())) return null
+  const now = new Date()
+  let age = now.getFullYear() - d.getFullYear()
+  const m = now.getMonth() - d.getMonth()
+  if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age -= 1
+  return age
+}
+
 export default function AuthPage() {
   const { signUp, signIn } = useAuth()
   const [mode, setMode] = useState('signup')
@@ -54,6 +70,9 @@ export default function AuthPage() {
     try {
       if (mode === 'signup') {
         if (!acceptedTerms) throw new Error('You must confirm your age and accept the Terms to continue.')
+        const age = ageFromDob(dob)
+        if (age == null) throw new Error('Please enter a valid date of birth.')
+        if (age < 18) throw new Error('You must be 18 or older to use BetMates.')
         const referredByCode = localStorage.getItem(PENDING_REFERRAL_KEY)
         localStorage.removeItem(PENDING_REFERRAL_KEY)
         const newUser = await signUp({ email, password, displayName, dob, referredByCode })
@@ -182,7 +201,8 @@ export default function AuthPage() {
               <label className="field-check">
                 <input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} />
                 <span>
-                  I confirm I am 18 or older and accept the <Link to="/legal">Terms &amp; Responsible Gambling notice</Link>.
+                  I confirm I am 18 or older and accept the <Link to="/legal">Terms</Link>, <Link to="/legal">Privacy Policy</Link>{' '}
+                  and Responsible Gambling notice.
                 </span>
               </label>
             </>

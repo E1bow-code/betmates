@@ -10,7 +10,7 @@ const FEATURES = [
   {
     Icon: OddsIcon,
     title: 'Every sport, one place',
-    body: 'Football, racing, UFC, tennis and more, compared across every major UK bookmaker - with real links straight to the bet.'
+    body: 'Football, racing, UFC, tennis and more, compared across the major UK bookmakers - with real links straight to the bet.'
   },
   {
     Icon: TrackerIcon,
@@ -29,8 +29,8 @@ export default function LandingPitch({ onGetStarted }) {
     <div className="landing-pitch">
       <h2 className="landing-pitch-title">Odds are, you talk a big game.</h2>
       <p className="landing-pitch-lead">
-        BetMates compares odds across every major bookmaker, logs what you'd have staked, and keeps the score with your mates - so
-        "I called it" actually means something.
+        BetMates compares odds across the major UK bookmakers, logs the bets you back - your pick, your stake - and keeps the score
+        with your mates, so "I called it" actually means something.
       </p>
 
       <div className="landing-features">
