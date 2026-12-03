@@ -34,7 +34,7 @@ Goal: ship a small, sharp casual-friends product; park the rest.
 ## Phase 2 - Sign-up friction  *(friend's feedback item 5)*
 - [x] "Try it without an account" demo mode (seeded local backend, banner, one-tap "Create free account")
 - [ ] Prompt to create an account when they try to save / invite mates
-- [ ] "Continue with Google" (needs Supabase Google provider + Google OAuth
+- [~] "Continue with Google": code done (see docs/google-sign-in.md); needs Supabase Google provider + Google OAuth
       client - **owner action**, free)
 - [ ] Measure: sign-ups per landing visit (simple counter, no heavy analytics)
 

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { analytics } from '../lib/analyticsClient.js'
 import { useAuth } from '../context/AuthContext.jsx'
-import { requestPasswordReset } from '../lib/dataStore.js'
+import { requestPasswordReset, signInWithGoogle } from '../lib/dataStore.js'
 import { isSupabaseConfigured } from '../lib/supabaseClient.js'
 import { fetchSportPhoto } from '../api/photoClient.js'
 import { PENDING_REFERRAL_KEY } from '../lib/referral.js'
@@ -31,7 +31,7 @@ function ageFromDob(dob) {
 }
 
 export default function AuthPage() {
-  const { signUp, signIn } = useAuth()
+  const { signUp, signIn, signOut, pendingProfile, completeProfile } = useAuth()
   const [mode, setMode] = useState('signup')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -42,6 +42,7 @@ export default function AuthPage() {
   const [submitting, setSubmitting] = useState(false)
   const [resetSent, setResetSent] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [googleBusy, setGoogleBusy] = useState(false)
   const [bannerUrl, setBannerUrl] = useState(null)
 
   useEffect(() => {
@@ -56,6 +57,41 @@ export default function AuthPage() {
       await requestPasswordReset(email)
       setResetSent(true)
       analytics.capture('password_reset_requested')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function handleGoogle() {
+    setError(null)
+    setGoogleBusy(true)
+    try {
+      await signInWithGoogle() // navigates away to Google; on success this page is gone
+    } catch (err) {
+      setError(err.message)
+      setGoogleBusy(false)
+    }
+  }
+
+  // Back from Google with a session but no profile yet: collect what the
+  // sign-up form would have (name, date of birth, terms) so the 18+ gate and
+  // accepted-terms stamp apply to Google sign-ups exactly as to email ones.
+  async function handleCompleteProfile(e) {
+    e.preventDefault()
+    setError(null)
+    setSubmitting(true)
+    try {
+      if (!acceptedTerms) throw new Error('You must confirm your age and accept the Terms to continue.')
+      const age = ageFromDob(dob)
+      if (age == null) throw new Error('Please enter a valid date of birth.')
+      if (age < 18) throw new Error('You must be 18 or older to use BetMates.')
+      const referredByCode = localStorage.getItem(PENDING_REFERRAL_KEY)
+      localStorage.removeItem(PENDING_REFERRAL_KEY)
+      const newUser = await completeProfile({ displayName: displayName || pendingProfile.suggestedName, dob, referredByCode })
+      analytics.identify(newUser.id)
+      analytics.capture('user_signed_up', { referred: !!referredByCode, method: 'google' })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -88,6 +124,51 @@ export default function AuthPage() {
     } finally {
       setSubmitting(false)
     }
+  }
+
+  if (pendingProfile) {
+    return (
+      <div className="auth-page" style={bannerUrl ? { backgroundImage: `url(${bannerUrl})` } : undefined}>
+        <div className="auth-page-scrim" />
+        <div className="auth-card">
+          <h1 className="auth-title">
+            <img src="/favicon.svg" alt="" className="auth-logo-mark" />
+            BetMates
+          </h1>
+          <p className="auth-subtitle">One last step, {pendingProfile.suggestedName || 'mate'}</p>
+          <p className="hint">Signed in with Google as {pendingProfile.email}. Just confirm a couple of things:</p>
+          <form className="auth-form" onSubmit={handleCompleteProfile}>
+            <label className="field">
+              <span>Display name</span>
+              <input
+                value={displayName || pendingProfile.suggestedName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                required
+                maxLength={30}
+              />
+            </label>
+            <label className="field">
+              <span>Date of birth</span>
+              <input type="date" value={dob} onChange={(e) => setDob(e.target.value)} max={todayMinusYears(18)} required />
+            </label>
+            <label className="field-check">
+              <input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} />
+              <span>
+                I confirm I am 18 or older and accept the <Link to="/legal">Terms</Link>, <Link to="/legal">Privacy Policy</Link> and
+                Responsible Gambling notice.
+              </span>
+            </label>
+            {error && <div className="auth-error">{error}</div>}
+            <button className="btn btn-primary" type="submit" disabled={submitting}>
+              {submitting ? 'Please wait…' : 'Finish and start'}
+            </button>
+            <button className="auth-forgot-link" type="button" onClick={signOut}>
+              Use a different account
+            </button>
+          </form>
+        </div>
+      </div>
+    )
   }
 
   if (mode === 'reset') {
@@ -155,6 +236,21 @@ export default function AuthPage() {
             Sign in
           </button>
         </div>
+
+        {isSupabaseConfigured && (
+          <>
+            <button className="btn btn-secondary auth-google" type="button" onClick={handleGoogle} disabled={googleBusy}>
+              <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
+                <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" />
+                <path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z" />
+                <path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z" />
+                <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z" />
+              </svg>
+              {googleBusy ? 'Opening Google…' : 'Continue with Google'}
+            </button>
+            <p className="auth-or">or use your email</p>
+          </>
+        )}
 
         <form className="auth-form" onSubmit={handleSubmit}>
           {mode === 'signup' && (

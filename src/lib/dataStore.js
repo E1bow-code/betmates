@@ -327,6 +327,18 @@ export async function signUp({ email, password, displayName, dob, referredByCode
   const authUser = data.user
   if (!authUser) throw new Error('Sign-up failed - check your inbox to confirm your email, then sign in.')
 
+  return createProfileRows({ id: authUser.id, email, displayName, dob, referredByCode })
+}
+
+/**
+ * Inserts the profiles + profile_private rows for an already-authenticated
+ * Supabase user. Shared by the email/password signUp above and by Google
+ * sign-in's "one last step" (completeProfile) - both end the same way, so the
+ * 18+ date of birth and accepted-terms stamp are recorded identically.
+ * @param {{id: string, email: string, displayName: string, dob: string, referredByCode?: string|null}} params
+ * @returns {Promise<Profile|null>}
+ */
+async function createProfileRows({ id, email, displayName, dob, referredByCode }) {
   // A bad/stale referral code should never block sign-up - look it up
   // best-effort and just leave referred_by null if it doesn't resolve.
   let referredBy = null
@@ -342,7 +354,7 @@ export async function signUp({ email, password, displayName, dob, referredByCode
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
     .insert({
-      id: authUser.id,
+      id,
       display_name: displayName,
       accepted_terms_at: new Date().toISOString(),
       referred_by: referredBy
@@ -353,12 +365,54 @@ export async function signUp({ email, password, displayName, dob, referredByCode
 
   const { data: privateProfile, error: privateError } = await supabase
     .from('profile_private')
-    .insert({ id: authUser.id, email, date_of_birth: dob })
+    .insert({ id, email, date_of_birth: dob })
     .select()
     .single()
   if (privateError) throw privateError
 
   return mapProfile(profile, privateProfile)
+}
+
+// "Continue with Google": hands off to Google and comes back to the site root
+// signed in to Supabase - but with NO profile row yet, since profiles are
+// created client-side (above). getPendingProfileUser/completeProfile below
+// handle that gap. Needs the Google provider enabled in Supabase (see
+// docs/google-sign-in.md); without it Supabase returns an error we surface.
+export async function signInWithGoogle() {
+  if (!isSupabaseConfigured) throw new Error('Google sign-in needs a connected Supabase project.')
+  const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + '/' } })
+  if (error) throw error
+}
+
+// Signed in with Supabase (typically just back from Google) but no profile
+// row yet -> returns what we know so the "one last step" form can prefill the
+// name. null when there's no session, or the profile already exists.
+/** @returns {Promise<{id: string, email: string, suggestedName: string}|null>} */
+export async function getPendingProfileUser() {
+  if (!isSupabaseConfigured) return null
+  const { data } = await supabase.auth.getSession()
+  const authUser = data.session?.user
+  if (!authUser) return null
+  const { data: profile } = await supabase.from('profiles').select('id').eq('id', authUser.id).maybeSingle()
+  if (profile) return null
+  const meta = authUser.user_metadata ?? {}
+  return { id: authUser.id, email: authUser.email ?? '', suggestedName: String(meta.full_name ?? meta.name ?? '').slice(0, 30) }
+}
+
+// The 18+ gate for Google sign-ups, which skip the sign-up form's date of
+// birth box: same age rule and the same stamped rows as signUp.
+/**
+ * @param {{displayName: string, dob: string, referredByCode?: string|null}} params
+ * @returns {Promise<Profile|null>}
+ */
+export async function completeProfile({ displayName, dob, referredByCode }) {
+  if (!isSupabaseConfigured) throw new Error('Not connected to a backend.')
+  const age = Math.floor((Date.now() - new Date(dob).getTime()) / (365.25 * 24 * 3600 * 1000))
+  if (!(age >= 18)) throw new Error('You must be 18 or older to use BetMates.')
+  const { data } = await supabase.auth.getSession()
+  const authUser = data.session?.user
+  if (!authUser) throw new Error('Your Google sign-in expired - please try again.')
+  return createProfileRows({ id: authUser.id, email: authUser.email ?? '', displayName, dob, referredByCode })
 }
 
 /**

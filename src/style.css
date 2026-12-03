@@ -1005,6 +1005,9 @@ body.slip-bar-open .app-content {
 
 .landing-cta { width: 100%; max-width: 300px; }
 .landing-cta + .landing-cta { margin-top: var(--space-8); }
+.auth-google { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-8); }
+.auth-google svg { flex: none; margin-right: var(--space-8); }
+.auth-or { margin: var(--space-12) 0 var(--space-12); text-align: center; font-size: var(--text-sm); color: var(--text-dim); }
 /* Demo mode ("Try it without an account"): a sticky strip above the app. */
 .demo-banner { position: sticky; top: 0; z-index: 70; display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); padding: var(--space-6) var(--space-12); background: var(--surface-2); border-bottom: 1px solid var(--border); font-size: var(--text-sm); color: var(--text); }
 .demo-banner .btn { flex: none; }

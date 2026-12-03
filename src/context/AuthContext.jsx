@@ -21,11 +21,14 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true)
   const [passwordRecovery, setPasswordRecovery] = useState(false)
   const [recoveryFailed, setRecoveryFailed] = useState(false)
+  // Signed in with Google but no profile yet - AuthPage shows the "one last step" form.
+  const [pendingProfile, setPendingProfile] = useState(null)
 
   useEffect(() => {
     dataStore
       .getSession()
-      .then((sessionUser) => {
+      .then(async (sessionUser) => {
+        if (!sessionUser) setPendingProfile(await dataStore.getPendingProfileUser().catch(() => null))
         setUser(sessionUser)
         // Identify returning visitors so their anonymous pre-consent session
         // is merged with their known profile when posthog is initialised.
@@ -68,6 +71,13 @@ export function AuthProvider({ children }) {
     return newUser
   }, [])
 
+  const completeProfile = useCallback(async (fields) => {
+    const created = await dataStore.completeProfile(fields)
+    setUser(created)
+    setPendingProfile(null)
+    return created
+  }, [])
+
   const signIn = useCallback(async (fields) => {
     const existing = await dataStore.signIn(fields)
     setUser(existing)
@@ -80,6 +90,7 @@ export function AuthProvider({ children }) {
     // from the signed-out user's distinct ID.
     analytics.reset()
     setUser(null)
+    setPendingProfile(null)
   }, [])
 
   // Re-pulls the full profile row rather than an optimistic patch - unlike
@@ -188,6 +199,8 @@ export function AuthProvider({ children }) {
         loading,
         passwordRecovery,
         recoveryFailed,
+        pendingProfile,
+        completeProfile,
         signUp,
         signIn,
         signOut,
