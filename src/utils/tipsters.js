@@ -20,7 +20,7 @@ export const MIN_SETTLED_TO_RANK = 3
 // over the same visible posts the board already uses, and is null for anyone
 // below clvSummary's own sample gate - so it reads as "shown where earned",
 // same omit-rather-than-fake rule as the ROI/streak stats.
-export function computeTipsterRankings(publicFeed, window = 'all', closes = {}) {
+export function computeTipsterRankings(publicFeed, window = 'all', closes = {}, sport = 'all') {
   if (!publicFeed) return null
 
   const names = new Map()
@@ -28,6 +28,7 @@ export function computeTipsterRankings(publicFeed, window = 'all', closes = {}) 
   const byUser = new Map()
   for (const post of publicFeed) {
     if (post.stakeHidden) continue // no visible stake -> no real P&L to rank on
+    if (sport !== 'all' && post.sport !== sport) continue // per-sport board (football / UFC / boxing ...)
     if (post.settledAt && !isWithinWindow(post.settledAt, window)) continue
     if (!names.has(post.userId)) {
       names.set(post.userId, post.authorName ?? 'Someone')

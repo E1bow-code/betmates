@@ -12,7 +12,7 @@ const EXACT = {
   '/odds': 'Odds',
   '/groups': 'Mates',
   '/friends': 'Friends',
-  '/explore': 'Explore',
+  '/explore': 'Leaderboards',
   '/tracker': 'Tracker',
   '/insights': 'Insights',
   '/achievements': 'Achievements',

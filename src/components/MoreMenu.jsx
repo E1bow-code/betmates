@@ -7,6 +7,7 @@ import { useDelayedClose } from '../lib/useDelayedClose.js'
 import { MoreIcon } from './icons/NavIcons.jsx'
 import { MORE_MENU_ICONS } from './icons/MoreMenuIcons.jsx'
 import { backdropDismissProps } from '../lib/sheetDismiss.js'
+import { SHOW_EXTRAS } from '../lib/features.js'
 
 // One-line "what's in here" blurbs for the three top-level destinations, so
 // the menu explains where each row goes rather than making the label do all
@@ -15,7 +16,7 @@ import { backdropDismissProps } from '../lib/sheetDismiss.js'
 const ITEM_DESC = {
   '/odds': 'Best odds across the bookies',
   '/messages': 'Chats with your mates',
-  '/explore': 'Leaderboards, tipsters, and sport news'
+  '/explore': 'Best bettors by sport'
 }
 
 const EXPANDED_KEY = 'betmates:moreMenuExpanded'
@@ -25,9 +26,8 @@ const GROUPS = [
     key: 'stats',
     label: 'Stats & History',
     items: [
-      { to: '/achievements', label: 'Achievements' },
       { to: '/insights', label: 'Insights' },
-      { to: '/hall-of-fame', label: 'Hall of Fame' }
+      ...(SHOW_EXTRAS ? [{ to: '/achievements', label: 'Achievements' }, { to: '/hall-of-fame', label: 'Hall of Fame' }] : [])
     ]
   },
   {
@@ -163,7 +163,7 @@ function MoreMenuContents({ groups, expanded, onToggleGroup, onNavigate }) {
     <div className="more-menu-list">
       <MoreMenuItem to="/odds" label="Discover" desc={ITEM_DESC['/odds']} featured onNavigate={onNavigate} />
       <MoreMenuItem to="/messages" label="Messages" desc={ITEM_DESC['/messages']} badge={hasUnseenMessages} onNavigate={onNavigate} />
-      <MoreMenuItem to="/explore" label="Explore" desc={ITEM_DESC['/explore']} onNavigate={onNavigate} />
+      <MoreMenuItem to="/explore" label="Leaderboards" desc={ITEM_DESC['/explore']} onNavigate={onNavigate} />
       {groups.map((group) => (
         <div key={group.key} className="more-menu-group">
           <button type="button" className="more-menu-group-toggle" onClick={() => onToggleGroup(group.key)}>

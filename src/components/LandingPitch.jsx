@@ -21,7 +21,7 @@ const FEATURES = [
   {
     Icon: SocialIcon,
     title: 'Answer to your mates',
-    body: "Group leaderboards, head-to-head, Hall of Fame. The receipts stay whether you're up or down."
+    body: "Leaderboards for every sport - football, UFC, boxing and more. The receipts stay whether you're up or down."
   }
 ]
 

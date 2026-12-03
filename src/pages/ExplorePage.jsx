@@ -7,6 +7,9 @@ import { computeStats } from '../utils/trackerStats.js'
 import { formatRelativeTime } from '../utils/format.js'
 import { LEADERBOARD_WINDOWS, isWithinWindow } from '../utils/dateWindows.js'
 import { computeTipsterRankings } from '../utils/tipsters.js'
+import { leaderboardSports } from '../utils/groupLeaderboard.js'
+import { SHOW_EXTRAS } from '../lib/features.js'
+import SportChips from '../components/SportChips.jsx'
 import { computeBookmakerScoreboard } from '../utils/bookmakerScoreboard.js'
 import { computeTrendingPicks } from '../utils/trending.js'
 import TipsterLeaderboard from '../components/TipsterLeaderboard.jsx'
@@ -52,6 +55,8 @@ export default function ExplorePage() {
   const [followedParticipants, setFollowedParticipants] = useState(null)
   const [newsFilter, setNewsFilter] = useState('all')
   const [leaderboardWindow, setLeaderboardWindow] = useState('all')
+  // 'all' or a sport key - the global "best bettor in football / UFC / boxing" filter
+  const [sport, setSport] = useState('all')
 
   useEffect(() => {
     if ((tab === 'leaderboard' || tab === 'bookmakers') && feed === null) refreshOwnFeed()
@@ -66,6 +71,7 @@ export default function ExplorePage() {
     const byUser = new Map()
     for (const post of [...feed, ...publicFeed]) {
       if (post.stakeHidden) continue
+      if (sport !== 'all' && post.sport !== sport) continue
       if (post.settledAt && !isWithinWindow(post.settledAt, leaderboardWindow)) continue
       const name = post.memberNames?.[post.userId] ?? post.authorName ?? 'Someone'
       if (!names.has(post.userId)) names.set(post.userId, name)
@@ -76,7 +82,10 @@ export default function ExplorePage() {
       .map(([userId, posts]) => ({ userId, name: names.get(userId), ...computeStats(posts) }))
       .filter((row) => row.settledCount > 0)
       .sort((a, b) => b.profit - a.profit)
-  }, [feed, publicFeed, leaderboardWindow])
+  }, [feed, publicFeed, leaderboardWindow, sport])
+
+  // Sports that have settled bets anywhere the user can see - drives the chips.
+  const boardSports = useMemo(() => leaderboardSports([...(feed ?? []), ...(publicFeed ?? [])]), [feed, publicFeed])
 
   // Once the public feed loads, pull the closing lines for every fixture its
   // posts reference so the tipster board can show each tipster's CLV.
@@ -88,8 +97,8 @@ export default function ExplorePage() {
   }, [publicFeed])
 
   const tipsterRankings = useMemo(
-    () => computeTipsterRankings(publicFeed, leaderboardWindow, closes),
-    [publicFeed, leaderboardWindow, closes]
+    () => computeTipsterRankings(publicFeed, leaderboardWindow, closes, sport),
+    [publicFeed, leaderboardWindow, closes, sport]
   )
 
   const bookmakerRows = useMemo(() => {
@@ -137,7 +146,7 @@ export default function ExplorePage() {
       <SportHeroBanner sport="explore" />
       <div className="topbar">
         <div className="topbar-row">
-          <h1>Explore</h1>
+          <h1>Leaderboards</h1>
         </div>
         <div className="sport-switcher">
           <button
@@ -158,6 +167,8 @@ export default function ExplorePage() {
           >
             <BankIcon width={14} height={14} /> Bookmakers
           </button>
+          {SHOW_EXTRAS && (
+            <>
           <button
             className={(tab === 'news' ? CHIP_PILL_ACTIVE + ' sport-pill active' : CHIP_PILL + ' sport-pill') + ' icon-row'}
             onClick={() => setTab('news')}
@@ -167,6 +178,8 @@ export default function ExplorePage() {
           <button className={tab === 'fantasy' ? CHIP_PILL_ACTIVE + ' sport-pill active' : CHIP_PILL + ' sport-pill'} onClick={() => setTab('fantasy')}>
             Fantasy
           </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -198,7 +211,7 @@ export default function ExplorePage() {
 
           <p className="hint">
             Ranked by profit across every group you're in, plus the public feed - hidden-stake bets don't count.{' '}
-            <Link to="/hall-of-fame">See the all-time Hall of Fame →</Link>
+            {SHOW_EXTRAS && <Link to="/hall-of-fame">See the all-time Hall of Fame →</Link>}
           </p>
 
           {leaderboardRows && leaderboardRows.length > 0 && (
@@ -212,6 +225,7 @@ export default function ExplorePage() {
             />
           )}
 
+          <SportChips sports={boardSports} value={sport} onChange={setSport} />
           <div className="mode-switcher">
             {LEADERBOARD_WINDOWS.map((w) => (
               <button
@@ -268,7 +282,10 @@ export default function ExplorePage() {
       )}
 
       {tab === 'tipsters' && (
+        <>
+        <SportChips sports={boardSports} value={sport} onChange={setSport} />
         <TipsterLeaderboard rows={tipsterRankings} window={leaderboardWindow} onWindowChange={setLeaderboardWindow} currentUserId={user.id} />
+        </>
       )}
 
       {tab === 'bookmakers' && <BookmakerScoreboard rows={bookmakerRows} />}

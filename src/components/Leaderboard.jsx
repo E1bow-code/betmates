@@ -4,7 +4,7 @@ import { computeGroupLeaderboard, computeGroupClvLeaderboard, leaderboardSports 
 import { rankDeltas } from '../utils/rankMovement.js'
 import { leaderboardGap } from '../utils/leaderboardGap.js'
 import { LEADERBOARD_WINDOWS, formatPeriod } from '../utils/dateWindows.js'
-import { SPORT_LABEL } from '../lib/sportsConfig.js'
+import SportChips from './SportChips.jsx'
 import * as dataStore from '../lib/dataStore.js'
 import Avatar from './Avatar.jsx'
 import UserLink from './UserLink.jsx'
@@ -151,18 +151,7 @@ export default function Leaderboard({ posts, memberNames, currentUserId, closes 
               </button>
             ))}
           </div>
-          {metric === 'profit' && sports.length > 1 && (
-            <div className="mode-switcher leaderboard-sports" role="group" aria-label="Filter by sport">
-              <button className={sport === 'all' ? 'mode-tab active' : 'mode-tab'} onClick={() => setSport('all')}>
-                All sports
-              </button>
-              {sports.map((key) => (
-                <button key={key} className={sport === key ? 'mode-tab active' : 'mode-tab'} onClick={() => setSport(key)}>
-                  {SPORT_LABEL[key] ?? key}
-                </button>
-              ))}
-            </div>
-          )}
+          {metric === 'profit' && <SportChips sports={sports} value={sport} onChange={setSport} />}
           {!rows.length && (
             <p className="hint">
               {metric === 'clv' ? "Not enough single-leg bets with a recorded closing line yet." : 'Nothing settled in this window.'}

@@ -17,7 +17,7 @@ phase are independent unless noted.
 ## Phase 1 - Cut the scope  *(biggest win for focus, cost and bugs)*
 Goal: ship a small, sharp casual-friends product; park the rest.
 - [ ] Decide the core loop: **create group -> log a bet -> settle -> leaderboard**
-- [ ] Trim nav to that core (BottomNav + MoreMenu); hide the rest behind a flag
+- [x] Trim menu to the core; Achievements, Hall of Fame links, News and Fantasy tabs parked behind `VITE_SHOW_EXTRAS` (`src/lib/features.js`)
 - [ ] Park monetisation (BetMates Plus, paid groups, affiliate-heavy surfaces)
 - [x] AI coach (CoachGPT, bet reviews, coach takes, value-alert pushes, coach crons) fully REMOVED; only Sage (optional, off by default) can still call a paid model, and only if `AI_ENABLED=true` (`src/lib/aiKillSwitch.js`)
 - [ ] Park the AI-agent fleet (Coco/Sage/Bea/Nova crons + Discord)
@@ -27,7 +27,7 @@ Goal: ship a small, sharp casual-friends product; park the rest.
 
 ## Phase 1b - The new core  *(what the product is actually about)*
 - [x] Per-sport leaderboards inside each group (football / UFC / boxing ... chips on the profit board)
-- [ ] Global per-sport "best bettor" board across all public bets
+- [x] Global per-sport "best bettor" boards (Leaderboards page: profit board + Tipsters, filterable by sport)
 - [x] One-tap "Share" button on every bet (group feed + Tracker): win card for winners, slip otherwise, with a join/referral link attached
 - [ ] Sport filter chips on the group leaderboard and feed
 

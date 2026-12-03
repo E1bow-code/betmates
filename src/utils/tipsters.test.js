@@ -88,3 +88,15 @@ test('computeTipsterRankings leaves clv null when no closing lines are known', (
   assert.equal(ranked.length, 1)
   assert.equal(ranked[0].clv, null)
 })
+
+test('computeTipsterRankings can rank a single sport (best bettor per category)', () => {
+  const mk = (userId, sport, status, ret) => ({ userId, authorName: userId, sport, stake: 10, status, potentialReturn: ret, settledAt: '2026-08-01T12:00:00Z' })
+  const feed = [
+    ...[1, 2, 3].map(() => mk('fballer', 'football', 'won', 20)),
+    ...[1, 2, 3].map(() => mk('fballer', 'ufc', 'lost', 0)),
+    ...[1, 2, 3].map(() => mk('fighter', 'ufc', 'won', 30)),
+    ...[1, 2, 3].map(() => mk('fighter', 'football', 'lost', 0))
+  ]
+  assert.equal(computeTipsterRankings(feed, 'all', {}, 'football')[0].userId, 'fballer')
+  assert.equal(computeTipsterRankings(feed, 'all', {}, 'ufc')[0].userId, 'fighter')
+})
