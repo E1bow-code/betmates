@@ -1613,6 +1613,9 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
   cursor: pointer;
 }
 .mode-tab.active { background: var(--accent); color: var(--accent-ink); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.4), 0 2px 6px rgba(var(--accent-rgb), 0.3); }
+/* Sport chips on the group leaderboard: a group can span many sports, so let the row scroll sideways on a phone rather than clipping (the base .mode-switcher hides overflow). */
+.mode-switcher.leaderboard-sports { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.leaderboard-sports .mode-tab { flex: none; white-space: nowrap; }
 
 .group-chat { display: flex; flex-direction: column; gap: var(--space-12); }
 .chat-messages { display: flex; flex-direction: column; gap: var(--space-10); }

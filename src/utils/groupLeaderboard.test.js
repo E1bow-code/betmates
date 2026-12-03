@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { computeGroupLeaderboard, computeGroupClvLeaderboard, computeSeasonWinner, computeSeasonClvWinner } from './groupLeaderboard.js'
+import { computeGroupLeaderboard, leaderboardSports, computeGroupClvLeaderboard, computeSeasonWinner, computeSeasonClvWinner } from './groupLeaderboard.js'
 
 // A group bet post. Defaults to a settled win; override per case.
 const post = (over) => ({
@@ -177,4 +177,30 @@ test('computeSeasonClvWinner returns null when nobody clears the CLV sample that
   const closes = { 'fx1|h2h|Home': 2.0 }
   const posts = [post({ userId: 'A', settledAt: '2026-07-10T12:00:00Z', selections: [leg(2.4)] })]
   assert.equal(computeSeasonClvWinner(posts, names, closes, '2026-07'), null)
+})
+
+test('computeGroupLeaderboard can rank one sport on its own', () => {
+  const posts = [
+    post({ userId: 'A', sport: 'football' }),
+    post({ userId: 'A', sport: 'football' }),
+    post({ userId: 'B', sport: 'ufc' }),
+    post({ userId: 'B', sport: 'football', status: 'lost', potentialReturn: 0 })
+  ]
+  const football = computeGroupLeaderboard(posts, names, 'all', 'football')
+  assert.deepEqual(football.map((r) => [r.name, r.profit]), [['Ace', 20], ['Bee', -10]])
+  const ufc = computeGroupLeaderboard(posts, names, 'all', 'ufc')
+  assert.deepEqual(ufc.map((r) => [r.name, r.profit]), [['Bee', 10]])
+  // 'all' (and the default) still counts every sport
+  assert.equal(computeGroupLeaderboard(posts, names, 'all', 'all').find((r) => r.name === 'Bee').profit, 0)
+})
+
+test('leaderboardSports lists only sports with settled visible bets, busiest first', () => {
+  const posts = [
+    post({ sport: 'ufc' }),
+    post({ sport: 'football' }),
+    post({ sport: 'football' }),
+    post({ sport: 'boxing', status: 'open' }),
+    post({ sport: 'racing', stakeHidden: true })
+  ]
+  assert.deepEqual(leaderboardSports(posts), ['football', 'ufc'])
 })

@@ -8,7 +8,11 @@ import { computeStats, computeStreak } from './trackerStats.js'
 import { isWithinWindow, isWithinPeriod } from './dateWindows.js'
 import { clvSummary } from './clv.js'
 
-export function computeGroupLeaderboard(posts, memberNames, window = 'all') {
+// `sport` narrows the board to one sport's bets ('football', 'ufc', 'boxing'...)
+// so a group can crown a best football punter separately from its best UFC one;
+// 'all' (the default) keeps every existing caller's behaviour. The win STREAK
+// stays all-sports on purpose - it's "right now" form, not a per-sport stat.
+export function computeGroupLeaderboard(posts, memberNames, window = 'all', sport = 'all') {
   const byUser = new Map()
   // A member's current win streak is "right now", not "within the ranking
   // window", so it's computed off their whole group history (all posts,
@@ -19,6 +23,7 @@ export function computeGroupLeaderboard(posts, memberNames, window = 'all') {
     if (!allByUser.has(post.userId)) allByUser.set(post.userId, [])
     allByUser.get(post.userId).push(post)
     if (post.stakeHidden) continue // no visible stake -> no real P&L to rank on
+    if (sport !== 'all' && post.sport !== sport) continue
     if (post.settledAt && !isWithinWindow(post.settledAt, window)) continue
     if (!byUser.has(post.userId)) byUser.set(post.userId, [])
     byUser.get(post.userId).push(post)
@@ -100,4 +105,16 @@ export function computeSeasonClvWinner(posts, memberNames, closes, period) {
   const periodPosts = posts.filter((post) => isWithinPeriod(post.settledAt, period))
   const rows = computeGroupClvLeaderboard(periodPosts, memberNames, closes, 'all')
   return rows[0] ?? null
+}
+
+// Sports that actually have a settled, visible-stake bet in this group, most
+// bets first - drives which sport chips the leaderboard offers (no chip for a
+// sport nobody's bet on, and no chips at all for a single-sport group).
+export function leaderboardSports(posts) {
+  const counts = new Map()
+  for (const post of posts) {
+    if (post.stakeHidden || !post.sport || !['won', 'lost', 'void'].includes(post.status)) continue
+    counts.set(post.sport, (counts.get(post.sport) ?? 0) + 1)
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([sport]) => sport)
 }

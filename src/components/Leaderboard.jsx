@@ -1,9 +1,10 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../context/AuthContext.jsx'
-import { computeGroupLeaderboard, computeGroupClvLeaderboard } from '../utils/groupLeaderboard.js'
+import { computeGroupLeaderboard, computeGroupClvLeaderboard, leaderboardSports } from '../utils/groupLeaderboard.js'
 import { rankDeltas } from '../utils/rankMovement.js'
 import { leaderboardGap } from '../utils/leaderboardGap.js'
 import { LEADERBOARD_WINDOWS, formatPeriod } from '../utils/dateWindows.js'
+import { SPORT_LABEL } from '../lib/sportsConfig.js'
 import * as dataStore from '../lib/dataStore.js'
 import Avatar from './Avatar.jsx'
 import UserLink from './UserLink.jsx'
@@ -33,6 +34,8 @@ export default function Leaderboard({ posts, memberNames, currentUserId, closes 
   const [expanded, setExpanded] = useState(false)
   const [timeWindow, setTimeWindow] = useState('all')
   const [metric, setMetric] = useState('profit')
+  // 'all' or a sport key - narrows the profit board to e.g. just football bets
+  const [sport, setSport] = useState('all')
   const [seasons, setSeasons] = useState(null)
   // Snapshot of each member's all-time rank as it was when this viewer last
   // opened the group, so rows can show a ▲/▼ movement arrow "since you last
@@ -114,12 +117,13 @@ export default function Leaderboard({ posts, memberNames, currentUserId, closes 
   if (!hasAnySettled) return null
 
   const rows =
-    metric === 'clv' ? computeGroupClvLeaderboard(posts, memberNames, closes, timeWindow) : computeGroupLeaderboard(posts, memberNames, timeWindow)
+    metric === 'clv' ? computeGroupClvLeaderboard(posts, memberNames, closes, timeWindow) : computeGroupLeaderboard(posts, memberNames, timeWindow, sport)
 
   // Movement arrows only make sense on the default all-time profit view, whose
   // ranks are what the snapshot stores; a windowed or CLV board would compare
   // against the wrong basis, so it just shows no arrows.
-  const deltas = prevRanks && metric === 'profit' && timeWindow === 'all' ? rankDeltas(rows, prevRanks) : {}
+  const sports = leaderboardSports(posts)
+  const deltas = prevRanks && metric === 'profit' && timeWindow === 'all' && sport === 'all' ? rankDeltas(rows, prevRanks) : {}
 
   return (
     <div className="leaderboard">
@@ -147,6 +151,18 @@ export default function Leaderboard({ posts, memberNames, currentUserId, closes 
               </button>
             ))}
           </div>
+          {metric === 'profit' && sports.length > 1 && (
+            <div className="mode-switcher leaderboard-sports" role="group" aria-label="Filter by sport">
+              <button className={sport === 'all' ? 'mode-tab active' : 'mode-tab'} onClick={() => setSport('all')}>
+                All sports
+              </button>
+              {sports.map((key) => (
+                <button key={key} className={sport === key ? 'mode-tab active' : 'mode-tab'} onClick={() => setSport(key)}>
+                  {SPORT_LABEL[key] ?? key}
+                </button>
+              ))}
+            </div>
+          )}
           {!rows.length && (
             <p className="hint">
               {metric === 'clv' ? "Not enough single-leg bets with a recorded closing line yet." : 'Nothing settled in this window.'}

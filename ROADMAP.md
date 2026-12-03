@@ -26,7 +26,8 @@ Goal: ship a small, sharp casual-friends product; park the rest.
 - [ ] One onboarding path instead of three (FirstRunWizard / Checklist / Nudge)
 
 ## Phase 1b - The new core  *(what the product is actually about)*
-- [ ] Per-sport leaderboards (football / UFC / boxing / tennis / racing ...): best bettor per category, per group and global
+- [x] Per-sport leaderboards inside each group (football / UFC / boxing ... chips on the profit board)
+- [ ] Global per-sport "best bettor" board across all public bets
 - [ ] One-tap "Share this bet" (post to group + share link/image) from a bet slip and from the Tracker
 - [ ] Sport filter chips on the group leaderboard and feed
 
