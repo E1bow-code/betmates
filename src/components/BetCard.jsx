@@ -13,8 +13,7 @@ import { parseMatchup, resolveMatchupWinner } from '../utils/matchup.js'
 import { participantBadge } from '../utils/participantBadge.js'
 import CopyBetButton from './CopyBetButton.jsx'
 import BackBetButton from './BackBetButton.jsx'
-import ShareImageButton from './ShareImageButton.jsx'
-import ShareWinButton from './ShareWinButton.jsx'
+import ShareBetButton from './ShareBetButton.jsx'
 import TeamBadge from './TeamBadge.jsx'
 import PlayerPhoto from './PlayerPhoto.jsx'
 import Avatar from './Avatar.jsx'
@@ -399,7 +398,6 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
             </>
           )}
           {selections.length > 0 && !isAuthor && <BackBetButton post={post} />}
-          {selections.length > 0 && <ShareImageButton post={post} />}
           {!isAuthor && (
             <>
               <div className="moderation-menu-divider" />
@@ -587,6 +585,7 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
           {selections.length > 0 && (
             <CopyBetButton post={post} userId={user.id} copyCount={copyCount} onCopied={() => setCopyCount((c) => c + 1)} />
           )}
+          {selections.length > 0 && <ShareBetButton post={post} />}
           {variant === 'group' && isAuthor && status === 'open' && (
             <>
               <button className="btn btn-ghost btn-small" type="button" onClick={() => setShowEdit(true)}>
@@ -618,8 +617,6 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
         {variant === 'group' && showMoreActions && (
           <div className="bet-card-more-menu">
             {selections.length > 0 && !isAuthor && <BackBetButton post={post} />}
-            {selections.length > 0 && <ShareImageButton post={post} />}
-            {selections.length > 0 && status === 'won' && <ShareWinButton post={post} />}
           </div>
         )}
       </div>

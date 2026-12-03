@@ -3,7 +3,7 @@ import { shareBadBeatImage } from '../lib/shareImage.js'
 
 // "Share the agony" - renders the bad-beat PNG (renderBadBeatImage) for a
 // one-leg-away multi and fires the share sheet. Near-misses are as shareable
-// as wins, so this is the loss-side counterpart to ShareWinButton. Group-less
+// as wins, so this is the loss-side counterpart to the win card (ShareBetButton). Group-less
 // (a bad beat isn't reliably group-scoped), so it takes just the beat.
 export default function ShareBadBeatButton({ beat }) {
   const [status, setStatus] = useState('idle')

@@ -30,8 +30,7 @@ import { trackerEntriesToCsv, downloadCsv } from '../lib/csvExport.js'
 import PullToRefresh from '../components/PullToRefresh.jsx'
 import ShareRecapButton from '../components/ShareRecapButton.jsx'
 import ChallengeMateButton from '../components/ChallengeMateButton.jsx'
-import ShareImageButton from '../components/ShareImageButton.jsx'
-import ShareWinButton from '../components/ShareWinButton.jsx'
+import ShareBetButton from '../components/ShareBetButton.jsx'
 import ShareStreakButton from '../components/ShareStreakButton.jsx'
 import SpendPaceNote from '../components/SpendPaceNote.jsx'
 import Confetti from '../components/Confetti.jsx'
@@ -572,6 +571,7 @@ export default function TrackerPage() {
                   ) : (
                     <span className={`chip chip--pill chip--sm chip--outline bet-status-pill status-${entry.status}`}>{STATUS_LABEL[entry.status]}</span>
                   )}
+                  <ShareBetButton post={entry} />
                   <button
                     className="btn btn-ghost btn-small"
                     onClick={() => setOpenActionsId((id) => (id === entry.id ? null : entry.id))}
@@ -602,8 +602,6 @@ export default function TrackerPage() {
                   >
                     {rebetDone === entry.id ? 'Logged ✓' : rebetting === entry.id ? 'Adding…' : 'Log again'}
                   </button>
-                  <ShareImageButton post={entry} />
-                  {entry.status === 'won' && <ShareWinButton post={entry} />}
                 </div>
               )}
             </Fragment>

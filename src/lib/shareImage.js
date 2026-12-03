@@ -155,21 +155,29 @@ export async function renderBetSlipImage(post) {
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
 }
 
-export async function shareBetSlipImage(post) {
+export async function shareBetSlipImage(post, { groupName, url } = {}) {
   const blob = await renderBetSlipImage(post)
   const file = new File([blob], 'betmates-bet.png', { type: 'image/png' })
 
+  // The picture is the slip; the text carries the tappable link (many share
+  // targets drop `url` when files are attached, so it's repeated in the text).
+  const legs = post.selections?.length ?? 0
+  const pick = legs > 1 ? `my ${legs}-leg pick` : 'my pick'
+  const base = groupName
+    ? `Here's ${pick} on BetMates - think you can beat it? Join "${groupName}" and settle the score.`
+    : `Here's ${pick} on BetMates - think you can beat it?`
+  const text = url ? `${base} ${url}` : base
   if (navigator.canShare?.({ files: [file] })) {
-    await navigator.share({ files: [file], title: 'My BetMates pick' })
+    await navigator.share({ files: [file], title: 'My BetMates pick', text, url })
     return 'shared'
   }
 
-  const url = URL.createObjectURL(blob)
+  const objectUrl = URL.createObjectURL(blob)
   const a = document.createElement('a')
-  a.href = url
+  a.href = objectUrl
   a.download = 'betmates-bet.png'
   a.click()
-  URL.revokeObjectURL(url)
+  URL.revokeObjectURL(objectUrl)
   return 'downloaded'
 }
 
@@ -347,7 +355,7 @@ export async function shareWinImage(post, { groupName, inviteCode, url } = {}) {
     ? `Winner. Just landed one on BetMates - join "${groupName}" and settle the score with me.`
     : 'Winner. Just landed one on BetMates - track your bets and settle the score with your mates.'
   if (navigator.canShare?.({ files: [file] })) {
-    await navigator.share({ files: [file], title: 'My BetMates win', text, url })
+    await navigator.share({ files: [file], title: 'My BetMates win', text: url ? `${text} ${url}` : text, url })
     return 'shared'
   }
 

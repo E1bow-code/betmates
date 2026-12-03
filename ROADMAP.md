@@ -28,7 +28,7 @@ Goal: ship a small, sharp casual-friends product; park the rest.
 ## Phase 1b - The new core  *(what the product is actually about)*
 - [x] Per-sport leaderboards inside each group (football / UFC / boxing ... chips on the profit board)
 - [ ] Global per-sport "best bettor" board across all public bets
-- [ ] One-tap "Share this bet" (post to group + share link/image) from a bet slip and from the Tracker
+- [x] One-tap "Share" button on every bet (group feed + Tracker): win card for winners, slip otherwise, with a join/referral link attached
 - [ ] Sport filter chips on the group leaderboard and feed
 
 ## Phase 2 - Sign-up friction  *(friend's feedback item 5)*
