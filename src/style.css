@@ -4862,18 +4862,6 @@ a.btn,
 
 
 
-/* BetReviewButton (Tracker rows) - a compact inline expansion rather than a
-   full .coach-card, since it lives inside a single settled row alongside
-   CashOutReplay/ClvTag, not as its own page section. */
-.bet-review { margin-top: var(--space-6); }
-.bet-review-take, .bet-review-empty {
-  margin: var(--space-6) 0 0;
-  font-size: 0.82rem;
-  line-height: 1.45;
-  color: var(--text);
-  white-space: pre-wrap;
-}
-.bet-review-empty { color: var(--text-dim); font-style: italic; }
 
 /* ── Feed & Home polish pass ─────────────────────────────────────────────
    Calms the bet card's action clutter and evens out Home spacing. Pure
