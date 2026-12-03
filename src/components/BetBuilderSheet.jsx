@@ -546,7 +546,9 @@ export default function BetBuilderSheet() {
               {pickerLoading ? (
                 <div className="picker-event-status">Loading…</div>
               ) : !pickerItems?.length ? (
-                <div className="picker-event-status">No upcoming events</div>
+                <div className="picker-event-status">
+                  No upcoming {SPORT_LABEL[pickerSport] ?? ''} events to pick from right now. You can still log this bet yourself - use Log a bet in the Tracker and type it in.
+                </div>
               ) : pickerEventListOpen ? (
                 <div className="picker-event-list">
                   {pickerGroups

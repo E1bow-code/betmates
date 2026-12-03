@@ -39,6 +39,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
   const [bookmaker, setBookmaker] = useState(BOOKMAKERS[0])
   const [stake, setStake] = useState('')
   const [scanning, setScanning] = useState(false)
+  const [scanPct, setScanPct] = useState(0)
   const [rawText, setRawText] = useState('')
   const [scanEmptyGuess, setScanEmptyGuess] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -68,8 +69,9 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
 
   async function scanImage(file) {
     setScanning(true)
+    setScanPct(0)
     const ok = await runAsync(async () => {
-      const text = await recognizeSlipText(file)
+      const text = await recognizeSlipText(file, (p) => setScanPct(Math.round(p * 100)))
       setRawText(text)
       const guess = parseSlipText(text)
       if (guess.odds) setOddsInput(String(guess.odds))
@@ -180,7 +182,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
             <span className="scan-cta-paste-hint"> - or paste it, Ctrl+V / ⌘V</span>. We'll read off the odds and stake for you.
           </p>
           <label className="btn btn-secondary scan-cta-button">
-            {scanning ? 'Reading your slip…' : 'Choose a photo'}
+            {scanning ? (scanPct > 0 ? `Reading your slip… ${scanPct}%` : 'Reading your slip…') : 'Choose a photo'}
             <input type="file" accept="image/*" onChange={handleScan} disabled={scanning} className="scan-cta-input" />
           </label>
           {rawText && (

@@ -33,7 +33,9 @@ export default defineConfig({
       srcDir: 'src',
       filename: 'sw.js',
       injectManifest: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}']
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        // The OCR engine is ~12MB of wasm-in-JS: fetched on first scan only, never precached.
+        globIgnores: ['tesseract/**']
       },
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg'],

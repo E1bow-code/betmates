@@ -57,6 +57,10 @@
 #     (r2.thesportsdb.com) than the API domain already in connect-src above -
 #     wildcarded rather than hardcoding just r2, in case they serve from
 #     another subdomain later.
+# The one inline <script> in index.html (sets data-theme before first paint, so a
+# light-theme user never flashes the dark palette) is allowed by its SHA-256 hash
+# rather than 'unsafe-inline' - if you edit that script, recompute the hash
+# (CSP blocks it silently otherwise: the page still works, it just flashes).
 # 'unsafe-inline' on style-src covers this app's extensive use of inline
 # style={{}} for computed values (avatar sizing, dynamic widths) - there's no
 # script-src equivalent, so scripts stay locked to specific origins only.
@@ -77,4 +81,4 @@
     X-Frame-Options = "DENY"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(self), microphone=(self), geolocation=(), payment=()"
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.googletagmanager.com https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co https://images.pexels.com https://*.thesportsdb.com; media-src 'self' blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net https://site.api.espn.com https://www.thesportsdb.com https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-9ht6QDsiLfzZgtRz2KsshPo7e86g35PUFUrAyxmyG1g=' https://www.googletagmanager.com https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co https://images.pexels.com https://*.thesportsdb.com; media-src 'self' blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net https://site.api.espn.com https://www.thesportsdb.com https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
