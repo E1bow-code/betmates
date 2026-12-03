@@ -18,3 +18,8 @@ export const MONETISATION_ENABLED = import.meta.env?.VITE_MONETISATION_ENABLED =
 export function hasPlus(user) {
   return !MONETISATION_ENABLED || Boolean(user?.isPremium)
 }
+
+// "Continue with Google" needs the Google provider enabled in Supabase first
+// (docs/google-sign-in.md) - until then the button would just show an error, so
+// it stays hidden. Build with VITE_GOOGLE_SIGNIN=true once that's done.
+export const GOOGLE_SIGNIN_ENABLED = import.meta.env?.VITE_GOOGLE_SIGNIN === 'true'

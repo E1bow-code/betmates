@@ -24,7 +24,11 @@ applies). It does nothing until Google and Supabase are configured:
    `https://betmates-app.netlify.app` and add it (and `https://betmates-app.netlify.app/**`)
    to **Redirect URLs**.
 
-## 3. Test
+## 3. Turn the button on
+The button is hidden until you set `VITE_GOOGLE_SIGNIN=true` in the Netlify site's
+environment variables and redeploy (it's a build-time flag).
+
+## 4. Test
 Open the live site in a private tab -> **Continue with Google** -> pick an
 account -> "One last step" (name, date of birth, terms) -> you're in.
 

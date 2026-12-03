@@ -4,6 +4,7 @@ import { analytics } from '../lib/analyticsClient.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { requestPasswordReset, signInWithGoogle } from '../lib/dataStore.js'
 import { isSupabaseConfigured } from '../lib/supabaseClient.js'
+import { GOOGLE_SIGNIN_ENABLED } from '../lib/features.js'
 import { fetchSportPhoto } from '../api/photoClient.js'
 import { PENDING_REFERRAL_KEY } from '../lib/referral.js'
 import LandingPitch from '../components/LandingPitch.jsx'
@@ -237,7 +238,7 @@ export default function AuthPage() {
           </button>
         </div>
 
-        {isSupabaseConfigured && (
+        {isSupabaseConfigured && GOOGLE_SIGNIN_ENABLED && (
           <>
             <button className="btn btn-secondary auth-google" type="button" onClick={handleGoogle} disabled={googleBusy}>
               <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
