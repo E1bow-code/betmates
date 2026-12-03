@@ -8,14 +8,14 @@
 // happens to have set for their own browsing.
 
 const COLORS = {
-  bg: '#0a0a0d',
-  surface: '#16161c',
-  border: '#2c3140',
-  text: '#f0f1f5',
-  textDim: '#8b909f',
-  accent: '#6aa5ff',
-  good: '#45d67f',
-  bad: '#ff8a3d'
+  bg: '#0b1426',
+  surface: '#121d35',
+  border: '#2a3a5c',
+  text: '#f2f4f8',
+  textDim: '#93a0b8',
+  accent: '#f0b93a',
+  good: '#3ddc84',
+  bad: '#ff5c5c'
 }
 
 const WIDTH = 640

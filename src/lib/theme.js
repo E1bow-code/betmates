@@ -21,7 +21,7 @@ export function applyTheme(theme) {
   if (resolved === 'light') document.documentElement.setAttribute('data-theme', 'light')
   else document.documentElement.removeAttribute('data-theme')
   // Keep the mobile browser chrome / PWA status bar matching the page.
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'light' ? '#f6f5f1' : '#0a0a0d')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'light' ? '#f3f5f9' : '#0b1426')
 }
 
 export function setTheme(theme) {

@@ -31,7 +31,7 @@ export default function Confetti({ onDone }) {
     canvas.height = h * dpr
     ctx.scale(dpr, dpr)
 
-    const colors = ['#45d67f', '#6aa5ff', '#ff8a3d', '#f4bb4c', '#ff77b6']
+    const colors = ['#3ddc84', '#f0b93a', '#ff5c5c', '#f6c445', '#16315c']
     const parts = Array.from({ length: 130 }, () => ({
       x: w / 2 + (Math.random() - 0.5) * w * 0.35,
       y: h * 0.28 + (Math.random() - 0.5) * 40,

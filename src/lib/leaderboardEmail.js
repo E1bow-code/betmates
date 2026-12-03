@@ -6,13 +6,13 @@
 // deliberately table-based with inline styles - the only thing that
 // survives across Gmail/Outlook/Apple Mail.
 
-const NAVY = '#234b7a'
+const NAVY = '#16315c'
 const INK = '#1a1c20'
 const MUTED = '#6a6d76'
 const GREEN = '#157a45'
 const BAD = '#b04a2a'
 const LINE = '#e6e3da'
-const BG = '#f6f5f1'
+const BG = '#f3f5f9'
 
 // Money to a signed "£12.34" / "-£5.00", matching how P&L reads elsewhere.
 export function money(n) {

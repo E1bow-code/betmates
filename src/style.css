@@ -22,32 +22,32 @@
    - sheets/forms keep their existing moderate-radius buttons - only the
      feed card and its action row went fully pill/rounded */
 :root {
-  --bg: #0a0a0d;
-  --bg-rgb: 10, 10, 13;
-  --surface: #16161c;
-  --surface-2: #1e1e26;
-  --border: #2c3140; /* lifted, cooled slightly toward the navy accent for crisp edges on cards/lists */
-  --text: #f0f1f5;
-  --text-dim: #8b909f;
-  --accent: #6aa5ff; /* clean azure - the brand color in dark mode, a brighter sibling of the light theme's navy; prices/CTAs/chrome */
-  --accent-rgb: 106, 165, 255;
-  --accent-dim: #5387d6;
-  --accent-ink: #0a0a0d;
+  --bg: #0b1426;
+  --bg-rgb: 11, 20, 38;
+  --surface: #121d35;
+  --surface-2: #1a2744;
+  --border: #2a3a5c; /* lifted, cooled slightly toward the navy accent for crisp edges on cards/lists */
+  --text: #f2f4f8;
+  --text-dim: #93a0b8;
+  --accent: #f0b93a; /* clean azure - the brand color in dark mode, a brighter sibling of the light theme's navy; prices/CTAs/chrome */
+  --accent-rgb: 240, 185, 58;
+  --accent-dim: #c9982b;
+  --accent-ink: #0b1426;
   /* Positive/won - deliberately NOT --accent (see palette comment above).
      A clear green reads as "won" the traditional way and stays distinct from
      the blue brand accent, so win/loss never blurs into brand chrome. */
-  --good: #45d67f;
-  --good-rgb: 69, 214, 127;
-  --good-dim: #33ad63;
-  --bad: #ff8a3d;
-  --bad-rgb: 255, 138, 61;
-  --bad-dim: #d1701f;
+  --good: #3ddc84;
+  --good-rgb: 61, 220, 132;
+  --good-dim: #2fb06a;
+  --bad: #ff5c5c;
+  --bad-rgb: 255, 92, 92;
+  --bad-dim: #d44444;
   /* Text on a --bad background - flips per theme, same reasoning as
      --accent-ink: dark theme's --bad is bright enough that white text on
      it fails AA, dark ink clears it comfortably instead. Light theme's
      --bad is dark enough that white already clears AA comfortably, so it
      keeps the old always-white behavior there. */
-  --bad-ink: #0a0a0d;
+  --bad-ink: #0b1426;
   --font-display: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
   --font-body: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Consolas, 'Roboto Mono', monospace;
@@ -134,24 +134,24 @@
    prefers-color-scheme, since this is a deliberate, saved user choice
    rather than following the OS. */
 :root[data-theme='light'] {
-  --bg: #f6f5f1; /* soft warm off-white - clean & bright, not stark white or pink */
-  --bg-rgb: 246, 245, 241;
-  --surface: #fbfaf6; /* warm off-white, not stark #fff - softens card glare while
+  --bg: #f3f5f9; /* soft warm off-white - clean & bright, not stark white or pink */
+  --bg-rgb: 243, 245, 249;
+  --surface: #fbfcfe; /* warm off-white, not stark #fff - softens card glare while
                          staying brighter than --bg so cards still lift off the page */
-  --surface-2: #eceae2;
-  --border: #e0ddd3;
-  --text: #1a1c20;
-  --text-dim: #6a6d76;
-  --accent: #234b7a; /* deep confident navy - the light-theme brand color (see comment above), prices/CTAs/chrome */
-  --accent-rgb: 35, 75, 122;
-  --accent-dim: #1a3a61;
-  --accent-ink: #fff;
-  --good: #157a45; /* clear green, darkened from the dark theme's #45d67f */
-  --good-rgb: 21, 122, 69;
+  --surface-2: #e6ebf3;
+  --border: #d8dfeb;
+  --text: #121a2b;
+  --text-dim: #5d6678;
+  --accent: #16315c; /* deep confident navy - the light-theme brand color (see comment above), prices/CTAs/chrome */
+  --accent-rgb: 22, 49, 92;
+  --accent-dim: #0f2444;
+  --accent-ink: #f6c445; /* gold on navy - every filled button/active tab reads navy+gold */
+  --good: #14803f; /* clear green, darkened from the dark theme's #45d67f */
+  --good-rgb: 20, 128, 63;
   --good-dim: #0f5e35;
-  --bad: #b85a12; /* darkened from the dark theme's #ff8a3d */
-  --bad-rgb: 184, 90, 18;
-  --bad-dim: #9a4a0e;
+  --bad: #c62d2d; /* darkened from the dark theme's #ff8a3d */
+  --bad-rgb: 198, 45, 45;
+  --bad-dim: #a32323;
   --bad-ink: #fff;
   color-scheme: light;
 }
