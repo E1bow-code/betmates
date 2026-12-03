@@ -14,7 +14,6 @@ import MoreMenu from './components/MoreMenu.jsx'
 import AppHeader from './components/AppHeader.jsx'
 import RouteTitle from './components/RouteTitle.jsx'
 import InstallGuideBanner from './components/InstallGuideBanner.jsx'
-import FirstRunWizard from './components/FirstRunWizard.jsx'
 import RealityCheck from './components/RealityCheck.jsx'
 import BetSlipBar from './components/BetSlipBar.jsx'
 import SlipBarSpacer from './components/SlipBarSpacer.jsx'
@@ -176,13 +175,10 @@ function HomeRedirect() {
   return null
 }
 
-const ONBOARDED_PREFIX = 'betmates:onboarded:'
-
 function Shell() {
   const { user, loading, passwordRecovery, recoveryFailed, signOut } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const [showTour, setShowTour] = useState(false)
   const [newsHeadlines, setNewsHeadlines] = useState([])
   // BottomNav's center "+" FAB (and now HomePage's composer bar) open this
   // from anywhere in the app, not just Tracker (which keeps its own
@@ -204,10 +200,6 @@ function Shell() {
   // place (see lib/sheetA11y.js) - the sheets hand-roll identical markup with
   // no shared component to attach this to.
   useEffect(() => installSheetA11y(), [])
-
-  useEffect(() => {
-    if (user && !localStorage.getItem(ONBOARDED_PREFIX + user.id)) setShowTour(true)
-  }, [user])
 
   // Fetched once here rather than inside NewsTickerBar/NewsSidebar
   // individually so the two - one shown on narrow screens, the other on
@@ -246,11 +238,6 @@ function Shell() {
       document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [user])
-
-  function dismissTour() {
-    if (user) safeSetItem(ONBOARDED_PREFIX + user.id, '1')
-    setShowTour(false)
-  }
 
   // Checked ahead of both the loading and auth-state branches below - a
   // recovery session still counts as "signed in" as far as Supabase and the
@@ -430,7 +417,6 @@ function Shell() {
             <MoreMenu />
           </div>
           {SHOW_EXTRAS && <NewsSidebar headlines={newsHeadlines} />}
-          {showTour && <FirstRunWizard onDone={dismissTour} />}
           <RealityCheck />
         </div>
       </BetSlipProvider>

@@ -9,7 +9,7 @@ test('a brand-new user has all three steps open', () => {
   assert.equal(out.complete, false)
   assert.deepEqual(
     out.steps.map((s) => s.key),
-    ['bet', 'group', 'follow']
+    ['group', 'bet', 'follow']
   )
   assert.ok(out.steps.every((s) => s.done === false))
 })

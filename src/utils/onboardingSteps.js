@@ -3,23 +3,25 @@
 // social half switches on), and follow a mate (the feed stops being empty).
 // Kept as a pure function so the checklist card can be screenshot-tested and
 // the "all done" transition covered without a backend. Order is deliberate:
-// logging a bet is the zero-friction first win, group is the big unlock, and
-// following is the lightest-touch step people skip if it's asked too early.
+// the group comes first because BetMates is a competition (a solo account has
+// no leaderboard to look at), then the zero-friction first bet, and following is
+// the lightest-touch step people skip if it's asked too early. This card is the
+// ONE onboarding path - the old modal tour was removed.
 export function computeOnboardingSteps({ hasBet, inGroup, followsSomeone } = {}) {
   const steps = [
+    {
+      key: 'group',
+      done: !!inGroup,
+      title: 'Start a group with your mates',
+      body: "It's a competition - no fun solo. Create one and share the link.",
+      cta: 'Start a group'
+    },
     {
       key: 'bet',
       done: !!hasBet,
       title: 'Log your first bet',
-      body: 'Track a wager and watch your P&L and streaks come to life.',
+      body: 'Track a wager and watch your P&L and the leaderboard come to life.',
       cta: 'Add a bet'
-    },
-    {
-      key: 'group',
-      done: !!inGroup,
-      title: 'Join or start a group',
-      body: 'Compare slips with your mates and settle it on a leaderboard.',
-      cta: 'Find a group'
     },
     {
       key: 'follow',

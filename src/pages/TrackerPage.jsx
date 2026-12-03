@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
+import { hasPlus } from '../lib/features.js'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useOddsFormat } from '../context/OddsFormatContext.jsx'
@@ -296,7 +297,7 @@ export default function TrackerPage() {
       // credited for discipline it's never been tested on.
       const disciplineStreak = computeDisciplineStreak(entries)
       const hasLoss = entries.some((e) => e.status === 'lost')
-      return user.isPremium && hasLoss && disciplineStreak >= 3 && { icon: 'shield', label: `${disciplineStreak} bets without chasing a loss` }
+      return hasPlus(user) && hasLoss && disciplineStreak >= 3 && { icon: 'shield', label: `${disciplineStreak} bets without chasing a loss` }
     })()
   ].filter(Boolean)
 
@@ -555,7 +556,7 @@ export default function TrackerPage() {
                       real snapshot data to replay; the Account page's Plus section is where this gets
                       discovered, not a per-row upsell in a dense list. */}
                   <CashOutReplay
-                    replay={user.isPremium ? cashOut : null}
+                    replay={hasPlus(user) ? cashOut : null}
                     actualReturn={entry.potentialReturn != null ? Number(entry.potentialReturn) : null}
                   />
                 </div>

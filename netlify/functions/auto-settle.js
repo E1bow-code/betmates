@@ -216,9 +216,10 @@ export default async (req) => {
 }
 
 export const config = {
-  // PRE-LAUNCH: dialled down from '*/30 * * * *' to once daily to cut Netlify
-  // invocations while there are no real users. Safe because settlement.js
-  // settles a user's bets the moment they open the Tracker - this passive cron
-  // is only for nobody-looking settlement. Restore '*/30 * * * *' at launch.
-  schedule: '0 6 * * *'
+  // Hourly: this is the one scheduled job the core loop (bet -> settle ->
+  // leaderboard) needs, so friends' bets settle and the board updates even when
+  // nobody has the Tracker open. Was once daily pre-launch, '*/30 * * * *'
+  // originally; hourly is the free-tier-friendly middle. The other crons stay
+  // daily until there's a reason to speed them up.
+  schedule: '0 * * * *'
 }

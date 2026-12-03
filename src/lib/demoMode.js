@@ -3,15 +3,14 @@ import { seedDemoWorld, clearLocalWorld } from './localBackend.js'
 
 export { isDemoMode }
 
-// Enter "Try it without an account": seed the demo group, skip the first-run
-// tour (it's about setting up YOUR account), set the flag, and do a full page
+// Enter "Try it without an account": seed the demo group, silence the new-user
+// cards (they're about setting up YOUR account), set the flag, and do a full page
 // load so supabaseClient.js re-evaluates and the whole app runs on the local
 // backend. A full load - not a state change - is the point: the backend choice
 // is made once at module load.
 export function enterDemo() {
   seedDemoWorld()
   try {
-    localStorage.setItem('betmates:onboarded:demo-you', '1')
     localStorage.setItem('betmates:gettingStartedDismissed', '1')
     localStorage.setItem('betmates:homeInviteDismissed', '1')
     // Land on the group with the leaderboard already open - the whole pitch in one screen.
@@ -29,7 +28,6 @@ export function exitDemo() {
   clearLocalWorld()
   try {
     localStorage.removeItem(DEMO_FLAG_KEY)
-    localStorage.removeItem('betmates:onboarded:demo-you')
   } catch {
     /* ignore */
   }

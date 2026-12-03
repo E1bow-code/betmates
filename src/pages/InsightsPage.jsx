@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { hasPlus } from '../lib/features.js'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useOddsFormat } from '../context/OddsFormatContext.jsx'
@@ -103,7 +104,7 @@ export default function InsightsPage() {
             })}
           </div>
           {moneyLeftInsight && (
-            <PremiumGate isPremium={user.isPremium} label="Money left on the table">
+            <PremiumGate isPremium={hasPlus(user)} label="Money left on the table">
               <div className="tracker-list">
                 <div className="tracker-row icon-row">
                   <span className="icon-row-badge">
@@ -124,7 +125,7 @@ export default function InsightsPage() {
       )}
 
       {badBeats.length > 0 && (
-        <PremiumGate isPremium={user.isPremium} label="Agony column">
+        <PremiumGate isPremium={hasPlus(user)} label="Agony column">
           <h3 className="market-title">Agony column</h3>
           <p className="hint">Multis that lost with just one leg wrong - the ones that got away.</p>
           <div className="tracker-list">
@@ -153,7 +154,7 @@ export default function InsightsPage() {
         </PremiumGate>
       )}
 
-      <PremiumGate isPremium={user.isPremium} label="Crowd wisdom calibration">
+      <PremiumGate isPremium={hasPlus(user)} label="Crowd wisdom calibration">
         <CrowdWisdomPanel userId={user.id} />
       </PremiumGate>
     </div>

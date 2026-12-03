@@ -16,20 +16,20 @@ phase are independent unless noted.
 
 ## Phase 1 - Cut the scope  *(biggest win for focus, cost and bugs)*
 Goal: ship a small, sharp casual-friends product; park the rest.
-- [ ] Decide the core loop: **create group -> log a bet -> settle -> leaderboard**
+- [x] Decide the core loop: **create group -> log a bet -> settle -> leaderboard**
 - [x] Trim menu to the core; Achievements, Hall of Fame links, News and Fantasy tabs parked behind `VITE_SHOW_EXTRAS` (`src/lib/features.js`)
-- [ ] Park monetisation (BetMates Plus, paid groups, affiliate-heavy surfaces)
+- [x] Park monetisation (BetMates Plus upsell + paid groups hidden, Plus analytics unlocked for all) behind `VITE_MONETISATION_ENABLED`
 - [x] AI coach (CoachGPT, bet reviews, coach takes, value-alert pushes, coach crons) fully REMOVED; only Sage (optional, off by default) can still call a paid model, and only if `AI_ENABLED=true` (`src/lib/aiKillSwitch.js`)
-- [ ] Park the AI-agent fleet (Coco/Sage/Bea/Nova crons + Discord)
-- [ ] Make parked features flag-off, not deleted, so they're easy to restore
-- [ ] Fix cold start: a new user with an empty group should see something useful
-- [ ] One onboarding path instead of three (FirstRunWizard / Checklist / Nudge)
+- [x] Park the AI-agent fleet (Coco/Sage/Bea crons are no-ops unless `AGENTS_ENABLED=true`)
+- [x] Make parked features flag-off, not deleted, so they're easy to restore (see CLAUDE.md, "Parked features")
+- [x] Cold start: an empty group shows invite + log-first-slip prompts (`GroupColdStart`)
+- [x] One onboarding path: the "Get set up" card (group -> first bet -> follow); modal tour removed
 
 ## Phase 1b - The new core  *(what the product is actually about)*
 - [x] Per-sport leaderboards inside each group (football / UFC / boxing ... chips on the profit board)
 - [x] Global per-sport "best bettor" boards (Leaderboards page: profit board + Tipsters, filterable by sport)
 - [x] One-tap "Share" button on every bet (group feed + Tracker): win card for winners, slip otherwise, with a join/referral link attached
-- [ ] Sport filter chips on the group leaderboard and feed
+- [x] Sport filter chips on the group leaderboard and feed
 
 ## Phase 2 - Sign-up friction  *(friend's feedback item 5)*
 - [x] "Try it without an account" demo mode (seeded local backend, banner, one-tap "Create free account")
@@ -39,8 +39,8 @@ Goal: ship a small, sharp casual-friends product; park the rest.
 - [ ] Measure: sign-ups per landing visit (simple counter, no heavy analytics)
 
 ## Phase 3 - Launch readiness  *(free-tier safe)*
-- [ ] Restore scheduled-function cadence only for the functions the core needs
-- [ ] Keep odds ingest OFF until there are real users (Odds API 500/mo cap)
+- [x] Restore scheduled-function cadence only for what the core needs (`auto-settle` hourly; the rest stay daily)
+- [x] Keep odds ingest OFF until there are real users (Odds API 500/mo cap) - still off via `ODDS_INGEST_ENABLED`
 - [ ] Custom domain (optional; `betmates-app.netlify.app` works free)
 - [ ] Invite 5-10 real friends; collect feedback; iterate
 

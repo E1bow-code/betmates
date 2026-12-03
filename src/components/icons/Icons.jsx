@@ -573,7 +573,7 @@ export function XIcon(props) {
 }
 
 // Star - a standing follow/favorite preference (FollowButton.jsx/
-// FollowParticipantButton.jsx/FirstRunWizard.jsx's starter-team picker).
+// FollowParticipantButton.jsx's starter-team picker).
 // `filled` swaps the fill instead of keeping two separate icons around,
 // since every caller already tracks that as a boolean itself.
 export function StarIcon({ filled, ...props }) {

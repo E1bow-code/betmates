@@ -1,4 +1,5 @@
 import { useAuth } from '../context/AuthContext.jsx'
+import { hasPlus } from '../lib/features.js'
 import { detectSharpMoney } from '../utils/sharpMoney.js'
 import { FlameIcon, ExportIcon } from './icons/Icons.jsx'
 
@@ -19,7 +20,7 @@ import { FlameIcon, ExportIcon } from './icons/Icons.jsx'
 export default function SharpMoneyBadge({ series }) {
   const { user } = useAuth()
   const result = detectSharpMoney(series)
-  if (!result || !user.isPremium) return null
+  if (!result || !hasPlus(user)) return null
   return (
     <div className={`line-value icon-row ${result.direction === 'shortening' ? 'line-value-good' : 'line-value-bad'}`}>
       {result.direction === 'shortening' ? (

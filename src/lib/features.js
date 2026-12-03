@@ -5,3 +5,16 @@
 // is a single place to decide the app's scope.
 //   parked: Achievements, Hall of Fame links, Explore's News + Fantasy tabs
 export const SHOW_EXTRAS = import.meta.env?.VITE_SHOW_EXTRAS === 'true'
+
+// Monetisation (BetMates Plus subscription, paid groups) is PARKED: there are
+// no paying users and no Stripe on the free deployment, so a paywall in a
+// free friends app is just friction. While off, every Plus analytics feature
+// is simply unlocked for everyone (hasPlus) and the upsell / paid-group UI is
+// hidden. Set VITE_MONETISATION_ENABLED=true at build time to bring it back.
+export const MONETISATION_ENABLED = import.meta.env?.VITE_MONETISATION_ENABLED === 'true'
+
+// True when this user should see the Plus analytics layer: everyone while
+// monetisation is parked, otherwise only actual subscribers.
+export function hasPlus(user) {
+  return !MONETISATION_ENABLED || Boolean(user?.isPremium)
+}

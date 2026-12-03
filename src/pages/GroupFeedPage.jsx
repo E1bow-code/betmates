@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { MONETISATION_ENABLED } from '../lib/features.js'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import * as dataStore from '../lib/dataStore.js'
@@ -12,6 +13,7 @@ import TablePredictorPanel from '../components/TablePredictorPanel.jsx'
 import Avatar from '../components/Avatar.jsx'
 import UserLink from '../components/UserLink.jsx'
 import GoProSheet from '../components/GoProSheet.jsx'
+import SportChips from '../components/SportChips.jsx'
 import ReferralTierBadge from '../components/ReferralTierBadge.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import GroupColdStart from '../components/GroupColdStart.jsx'
@@ -63,6 +65,8 @@ export default function GroupFeedPage() {
   const [connectError, setConnectError] = useState(null)
   const [subscribers, setSubscribers] = useState(null)
   const [showGoPro, setShowGoPro] = useState(false)
+  // 'all' or a sport key - narrows the feed to e.g. just the UFC bets
+  const [feedSport, setFeedSport] = useState('all')
   // Recap/Leaderboard/Pick'em/Tournament - collapsed by
   // default so the feed itself (why you're actually here) is the first
   // thing you see, not five stacked widgets above it. Remembered per
@@ -374,9 +378,19 @@ export default function GroupFeedPage() {
             <GroupConsensusCard picks={computeGroupConsensus(posts ?? [])} currentUserId={user.id} />
           )}
 
+          {posts && (
+            <SportChips
+              sports={[...new Set(posts.map((p) => p.sport).filter(Boolean))]}
+              value={feedSport}
+              onChange={setFeedSport}
+            />
+          )}
+
           {items && items.length > 0 && (
             <div className="bet-feed">
-              {items.map((item) =>
+              {items
+                .filter((item) => feedSport === 'all' || (item.kind === 'bet' && item.data.sport === feedSport))
+                .map((item) =>
                 item.kind === 'bet' ? (
                   <BetCard key={`bet-${item.data.id}`} post={item.data} memberNames={memberNames} memberAvatars={memberAvatars} onChanged={refresh} />
                 ) : (
@@ -554,9 +568,11 @@ export default function GroupFeedPage() {
                   })()}
               </>
             ) : (
-              <button className="btn btn-secondary btn-small" onClick={() => setShowGoPro(true)}>
-                Turn this into a paid group
-              </button>
+              MONETISATION_ENABLED && (
+                <button className="btn btn-secondary btn-small" onClick={() => setShowGoPro(true)}>
+                  Turn this into a paid group
+                </button>
+              )
             )}
           </div>
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { MONETISATION_ENABLED } from '../lib/features.js'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { analytics } from '../lib/analyticsClient.js'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -563,6 +564,7 @@ export default function AccountPage() {
         </Link>
       )}
 
+      {MONETISATION_ENABLED && (
       <div className="account-section" id="plus">
         <h2 className="market-title">BetMates Plus</h2>
         {user.isPremium && (
@@ -621,6 +623,7 @@ export default function AccountPage() {
           </>
         )}
       </div>
+      )}
 
       <AccountGroup id="preferences" title="Preferences" expanded={expandedGroups} onToggle={toggleGroup}>
         <div className="account-section">

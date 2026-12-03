@@ -5,6 +5,7 @@ import { rankDeltas } from '../utils/rankMovement.js'
 import { leaderboardGap } from '../utils/leaderboardGap.js'
 import { LEADERBOARD_WINDOWS, formatPeriod } from '../utils/dateWindows.js'
 import SportChips from './SportChips.jsx'
+import { hasPlus } from '../lib/features.js'
 import { isDemoMode } from '../lib/supabaseClient.js'
 import * as dataStore from '../lib/dataStore.js'
 import Avatar from './Avatar.jsx'
@@ -212,7 +213,7 @@ export default function Leaderboard({ posts, memberNames, currentUserId, closes 
             </div>
           )}
           {rows.length > 0 && metric === 'clv' && (
-            <PremiumGate isPremium={user.isPremium} label="The CLV leaderboard">
+            <PremiumGate isPremium={hasPlus(user)} label="The CLV leaderboard">
               <div className="leaderboard-list">
                 {rows.map((row) => (
                   <div key={row.userId} className={row.rank === 1 ? 'leaderboard-row leaderboard-row-top' : 'leaderboard-row'}>

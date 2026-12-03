@@ -6,6 +6,7 @@ import { kellyStake } from '../utils/kelly.js'
 import { useEscapeKey } from '../lib/useEscapeKey.js'
 import { useDelayedClose } from '../lib/useDelayedClose.js'
 import PremiumGate from './PremiumGate.jsx'
+import { hasPlus } from '../lib/features.js'
 import { RulerIcon } from './icons/Icons.jsx'
 import { backdropDismissProps } from '../lib/sheetDismiss.js'
 
@@ -102,7 +103,7 @@ export default function PayoutCalculatorButton() {
             )}
 
             {decimal > 1 && (
-              <PremiumGate isPremium={!!user?.isPremium} label="The Kelly staking calculator">
+              <PremiumGate isPremium={hasPlus(user)} label="The Kelly staking calculator">
               <div className="kelly-calc">
                 <p className="kelly-calc-title">Kelly stake (optional)</p>
                 <p className="hint">

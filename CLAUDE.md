@@ -80,12 +80,27 @@ stop one column being written, so a trigger pins `is_admin` for any request
 arriving as `anon`/`authenticated`. Grant admin with the service-role key or
 direct SQL.
 
+## Parked features (on purpose - don't "fix" these)
+
+BetMates is a social leaderboard + bet-sharing page. These are hidden/off by
+default and restorable with one switch each (see `src/lib/features.js`,
+`src/lib/aiKillSwitch.js`, `ROADMAP.md`):
+
+- **AI coach (CoachGPT)** - removed entirely. No feature may call a paid LLM
+  except Sage, and only when `AI_ENABLED=true`.
+- **Extras** (Achievements, Hall of Fame links, News strip, Fantasy) -
+  `VITE_SHOW_EXTRAS=true`.
+- **Monetisation** (BetMates Plus, paid groups) - `VITE_MONETISATION_ENABLED=true`.
+  While off, every Plus analytics feature is unlocked for everyone (`hasPlus`).
+- **Agent fleet** (Coco/Sage/Bea Discord/X crons) - `AGENTS_ENABLED=true`.
+
 ## Scheduled functions
 
 Netlify cron, configured per-file via `export const config = { schedule }`:
 
-> **Pre-launch cost note:** the five functions the table below lists as
-> `*/30 * * * *` (auto-settle, alert-checks, streak-reminders,
+> **Cost note:** `auto-settle` now runs **hourly** (the core loop needs it).
+> The other four functions the table below lists as
+> `*/30 * * * *` (alert-checks, streak-reminders,
 > team-news-alerts, odds-snapshot) are currently dialled down
 > to **once daily** to cut Netlify usage credits while there are no real
 > users — every one of them has essentially nothing to do without users, and
@@ -97,7 +112,7 @@ Netlify cron, configured per-file via `export const config = { schedule }`:
 
 | Function | Schedule | Does |
 |---|---|---|
-| `auto-settle.js` | `*/30 * * * *` | settles open bets, pushes "bet settled" |
+| `auto-settle.js` | `0 * * * *` (hourly) | settles open bets, pushes "bet settled" |
 | `alert-checks.js` | `*/30 * * * *` | pre-kickoff push, odds alerts, results for followed teams/players, spend-limit buddy alerts, BetMates Plus trial-ending reminder, paid-group renewal reminder (merged - see file header; dropped from `*/15` to `*/30` to cut credit usage pre-launch) |
 | `weekly-recap.js` | `0 20 * * 0` | Sunday 20:00 recap push |
 | `weekly-leaderboard-email.js` | `0 9 * * 1` | Monday 09:00 emails each opted-in member their groups' past-7-days leaderboard via Resend; opt-in `notification_prefs.weeklyLeaderboardEmail`, no-ops without `RESEND_API_KEY`/`DIGEST_FROM_EMAIL` |

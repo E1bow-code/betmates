@@ -25,6 +25,11 @@ export default async (req) => {
   const _denied = denyUnlessCron(req)
   if (_denied) return _denied
 
+  // The Discord/X/GitHub agent fleet is PARKED (see ROADMAP.md): it only runs
+  // when AGENTS_ENABLED=true is set deliberately. Cheap early return, so the
+  // daily cron is a no-op invocation rather than any real work.
+  if (process.env.AGENTS_ENABLED !== 'true') return json({ announced: 0, reason: 'agents parked' })
+
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY || !WEBHOOK) {
     return json({ announced: 0, reason: 'not configured' })
   }
