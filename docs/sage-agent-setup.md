@@ -32,12 +32,12 @@ endpoint handles both Coco's `sp:` buttons and Sage's `ip:` buttons.
 
 ## 3. The Claude key (research)
 
-Sage calls Claude with the `web_search` server tool. It reuses the Coach's
+Sage calls Claude with the `web_search` server tool. It uses the
 Anthropic credentials rather than adding a second key:
 
 - **Direct Anthropic:** set `COACH_ANTHROPIC_KEY`.
 - **Via OmniRoute:** set `OMNIROUTE_BASE_URL` (+ `OMNIROUTE_API_KEY`,
-  `OMNIROUTE_MODEL_PREFIX`) and Sage routes through it, same as the Coach.
+  `OMNIROUTE_MODEL_PREFIX`) and Sage routes through it.
 
 With neither set, `sage-propose` no-ops.
 

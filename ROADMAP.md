@@ -19,8 +19,8 @@ Goal: ship a small, sharp casual-friends product; park the rest.
 - [ ] Decide the core loop: **create group -> log a bet -> settle -> leaderboard**
 - [ ] Trim nav to that core (BottomNav + MoreMenu); hide the rest behind a flag
 - [ ] Park monetisation (BetMates Plus, paid groups, affiliate-heavy surfaces)
-- [x] AI coach (CoachGPT, bet reviews, coach takes) OFF in UI (`VITE_COACH_ENABLED`) and all paid LLM calls hard-locked server-side (`AI_ENABLED`, see `src/lib/aiKillSwitch.js`)
-- [ ] Park the AI-agent fleet (Coco/Sage/Bea/Nova/Coach crons + Discord)
+- [x] AI coach (CoachGPT, bet reviews, coach takes, value-alert pushes, coach crons) fully REMOVED; only Sage (optional, off by default) can still call a paid model, and only if `AI_ENABLED=true` (`src/lib/aiKillSwitch.js`)
+- [ ] Park the AI-agent fleet (Coco/Sage/Bea/Nova crons + Discord)
 - [ ] Make parked features flag-off, not deleted, so they're easy to restore
 - [ ] Fix cold start: a new user with an empty group should see something useful
 - [ ] One onboarding path instead of three (FirstRunWizard / Checklist / Nudge)

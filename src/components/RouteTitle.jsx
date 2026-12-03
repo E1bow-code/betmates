@@ -16,7 +16,6 @@ const EXACT = {
   '/tracker': 'Tracker',
   '/insights': 'Insights',
   '/achievements': 'Achievements',
-  '/coach': 'CoachGPT',
   '/alerts': 'Alerts',
   '/account': 'You',
   '/messages': 'Messages',

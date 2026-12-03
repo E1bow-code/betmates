@@ -23,11 +23,6 @@ test('uses the match angle when no leaderboard leader', () => {
   assert.match(post, /SPU v MUN coming up/)
 })
 
-test('uses the CoachGPT angle when only a record is given', () => {
-  const post = buildDailyPost({ coachRecord: { w: 41, l: 29 } })
-  assert.match(post, /CoachGPT is 41-29/)
-})
-
 test('falls back to a community line with nothing to report', () => {
   const post = buildDailyPost({})
   assert.match(post, /tracking their bets/)

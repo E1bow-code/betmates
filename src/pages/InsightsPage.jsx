@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { COACH_ENABLED } from '../lib/features.js'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useOddsFormat } from '../context/OddsFormatContext.jsx'
@@ -10,7 +9,6 @@ import { formatOdds } from '../utils/oddsFormat.js'
 import SportHeroBanner from '../components/SportHeroBanner.jsx'
 import ShareRecapButton from '../components/ShareRecapButton.jsx'
 import ShareBadBeatButton from '../components/ShareBadBeatButton.jsx'
-import CoachTake from '../components/CoachTake.jsx'
 import CrowdWisdomPanel from '../components/CrowdWisdomPanel.jsx'
 import PremiumGate from '../components/PremiumGate.jsx'
 import EmptyState from '../components/EmptyState.jsx'
@@ -79,7 +77,6 @@ export default function InsightsPage() {
       </div>
       <p className="hint">Patterns from your own betting history - nothing here is a tip, just what's actually happened so far.</p>
 
-      {COACH_ENABLED && <CoachTake entries={entries} />}
 
       {!insights.length && (
         <EmptyState

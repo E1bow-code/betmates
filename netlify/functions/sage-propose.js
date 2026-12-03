@@ -9,7 +9,7 @@
 // Anthropic key + Discord bot token + channel id + Supabase it no-ops and never
 // throws (the "missing keys degrade, don't crash" contract). The model call
 // also passes through the same global daily spend breaker (llmBudget.js) the
-// Coach endpoints use, so a misconfigured cron can't run the Anthropic bill
+// other LLM-backed endpoints use, so a misconfigured cron can't run the Anthropic bill
 // away. See docs/social-agent-setup.md for the credentials.
 import { createClient } from '@supabase/supabase-js'
 import { denyUnlessCron } from './_cronAuth.js'
@@ -23,7 +23,7 @@ const SUPABASE_URL = process.env.VITE_SUPABASE_URL
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
 const BOT_TOKEN = process.env.DISCORD_BOT_TOKEN
 const CHANNEL_ID = process.env.DISCORD_CHANNEL_ID
-// Same credential resolution as coach.js: OmniRoute if configured, else the
+// Credential resolution (via aiKillSwitch): OmniRoute if configured, else the
 // direct Anthropic key. Named COACH_ANTHROPIC_KEY (not ANTHROPIC_API_KEY) for
 // the same local-dev reason documented there; Sage reuses it rather than
 // introducing a second Anthropic key to manage.

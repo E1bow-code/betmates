@@ -1,5 +1,5 @@
 // Global daily spend breaker for the LLM-backed endpoints (netlify/functions/
-// coach.js and coachgpt.js). A soft safety valve that sits on TOP of each
+// sage-propose.js). A soft safety valve that sits on TOP of each
 // endpoint's own per-user caps: it bounds total model spend across ALL users
 // per UTC day, so a runaway - a scripted flood of trivial free signups, a bug
 // looping requests - can't run the Anthropic bill unbounded. The per-user caps
@@ -8,8 +8,7 @@
 // It counts in "call-units" via the bump_llm_budget RPC (supabase/schema.sql),
 // which atomically increments today's tally and reports whether it's still
 // within the cap. Each request bumps by its worst-case number of model calls
-// (a CoachGPT chat message can fan out to several rounds + a lock-in call; a
-// passive Coach take is one). The RPC is security-definer, so a plain
+// (a Sage run is one). The RPC is security-definer, so a plain
 // user-token client can call it without any direct grant on the table.
 //
 // Fails OPEN but BOUNDED. When the global DB tally is reachable it's the real

@@ -46,13 +46,9 @@ backend at all. Add a data operation in *both* or the no-backend path
 breaks silently.
 
 **Settlement rules live in `src/lib/betEvaluation.js` and nowhere else.**
-Three callers share them and must never disagree: `src/lib/settlement.js`
+Two callers share them and must never disagree: `src/lib/settlement.js`
 (runs when someone opens the Tracker), `netlify/functions/auto-settle.js`
-(runs on a schedule with nobody signed in), and
-`netlify/functions/coach-settle.js` (settles CoachGPT's own
-`lock_in_recommendation` picks for its scoreboard, reusing `evaluateLeg`
-directly against a recommendation leg rather than a real bet's `selections`
-array). That file is deliberately free of I/O so a Netlify Function can
+(runs on a schedule with nobody signed in). That file is deliberately free of I/O so a Netlify Function can
 import straight out of `src/lib`. It's the only code that decides what a
 bet pays - `src/lib/betEvaluation.test.js` covers it, so run `npm test`
 after touching it.
@@ -88,9 +84,9 @@ direct SQL.
 
 Netlify cron, configured per-file via `export const config = { schedule }`:
 
-> **Pre-launch cost note:** the six functions the table below lists as
+> **Pre-launch cost note:** the five functions the table below lists as
 > `*/30 * * * *` (auto-settle, alert-checks, streak-reminders,
-> team-news-alerts, odds-snapshot, coach-settle) are currently dialled down
+> team-news-alerts, odds-snapshot) are currently dialled down
 > to **once daily** to cut Netlify usage credits while there are no real
 > users — every one of them has essentially nothing to do without users, and
 > test bets still settle via `settlement.js` on Tracker load. Each file's
@@ -108,7 +104,6 @@ Netlify cron, configured per-file via `export const config = { schedule }`:
 | `streak-reminders.js` | `*/30 * * * *` | push on a new 3/5/10 win-streak milestone; also nudges (once daily, 19:00 UTC) when the daily log-in streak is about to lapse |
 | `team-news-alerts.js` | `*/30 * * * *` | push when a followed team/player appears in a news headline |
 | `odds-snapshot.js` | `*/30 * * * *` | snapshots prices for open-bet legs (CLV) and followed fixtures (sharp-money); also posts Nova's biggest sharp-money move to Discord (`src/lib/marketSteam.js`) |
-| `coach-settle.js` | `*/30 * * * *` | settles CoachGPT's `lock_in_recommendation` picks for its own scoreboard |
 | `social-propose.js` | `0 9 * * *` | Coco drafts one promo post, posts it to Discord with Approve/Reject buttons; approve publishes to X (no-ops without `DISCORD_BOT_TOKEN`/`DISCORD_CHANNEL_ID` - see `docs/social-agent-setup.md`) |
 | `sage-propose.js` | `0 8 * * *` | Sage - the single research/ideas agent - proposes one fact-checked idea grounded in BOTH the web (Claude + `web_search`) AND the site (real usage/feedback/gaps gathered from the DB, see `gatherSiteContext`), posts it to Discord with Approve/Reject buttons; approve optionally opens a GitHub issue (no-ops without the Anthropic key + Discord bot - see `docs/sage-agent-setup.md`) |
 | `community-pulse.js` | `0 10 * * *` | Bea posts a Discord line when a group crosses a member-count milestone (`src/lib/communityMilestone.js`); dedupe watermark `groups.last_member_milestone` (no-ops without `DISCORD_WEBHOOK_URL`) |

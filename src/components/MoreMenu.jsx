@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { COACH_ENABLED } from '../lib/features.js'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useActivity } from '../context/ActivityContext.jsx'
@@ -16,7 +15,6 @@ import { backdropDismissProps } from '../lib/sheetDismiss.js'
 const ITEM_DESC = {
   '/odds': 'Best odds across the bookies',
   '/messages': 'Chats with your mates',
-  '/coach': 'Ask the AI betting coach',
   '/explore': 'Leaderboards, tipsters, and sport news'
 }
 
@@ -58,8 +56,7 @@ function loadExpanded(allKeys) {
 // Secondary nav for pages that don't belong on BottomNav's five primary tabs
 // - they used to be reachable only through one-off links buried on unrelated
 // pages (Achievements/Insights from Tracker, Hall of Fame from the
-// Leaderboard segment, Help from the bottom of Account) or, for Discover and
-// CoachGPT, only through a bottom-nav slot / a dismissible draggable FAB that
+// Leaderboard segment, Help from the bottom of Account) or, for Discover, only through a bottom-nav slot that
 // could be hidden with no way back in. Mounted once at the App shell level
 // (there's no persistent per-page top bar to hang a trigger off - every page
 // builds its own .topbar independently) so it's present on every screen.
@@ -166,7 +163,6 @@ function MoreMenuContents({ groups, expanded, onToggleGroup, onNavigate }) {
     <div className="more-menu-list">
       <MoreMenuItem to="/odds" label="Discover" desc={ITEM_DESC['/odds']} featured onNavigate={onNavigate} />
       <MoreMenuItem to="/messages" label="Messages" desc={ITEM_DESC['/messages']} badge={hasUnseenMessages} onNavigate={onNavigate} />
-      {COACH_ENABLED && <MoreMenuItem to="/coach" label="CoachGPT" desc={ITEM_DESC['/coach']} onNavigate={onNavigate} />}
       <MoreMenuItem to="/explore" label="Explore" desc={ITEM_DESC['/explore']} onNavigate={onNavigate} />
       {groups.map((group) => (
         <div key={group.key} className="more-menu-group">

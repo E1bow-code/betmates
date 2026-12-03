@@ -54,10 +54,6 @@ function buildHealth() {
       { name: 'Anthropic key', ok: anthropic },
       { name: 'GitHub issues', ok: github }
     ],
-    coach: [
-      { name: 'Anthropic key', ok: anthropic },
-      { name: 'Discord webhook', ok: discord }
-    ],
     dex: [
       { name: 'Discord webhook', ok: discord },
       { name: 'Odds API', ok: odds }

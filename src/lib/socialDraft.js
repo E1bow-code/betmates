@@ -25,13 +25,12 @@ function money(n) {
  *
  * @param {object} [data]
  * @param {{ name?: string, profit?: number } | null} [data.topMember]  leaderboard leader over the window
- * @param {{ w: number, l: number } | null} [data.coachRecord]  CoachGPT's W-L
  * @param {{ home: string, away: string, kickoff?: string } | null} [data.nextMatch]  a headline upcoming fixture
  * @param {number} [data.groupCount]  how many active groups, for a community angle
  * @returns {string} the drafted post (<= 280 chars, X's limit)
  */
 export function buildDailyPost(data = {}) {
-  const { topMember, coachRecord, nextMatch, groupCount } = data
+  const { topMember, nextMatch, groupCount } = data
   const lines = []
 
   if (topMember && topMember.name) {
@@ -43,10 +42,6 @@ export function buildDailyPost(data = {}) {
 
   if (nextMatch && nextMatch.home && nextMatch.away) {
     lines.push(`⚽ ${nextMatch.home} v ${nextMatch.away} coming up - log your slip and settle the score with the group.`)
-  }
-
-  if (coachRecord && (coachRecord.w || coachRecord.l)) {
-    lines.push(`🧠 CoachGPT is ${coachRecord.w}-${coachRecord.l}. Think you can beat the bot?`)
   }
 
   // Community fallback so there is always something to say on a quiet day.

@@ -8,23 +8,11 @@ import { createClient } from '@supabase/supabase-js'
 import { denyUnlessCron } from './_cronAuth.js'
 import webpush from 'web-push'
 import { computeStats } from '../../src/utils/trackerStats.js'
-import { requestCoachTake } from '../../src/lib/coach.js'
-import { aiApiKey } from '../../src/lib/aiKillSwitch.js'
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
 const VAPID_PUBLIC_KEY = process.env.VITE_VAPID_PUBLIC_KEY
 const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY
-// Optional: when set, the recap push leads with a one-line Coach's take on the
-// week instead of the bare numbers. Unset -> the numeric body below, unchanged.
-// Named COACH_ANTHROPIC_KEY, not ANTHROPIC_API_KEY - see coachgpt.js's header
-// comment for why (Netlify's AI Gateway intercepts the latter in local dev).
-// OMNIROUTE_BASE_URL, when set, routes this same call through a self-hosted
-// OmniRoute gateway instead - see coach.js's header comment for the full
-// contract; unset by default so this keeps hitting Anthropic directly.
-const OMNIROUTE_BASE_URL = process.env.OMNIROUTE_BASE_URL
-const ANTHROPIC_API_KEY = aiApiKey()
-const COACH_ROUTE = OMNIROUTE_BASE_URL ? { baseUrl: OMNIROUTE_BASE_URL, modelPrefix: process.env.OMNIROUTE_MODEL_PREFIX } : undefined
 
 export default async (req) => {
   const _denied = denyUnlessCron(req)
@@ -114,28 +102,9 @@ export default async (req) => {
       const sign = stats.profit >= 0 ? '+' : ''
       const numericBody = `${sign}£${stats.profit.toFixed(2)} across ${stats.settledCount} settled bets${stats.winRate === null ? '' : ` · ${stats.winRate}% win rate`}`
 
-      // When a Claude key is configured, lead with a one-line Coach's take on
-      // the week (and deep-link to the Insights tab where the full Coach lives)
-      // rather than the bare numbers. Gated the same way the on-demand Coach is
-      // - at least two settled bets - so we don't spend a token on a thin week.
-      // requestCoachTake never throws and returns null on any trouble, so this
-      // silently falls back to the numeric recap.
-      let title = '📊 Your week in bets'
-      let body = numericBody
-      let url = '/#/tracker'
-      if (ANTHROPIC_API_KEY && stats.settledCount >= 2) {
-        const take = await requestCoachTake({
-          summary: { settled: stats.settledCount, winRate: stats.winRate ?? undefined, profit: stats.profit, roi: stats.roi ?? undefined },
-          apiKey: ANTHROPIC_API_KEY,
-          style: 'push',
-          route: COACH_ROUTE
-        })
-        if (take) {
-          title = '🧠 Your week, from the Coach'
-          body = take
-          url = '/#/insights'
-        }
-      }
+      const title = '📊 Your week in bets'
+      const body = numericBody
+      const url = '/#/tracker'
 
       // Kept in a separate array from `sends` (not counted in the
       // returned `sent` figure, which should stay a count of actual push

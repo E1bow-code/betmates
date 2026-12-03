@@ -224,7 +224,7 @@ export function CameraIcon(props) {
   )
 }
 
-// Spark - CoachGPT/AI, abstract rather than a literal brain (holds up
+// Spark - heads-up/hint marker, abstract rather than a literal brain (holds up
 // better at inline text size).
 export function SparkIcon(props) {
   return (

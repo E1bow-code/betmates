@@ -26,7 +26,7 @@ const KELLY_FRACTIONS = [
 // anything) - BetMates never supplies that probability itself, since that
 // would cross into tipping. It only does the arithmetic on the user's own
 // view of the price, same "reflect what's given, never predict" rule the
-// Coach follows (src/lib/coach.js).
+// the rest of the app follows.
 export default function PayoutCalculatorButton() {
   const [open, setOpen] = useState(false)
   const { format } = useOddsFormat()

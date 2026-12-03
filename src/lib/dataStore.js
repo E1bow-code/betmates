@@ -11,7 +11,6 @@ import { supabase, isSupabaseConfigured } from './supabaseClient.js'
 import * as local from './localBackend.js'
 import { shouldSkipErrorLog } from './errorLogThrottle.js'
 import { closingLinesFromSnapshots } from '../utils/clv.js'
-import { groupCoachSessions } from '../utils/coachSessions.js'
 import { freezesGranted, computeStreakTransition } from '../utils/dailyStreak.js'
 
 // Raw Postgrest rows are untyped (no generated Database types - see
@@ -301,8 +300,8 @@ export async function getSession() {
 }
 
 // The raw Supabase access token, for the handful of Netlify functions that
-// verify the caller's identity themselves (delete-account.js, coachgpt.js's
-// free-allowance check, create-checkout-session.js) rather than trusting a
+// verify the caller's identity themselves (delete-account.js,
+// create-checkout-session.js) rather than trusting a
 // client-supplied user id. null in local/no-backend mode - there's no real
 // session to hand over, and every caller of this already treats a missing
 // token as "can't check, so don't gate."
@@ -771,62 +770,6 @@ function mapDirectMessage(row) {
   return { id: row.id, senderId: row.sender_id, recipientId: row.recipient_id, body: row.body, createdAt: row.created_at }
 }
 
-function mapCoachMessage(row) {
-  return {
-    id: row.id,
-    userId: row.user_id,
-    sessionId: row.session_id,
-    role: row.role,
-    body: row.body,
-    grounding: row.grounding ?? null,
-    recommendation: row.recommendation ?? null,
-    result: row.result ?? null,
-    createdAt: row.created_at
-  }
-}
-
-// sessionId scopes to one conversation - CoachGptPage.jsx's active chat.
-// Omit it to fetch every session (only listCoachSessions does this, to
-// group history) - not exposed as the page's own default, since loading
-// every past conversation into the active view is exactly what "New chat"
-// is meant to avoid.
-/** @param {string} userId @param {string} [sessionId] @returns {Promise<{id: string, userId: string, sessionId: string, role: 'user'|'assistant', body: string, grounding: object|null, recommendation: object|null, result: string|null, createdAt: string}[]>} */
-export async function listCoachMessages(userId, sessionId) {
-  if (!isSupabaseConfigured) return local.listCoachMessages(userId, sessionId)
-  let query = supabase.from('coach_messages').select('*').eq('user_id', userId)
-  if (sessionId) query = query.eq('session_id', sessionId)
-  const { data, error } = await query.order('created_at', { ascending: true }).limit(500)
-  if (error) throw error
-  return data.map(mapCoachMessage)
-}
-
-/** @param {any} row */
-function mapCoachDailyPick(row) {
-  return {
-    id: row.id,
-    pickDate: row.pick_date,
-    sport: row.sport ?? null,
-    reply: row.reply ?? null,
-    recommendation: row.recommendation ?? null,
-    result: row.result ?? null,
-    createdAt: row.created_at,
-    settledAt: row.settled_at ?? null
-  }
-}
-
-// CoachGPT's own public "pick of the day" record (netlify/functions/coach-pick.js),
-// newest first - drives the "Coach's form" panel on CoachGptPage. Global, not
-// user-scoped: the same record for everyone, so no userId argument. Its
-// recommendation/result carry the exact shape computeCoachRecord already reads
-// off coach_messages, so the same maths powers both.
-/** @returns {Promise<{id: string, pickDate: string, sport: string|null, reply: string|null, recommendation: object|null, result: string|null, createdAt: string, settledAt: string|null}[]>} */
-export async function listCoachDailyPicks() {
-  if (!isSupabaseConfigured) return local.listCoachDailyPicks()
-  const { data, error } = await supabase.from('coach_daily_picks').select('*').order('pick_date', { ascending: false }).limit(60)
-  if (error) throw error
-  return data.map(mapCoachDailyPick)
-}
-
 /** @param {any} row */
 function mapSocialPost(row) {
   return {
@@ -972,33 +915,6 @@ export async function getAgentHqFeed() {
   const body = await res.json().catch(() => ({}))
   if (!res.ok || body?.error) throw new Error(body?.error || 'Failed to load the live feed.')
   return { feeds: body.feeds || {}, health: body.health || {} }
-}
-
-// grounding: real BetSlip legs a "Log this" affordance can pre-fill from -
-// see netlify/functions/coachgpt.js's groundFixtureOutcomes/groundRunner.
-// Only ever set on an assistant message; always null on a user message.
-// recommendation: the one full leg (same shape as grounding's entries)
-// CoachGPT's lock_in_recommendation tool named as its lean - null until
-// netlify/functions/coach-settle.js resolves `result` on it.
-/** @param {{userId: string, sessionId: string, role: 'user'|'assistant', body: string, grounding?: object|null, recommendation?: object|null}} entry */
-export async function addCoachMessage({ userId, sessionId, role, body, grounding = null, recommendation = null }) {
-  if (!isSupabaseConfigured) return local.addCoachMessage({ userId, sessionId, role, body, grounding, recommendation })
-  const { data, error } = await supabase
-    .from('coach_messages')
-    .insert({ user_id: userId, session_id: sessionId, role, body, grounding, recommendation })
-    .select()
-    .single()
-  if (error) throw error
-  return mapCoachMessage(data)
-}
-
-// Every past conversation, grouped for CoachGptPage.jsx's history sheet -
-// grouping happens client-side in groupCoachSessions() rather than a SQL
-// GROUP BY, since the 500-row cap above already keeps this small and it
-// lets local mode share the exact same grouping logic.
-/** @param {string} userId @returns {Promise<{sessionId: string, title: string, startedAt: string, lastMessageAt: string, messageCount: number}[]>} */
-export async function listCoachSessions(userId) {
-  return groupCoachSessions(await listCoachMessages(userId))
 }
 
 /** @param {string} userId @returns {Promise<{id: string, displayName: string, avatarUrl: string|null}|null>} */

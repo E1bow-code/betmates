@@ -9,7 +9,6 @@ import { formatRelativeTime } from '../utils/format.js'
 import Avatar from '../components/Avatar.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import PullToRefresh from '../components/PullToRefresh.jsx'
-import CoachGptLink from '../components/CoachGptLink.jsx'
 import UserLink from '../components/UserLink.jsx'
 import { CommentIcon } from '../components/icons/Icons.jsx'
 
@@ -95,7 +94,6 @@ export default function DirectMessagePage() {
               <h1>{friend?.displayName ?? 'Message'}</h1>
             </UserLink>
           </div>
-          <CoachGptLink iconOnly />
         </div>
       </div>
 

@@ -30,7 +30,7 @@ const CHIP_PILL_ACTIVE = 'chip chip--pill chip--md chip--solid-accent'
 // group/friend content; they've moved here so Mates (now split into
 // GroupsHomePage.jsx/FriendsPage.jsx) stays about your own social graph and
 // this page stays about everyone/everything. Reached from MoreMenu.jsx, not
-// BottomNav - like Discover/CoachGPT, it's one tap away rather than a
+// BottomNav - like Discover, it's one tap away rather than a
 // primary tab.
 //
 // Leaderboard/Bookmakers unlike components/Leaderboard.jsx (scoped to one

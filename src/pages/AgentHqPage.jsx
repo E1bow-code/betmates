@@ -9,8 +9,8 @@ import { formatRelativeTime } from '../utils/format.js'
 // one's live data and lets you control it.
 //
 // Three data sources feed the room:
-//   - Coco/Sage/CoachGPT read their own RLS-readable tables straight from the
-//     client (social_posts / idea_proposals / coach_daily_picks).
+//   - Coco/Sage read their own RLS-readable tables straight from the
+//     client (social_posts / idea_proposals).
 //   - Dex/Mira/Nova/Priya/Bea fire against tables the anon key can't read, so
 //     their live feed comes from the admin-verified /api/agent-hq-feed endpoint.
 //   - agent_settings drives the pause/resume switch (fail-open: no row = on).
@@ -26,7 +26,6 @@ import { formatRelativeTime } from '../utils/format.js'
 const AGENTS = [
   { key: 'coco', name: 'Coco', role: 'Social Media Mgr', color: '#ff77b6', sprite: '📣', source: 'coco', settingsKey: 'coco', signal: 'Daily promo post → approve → X' },
   { key: 'sage', name: 'Sage', role: 'Research & Ideas', color: '#ffce4d', sprite: '💡', source: 'sage', settingsKey: 'sage', signal: 'Ideas from the web + the site → approve → GitHub' },
-  { key: 'coach', name: 'CoachGPT', role: 'The Coach', color: '#c9a6ff', sprite: '🧠', source: 'coach', settingsKey: 'coach', signal: 'Daily pick, graded' },
   { key: 'dex', name: 'Dex', role: 'Data Engineer', color: '#5c97ff', sprite: '🛠️', source: 'dex', settingsKey: 'dex', signal: 'Settles bets + CI alerts' },
   { key: 'mira', name: 'Mira', role: 'Odds Analyst', color: '#37e0d6', sprite: '🔔', source: 'mira', settingsKey: 'mira', signal: 'Odds-alert hits' },
   { key: 'nova', name: 'Nova', role: 'Markets Trader', color: '#37e0a0', sprite: '📈', source: 'nova', settingsKey: 'nova', signal: 'Sharp-money moves' },
@@ -58,7 +57,7 @@ function runSummary(result) {
 }
 
 // Normalise every agent to one shape: { doing:[{when,text,tone}], watching:
-// [{label,value}], lastActivity }. Coco/Sage/Coach are derived from their
+// [{label,value}], lastActivity }. Coco/Sage are derived from their
 // client-read rows; the five watch agents come straight from the endpoint feed.
 function feedFor(agent, data) {
   if (WATCH.has(agent.key)) return data.feeds[agent.key] || { doing: [], watching: [], lastActivity: null }
@@ -89,17 +88,7 @@ function feedFor(agent, data) {
       lastActivity: rows[0]?.createdAt || null
     }
   }
-  // coach
-  const rows = data.picks
-  return {
-    doing: rows.slice(0, 8).map((r) => ({
-      when: r.settledAt || r.createdAt,
-      text: r.result ? `Pick graded — ${r.result}` : 'Pick locked in',
-      tone: r.result === 'won' ? 'ok' : r.result === 'lost' ? 'bad' : 'info'
-    })),
-    watching: [{ label: 'Open picks', value: rows.filter((r) => !r.result).length }],
-    lastActivity: rows[0]?.settledAt || rows[0]?.createdAt || null
-  }
+  return { doing: [], watching: [], lastActivity: null }
 }
 
 // LED / pill state from paused flag + feed recency.
@@ -262,26 +251,6 @@ function ProposalList({ agent, data, onAct, busyId }) {
       </div>
     )
   }
-  if (agent.source === 'coach') {
-    const rows = data.picks.slice(0, 12)
-    if (!rows.length) return null
-    return (
-      <div className="hq-readout">
-        <div className="hq-readout-label">Graded picks</div>
-        <div className="hq-detail-list">
-          {rows.map((r) => (
-            <div key={r.id} className="hq-detail-row">
-              <div className="hq-detail-head">
-                <StatusBadge status={r.result || 'open'} />
-                <span className="hq-dim">{r.pickDate}</span>
-              </div>
-              {r.reply && <div className="hq-detail-body">{r.reply}</div>}
-            </div>
-          ))}
-        </div>
-      </div>
-    )
-  }
   return null
 }
 
@@ -302,13 +271,12 @@ export default function AgentHqPage() {
   // Load everything the room needs in parallel. The feed is fail-soft (an empty
   // feed just means the watch agents show no live signal), same for settings.
   const load = useCallback(async () => {
-    const [social, ideas, picks, feed] = await Promise.all([
+    const [social, ideas, feed] = await Promise.all([
       dataStore.listSocialPosts(),
       dataStore.listIdeaProposals(),
-      dataStore.listCoachDailyPicks(),
       dataStore.getAgentHqFeed().catch(() => ({ feeds: {}, health: {} }))
     ])
-    setData({ social, ideas, picks, feeds: feed.feeds || {}, health: feed.health || {} })
+    setData({ social, ideas, feeds: feed.feeds || {}, health: feed.health || {} })
     setUpdatedAt(Date.now())
   }, [])
 

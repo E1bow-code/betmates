@@ -1,8 +1,8 @@
 // Flags a stake that's a clear outlier against the user's OWN history - not
 // "bigger than your last loss" (lossChasing.js) or "over your bankroll plan"
 // (stakingPlan.js), just plain bigger than what they usually stake. Same
-// average-stake definition src/utils/coachSummary.js's buildCoachSummary
-// already uses for Coach's take (every entry with a stake set, regardless
+// average-stake definition the average-stake rule every
+// other stake check uses (every entry with a stake set, regardless
 // of settled status) - kept as its own small function rather than importing
 // that file, since it also pulls in Insights-only fields (sport labels
 // etc.) this doesn't need. Requires a real sample first, same "omit rather

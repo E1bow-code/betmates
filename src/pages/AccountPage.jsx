@@ -573,13 +573,13 @@ export default function AccountPage() {
         {billingError && <p className="error">{billingError}</p>}
         {user.isPremium ? (
           <p className="hint">
-            You&apos;re on Plus{user.premiumUntil ? ` - renews ${new Date(user.premiumUntil).toLocaleDateString()}` : ''}. Unlimited
-            CoachGPT and the full Insights suite are unlocked.
+            You&apos;re on Plus{user.premiumUntil ? ` - renews ${new Date(user.premiumUntil).toLocaleDateString()}` : ''}. The full
+            Insights suite is unlocked.
           </p>
         ) : (
           <>
             <p className="hint">
-              Unlimited CoachGPT (free plan gets 10 messages a month) plus the advanced analytics layer below. Everything
+              The advanced analytics layer below. Everything
               else on BetMates stays free either way. First 7 days are free either plan - cancel any time before then and
               you won&apos;t be charged.
             </p>
@@ -749,17 +749,6 @@ export default function AccountPage() {
           <label className="field-check">
             <input type="checkbox" checked={user.notificationPrefs?.teamNews ?? false} onChange={() => toggleNotification('teamNews')} />
             <span>News about a team or player you follow</span>
-          </label>
-          <label className="field-check">
-            <input
-              type="checkbox"
-              checked={user.notificationPrefs?.valueEdgeAlerts ?? false}
-              onChange={() => toggleNotification('valueEdgeAlerts')}
-            />
-            <span>
-              <SparkIcon width={15} height={15} className="icon-lead" />
-              CoachGPT spots real value on a team or fighter you follow
-            </span>
           </label>
           <p className="hint">
             {isPushSupported()

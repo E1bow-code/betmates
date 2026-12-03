@@ -39,17 +39,6 @@ function MessagesIcon(props) {
   )
 }
 
-// Whistle - CoachGPT.
-function CoachIcon(props) {
-  return (
-    <svg {...base} {...props}>
-      <path d="M4 10h9l4 1.5a3.5 3.5 0 1 1-4 4.8" strokeWidth={2.1} />
-      <path d="M4 10v3.5A2.5 2.5 0 0 0 6.5 16H10" strokeWidth={1.4} />
-      <path d="M13 7.5 15 6" strokeWidth={1.4} />
-    </svg>
-  )
-}
-
 // Trophy - achievements.
 function AchievementsIcon(props) {
   return (
@@ -153,7 +142,6 @@ function ExploreIcon(props) {
 export const MORE_MENU_ICONS = {
   '/odds': DiscoverIcon,
   '/messages': MessagesIcon,
-  '/coach': CoachIcon,
   '/explore': ExploreIcon,
   '/achievements': AchievementsIcon,
   '/insights': InsightsIcon,

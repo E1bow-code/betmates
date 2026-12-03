@@ -2,7 +2,7 @@
 // -> /api/agent-run). Lets an admin fire one of the proactive "poster" agents
 // on demand instead of waiting for its daily schedule: Coco (social-propose),
 // Sage (sage-propose) and Bea (community-pulse). The reactive signal agents
-// (Dex/Mira/Priya/Nova/CoachGPT) react to real events - there's nothing to
+// (Dex/Mira/Priya/Nova) react to real events - there's nothing to
 // force-run - so they aren't here.
 //
 // It reuses each agent's EXACT scheduled handler by importing it and calling it

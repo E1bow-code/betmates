@@ -10,14 +10,13 @@ feed.
 credentials are set (the "missing keys degrade, don't crash" contract), so
 merging the agents changes nothing until you opt in. Nothing here places a bet,
 predicts a result, or tips — the research agents surface *context*, the same
-never-tip rule the Coach follows.
+never-tip rule.
 
 ## The cast
 
 | Agent | Role | Signal | Grounded in | Gated on |
 |---|---|---|---|---|
 | **Dex** | Data Engineer | settlement summary; CI-red alert | `auto-settle.js`; GitHub Actions | `DISCORD_WEBHOOK_URL` |
-| **CoachGPT** | The Coach | grading record update | `coach-settle.js` | `DISCORD_WEBHOOK_URL` |
 | **Mira** | Odds Analyst | odds-alert hits (biggest led) | `alert-checks.js` / `odds_alerts` | `DISCORD_WEBHOOK_URL` |
 | **Priya** | Compliance | spend-limit escalations | `alert-checks.js` / spend limits | `DISCORD_WEBHOOK_URL` |
 | **Coco** | Social Media Mgr | daily promo post → approve → X | `social-propose.js` + interactions | Discord bot + X keys |
@@ -42,13 +41,12 @@ never-tip rule the Coach follows.
   `src/lib/sageResearch.js`. (The old separate "research desk" of matchday-brief
   agents was folded into Sage — one researcher, not a swarm.)
 
-Sage reuses the Coach's Anthropic credentials (`COACH_ANTHROPIC_KEY`, or
-OmniRoute) and the global daily spend breaker (`src/lib/llmBudget.js`), exactly
-like `coach.js`.
+Sage uses an Anthropic key (`COACH_ANTHROPIC_KEY`, or
+OmniRoute) and the global daily spend breaker (`src/lib/llmBudget.js`), .
 
 ## Turning them on
 
-1. **The simple signals** (Dex, CoachGPT, Mira, Priya, Nova, Bea) only need an
+1. **The simple signals** (Dex, Mira, Priya, Nova, Bea) only need an
    incoming Discord webhook: set `DISCORD_WEBHOOK_URL` (and, for the CI-red
    alert, the same value as a GitHub repo secret). See the notifier at
    `src/lib/discordNotify.js`.

@@ -1,4 +1,4 @@
-// Shared by coach.js and coachgpt.js so the two personas can never drift on
+// Shared request builder for the Anthropic-backed agents so they can never drift on
 // how a Messages API call is routed. Default (no `route`) goes straight to
 // Anthropic, exactly as both files always have. When a caller passes a
 // `route` - built by the Netlify function from OMNIROUTE_* env vars, only

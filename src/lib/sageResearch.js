@@ -1,6 +1,6 @@
 // Sage's research brain - the prompt, the request shape and the response
 // parsing for a fact-checked BetMates idea proposal. Deliberately pure and
-// I/O-free (like betEvaluation.js / coach.js) so `npm test` covers it and the
+// I/O-free (like betEvaluation.js) so `npm test` covers it and the
 // scheduled netlify/functions/sage-propose.js can import it straight out of
 // src/lib. The Claude call itself (fetch) lives in the function; everything
 // decidable without a network - what to ask, how to read the answer - lives
@@ -13,7 +13,7 @@
 // falling back to the raw search results) so the operator can eyeball the
 // evidence before approving.
 
-// Same model as the ambient Coach takes - Sonnet is strong at grounded
+// Sonnet is strong at grounded
 // research-and-summarise at a fraction of Opus's per-token cost, and this runs
 // unattended once a day, so it never needs the flagship chat model.
 export const SAGE_MODEL = 'claude-sonnet-5'

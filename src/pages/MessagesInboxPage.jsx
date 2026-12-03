@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react'
-import { COACH_ENABLED } from '../lib/features.js'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useActivity } from '../context/ActivityContext.jsx'
 import * as dataStore from '../lib/dataStore.js'
 import Avatar from '../components/Avatar.jsx'
 import PullToRefresh from '../components/PullToRefresh.jsx'
-import { SparkIcon } from '../components/icons/Icons.jsx'
 
 // All of a user's DM threads in one place, sorted by most recent message -
 // the only other way to reach a thread is one friend at a time from the
@@ -50,21 +48,7 @@ export default function MessagesInboxPage() {
 
       {error && <div className="error">Couldn't load your messages: {error}</div>}
 
-      {/* CoachGPT pinned above friend DMs - it's always there (no "did they
-          reply yet" to check, unlike a friend), so it doesn't wait on
-          conversations to load and isn't affected by the DM empty state
-          below. Same conversation-row shell as a friend thread, just with
-          a badge instead of an Avatar photo/initials. */}
       <div className="conversation-list">
-        {COACH_ENABLED && (<Link to="/coach" className="conversation-row">
-          <span className="avatar conversation-row-coach-avatar" style={{ width: 40, height: 40 }}>
-            <SparkIcon width={20} height={20} />
-          </span>
-          <div className="conversation-row-main">
-            <div className="conversation-row-name">CoachGPT</div>
-            <div className="conversation-row-preview">Ask about a fixture or a player</div>
-          </div>
-        </Link>)}
         {conversations &&
           conversations.map((c) => (
             <Link key={c.friendId} to={`/messages/${c.friendId}`} className="conversation-row">

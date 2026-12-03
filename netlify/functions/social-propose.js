@@ -76,16 +76,8 @@ export default async (req) => {
 
     // Cheap, real signals for the draft; each defaults to 0/absent on error so
     // the copywriter always has something to say (community fallback).
-    const [cmWon, cmLost, dpWon, dpLost, groupCount] = await Promise.all([
-      count(supabase, 'coach_messages', 'result', 'won'),
-      count(supabase, 'coach_messages', 'result', 'lost'),
-      count(supabase, 'coach_daily_picks', 'result', 'won'),
-      count(supabase, 'coach_daily_picks', 'result', 'lost'),
-      count(supabase, 'groups')
-    ])
-    const coachRecord = { w: cmWon + dpWon, l: cmLost + dpLost }
-
-    const body = buildDailyPost({ coachRecord, groupCount })
+    const groupCount = await count(supabase, 'groups')
+    const body = buildDailyPost({ groupCount })
 
     // Store the proposal first so the button custom_ids reference a real row.
     const { data: inserted, error } = await supabase

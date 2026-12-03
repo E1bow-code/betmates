@@ -1,5 +1,5 @@
 // Fire-and-forget Discord notifier for the scheduled "agents" (auto-settle,
-// alert-checks, coach-settle, ...). Posts a message to the webhook in
+// alert-checks, ...). Posts a message to the webhook in
 // DISCORD_WEBHOOK_URL so the operator hears when an agent does something
 // notable while nobody's signed in.
 //

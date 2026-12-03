@@ -511,56 +511,8 @@ body.slip-bar-open .app-content {
   box-shadow: var(--shadow-float);
 }
 
-/* CoachGPT's floating entry point (src/components/CoachLauncher.jsx) -
-   same fixed-floating treatment as .more-menu-trigger above, mirrored to
-   the left side so the two triggers never overlap. */
-.coach-fab {
-  position: fixed;
-  /* Default resting spot: right edge, stacked above the ≡ menu button rather
-     than bottom-left where it sat over a feed card's action buttons. Still
-     draggable anywhere (CoachLauncher.jsx) - this is just where it starts. */
-  right: 14px;
-  bottom: calc(182px + env(safe-area-inset-bottom, 0));
-  z-index: 21;
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--accent);
-  color: var(--accent-ink);
-  border: 1px solid var(--accent-dim);
-  border-radius: var(--radius-pill);
-  box-shadow: var(--shadow-float);
-  font-size: var(--text-xl);
-  text-decoration: none;
-  /* Draggable (see CoachLauncher.jsx): none stops the drag gesture from
-     scrolling the page under it, grab hints that it can be moved. */
-  touch-action: none;
-  cursor: grab;
-  user-select: none;
-}
-.coach-fab:active { cursor: grabbing; }
-.coach-fab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 /* Small dismiss affordance riding the top-right of the button. */
-.coach-fab-x {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  width: 18px;
-  height: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  color: var(--text);
-  font-size: 0.8rem;
-  line-height: 1;
-  cursor: pointer;
-}
 
 .more-menu-badge {
   position: absolute;
@@ -1280,7 +1232,6 @@ body.slip-bar-open .app-content {
   transition: background-color 0.15s ease;
 }
 .conversation-row:hover, .conversation-row:focus-visible { background: rgba(var(--accent-rgb), 0.06); }
-.conversation-row-coach-avatar { background: var(--accent); color: var(--accent-ink); }
 .conversation-row-main { flex: 1; min-width: 0; }
 .conversation-row-name { font-weight: 600; font-size: var(--text-md); }
 .conversation-row-preview {
@@ -3452,16 +3403,7 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
 .profile-stat-tiles { grid-template-columns: repeat(5, 1fr); }
 .admin-stat-tiles { grid-template-columns: repeat(3, 1fr); }
 
-/* CoachGPT's own daily-pick form (CoachGptPage's CoachForm) - his standalone
-   public record, distinct from the user's scoreboard above it. */
-.coach-form { margin: var(--space-12) 0 var(--space-16); }
-.coach-form-head { display: flex; align-items: baseline; gap: var(--space-8); flex-wrap: wrap; margin-bottom: var(--space-6); }
-.coach-form-title { margin: 0; font-size: 1rem; font-weight: 700; }
-.coach-form-sub { font-size: 0.78rem; color: var(--text-dim); }
-.coach-form .stat-tiles { margin: 0 0 var(--space-10); }
-.coach-form-picks { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-sharp); overflow: hidden; }
-.coach-form-pick { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-8); padding: var(--space-8) var(--space-10); border-bottom: 1px solid var(--border); font-size: 0.86rem; }
-.coach-form-pick:last-child { border-bottom: none; }
+
 .cfp-date { color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cfp-sel { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cfp-result { font-weight: 700; font-size: 0.72rem; letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; }
@@ -4768,13 +4710,7 @@ a.btn,
   touch-action: manipulation;
 }
 
-/* .coach-fab is a role="button" div, so the rule above (equal specificity,
-   later in the cascade) would otherwise silently win and put "manipulation"
-   back on it - re-losing the touch-action: none its own rule sets, which
-   is what stops a drag from being reinterpreted as a page scroll mid-gesture. */
-.coach-fab {
-  touch-action: none;
-}
+
 
 /* Tactile press feedback on buttons + the pill/tab controls. Because the app
    sets -webkit-tap-highlight-color: transparent (no default tap flash), the
@@ -4922,36 +4858,9 @@ a.btn,
 .line-value-bad { color: var(--bad); }
 .line-value-detail { font-weight: 400; color: var(--text-dim); font-family: var(--font-mono); }
 
-/* Coach's take - the AI read on your own record on the Insights page
-   (src/components/CoachTake.jsx). A quiet, chalkboard-panel card that only
-   appears when the coach actually has something to say. */
-.coach-card {
-  border: 1px solid var(--accent-dim);
-  border-radius: var(--radius-card);
-  padding: var(--space-14) var(--space-16);
-  margin: var(--space-14) 0;
-  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.07) 0%, transparent 55%), var(--surface);
-  box-shadow: var(--shadow-card);
-}
-.coach-card-head { display: flex; align-items: center; gap: var(--space-8); margin-bottom: var(--space-8); }
-.coach-card-badge { font-size: 1.05rem; line-height: 1; }
-.coach-card-title { font-size: 0.98rem; margin: 0; color: var(--text); }
-.coach-card-body { margin: 0; font-size: 0.9rem; line-height: 1.5; color: var(--text); white-space: pre-wrap; }
-.coach-card-foot { margin: 0; font-size: 0.68rem; color: var(--text-dim); font-style: italic; }
-.coach-card-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-10);
-  margin-top: var(--space-10);
-}
 
-/* CoachGPT's assistant bubble (src/pages/CoachGptPage.jsx) - reuses the
-   Coach card's accent tint on top of the ordinary .chat-bubble shape, so
-   it reads as "the Coach talking" even though it's a different backend
-   persona from CoachTake.jsx's reflective card. */
-.coach-chat-bubble { background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.1) 0%, transparent 70%), var(--surface-2); }
-.coach-card-actions .btn-small { flex-shrink: 0; }
+
+
 
 /* BetReviewButton (Tracker rows) - a compact inline expansion rather than a
    full .coach-card, since it lives inside a single settled row alongside

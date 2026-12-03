@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { COACH_ENABLED } from '../lib/features.js'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import * as dataStore from '../lib/dataStore.js'
@@ -8,7 +7,6 @@ import VideoCard from '../components/VideoCard.jsx'
 import Leaderboard from '../components/Leaderboard.jsx'
 import GroupTournamentSection from '../components/GroupTournamentSection.jsx'
 import GroupRecapCard from '../components/GroupRecapCard.jsx'
-import GroupCoachTake from '../components/GroupCoachTake.jsx'
 import PickemLeaderboard from '../components/PickemLeaderboard.jsx'
 import TablePredictorPanel from '../components/TablePredictorPanel.jsx'
 import Avatar from '../components/Avatar.jsx'
@@ -25,7 +23,6 @@ import { useAsyncAction } from '../lib/useAsyncAction.js'
 import PullToRefresh from '../components/PullToRefresh.jsx'
 import SportHeroBanner from '../components/SportHeroBanner.jsx'
 import CollapsibleSection from '../components/CollapsibleSection.jsx'
-import CoachGptLink from '../components/CoachGptLink.jsx'
 import { startConnectOnboarding } from '../api/groupBillingClient.js'
 import { computeGroupEarnings } from '../utils/groupEarnings.js'
 import { groupSubscribersToCsv, downloadCsv } from '../lib/csvExport.js'
@@ -66,7 +63,7 @@ export default function GroupFeedPage() {
   const [connectError, setConnectError] = useState(null)
   const [subscribers, setSubscribers] = useState(null)
   const [showGoPro, setShowGoPro] = useState(false)
-  // Recap/Coach's take/Leaderboard/Pick'em/Tournament - collapsed by
+  // Recap/Leaderboard/Pick'em/Tournament - collapsed by
   // default so the feed itself (why you're actually here) is the first
   // thing you see, not five stacked widgets above it. Remembered per
   // browser once opened, same idea as AccountPage's own group-expansion
@@ -338,7 +335,6 @@ export default function GroupFeedPage() {
               {posts.length > 0 && (
                 <>
                   <GroupRecapCard posts={posts} memberNames={memberNames} />
-                  {COACH_ENABLED && <GroupCoachTake posts={posts} memberNames={memberNames} />}
                   <Leaderboard
                     posts={posts}
                     memberNames={memberNames}
@@ -394,9 +390,6 @@ export default function GroupFeedPage() {
 
       {tab === 'chat' && (
         <div className="group-chat">
-          <div className="topbar-actions group-chat-actions">
-            <CoachGptLink />
-          </div>
           {messages === null && <div className="loading">Catching up on the chat…</div>}
           {messages && !messages.length && (
             <EmptyState icon={<CommentIcon width={26} height={26} />} title="No messages yet" subtitle="Say something to get the chat going." />

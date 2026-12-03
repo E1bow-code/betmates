@@ -1,5 +1,4 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { COACH_ENABLED } from '../lib/features.js'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useOddsFormat } from '../context/OddsFormatContext.jsx'
@@ -48,7 +47,6 @@ import { betLineValue, beatTheLineRate } from '../utils/lineValue.js'
 import { betClv, clvSummary } from '../utils/clv.js'
 import { computeCashOutReplay } from '../utils/cashOutReplay.js'
 import CashOutReplay from '../components/CashOutReplay.jsx'
-import BetReviewButton from '../components/BetReviewButton.jsx'
 import {
   FlameIcon,
   SnowflakeIcon,
@@ -561,7 +559,6 @@ export default function TrackerPage() {
                     replay={user.isPremium ? cashOut : null}
                     actualReturn={entry.potentialReturn != null ? Number(entry.potentialReturn) : null}
                   />
-                  {COACH_ENABLED && entry.status !== 'open' && <BetReviewButton entry={entry} />}
                 </div>
                 <div className="tracker-row-status">
                   {entry.source === 'manual' && entry.status === 'open' ? (
