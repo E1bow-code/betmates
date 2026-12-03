@@ -378,6 +378,8 @@ function Shell() {
                   <Route path="/odds/racing/:id" element={<RaceDetailPage />} />
                   <Route path="/odds/ufc/:id" element={<FightDetailPage />} />
                   <Route path="/odds/:sportKey/:id" element={<GenericEventDetailPage />} />
+                  {/* CoachGPT was removed - old bookmarks / push links land Home, not a 404 */}
+                  <Route path="/coach" element={<Navigate to="/dashboard" replace />} />
                   <Route path="/groups" element={<GroupsHomePage />} />
                   <Route path="/groups/:id" element={<GroupFeedPage />} />
                   <Route path="/groups/discover" element={<GroupsDiscoverPage />} />
