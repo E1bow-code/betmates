@@ -494,22 +494,9 @@ body.slip-bar-open .app-content {
    than a new drawer idiom. Positioned well above the bet-slip bar (which
    itself sits just above BottomNav, see .bet-slip-bar) so an active bet
    slip never gets obscured by the trigger or vice versa. */
-.more-menu-trigger {
-  position: fixed;
-  right: 14px;
-  bottom: calc(126px + env(safe-area-inset-bottom, 0));
-  z-index: 21;
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sharp);
-  box-shadow: var(--shadow-float);
-}
+.app-header-actions { display: flex; align-items: center; gap: var(--space-4); }
+.app-header-more { cursor: pointer; }
+.app-header-more .bottom-nav-dot { top: 4px; right: 4px; }
 
 
 /* Small dismiss affordance riding the top-right of the button. */
@@ -715,7 +702,7 @@ body.slip-bar-open .app-content {
 
   /* MoreMenu's mobile FAB + sheet give way to the always-visible block
      below, appended to the same sticky sidebar column as BottomNav. */
-  .more-menu-trigger { display: none; }
+  .app-header-more { display: none; }
 
   .more-menu-desktop {
     display: block;

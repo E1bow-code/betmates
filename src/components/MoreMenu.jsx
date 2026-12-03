@@ -1,10 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useActivity } from '../context/ActivityContext.jsx'
 import { useEscapeKey } from '../lib/useEscapeKey.js'
 import { useDelayedClose } from '../lib/useDelayedClose.js'
-import { MoreIcon } from './icons/NavIcons.jsx'
 import { MORE_MENU_ICONS } from './icons/MoreMenuIcons.jsx'
 import { backdropDismissProps } from '../lib/sheetDismiss.js'
 import { SHOW_EXTRAS } from '../lib/features.js'
@@ -19,6 +18,7 @@ const ITEM_DESC = {
   '/explore': 'Best bettors by sport'
 }
 
+export const OPEN_MORE_EVENT = 'betmates:open-more'
 const EXPANDED_KEY = 'betmates:moreMenuExpanded'
 
 const GROUPS = [
@@ -66,8 +66,15 @@ function loadExpanded(allKeys) {
 // layout flash while resizing.
 export default function MoreMenu() {
   const { user } = useAuth()
-  const { hasUnseenMessages } = useActivity()
   const [open, setOpen] = useState(false)
+
+  // The trigger lives in AppHeader (it used to be a floating button that sat on top of page
+  // content); it asks us to open via this event so the sheet's state stays here.
+  useEffect(() => {
+    const openMenu = () => setOpen(true)
+    window.addEventListener(OPEN_MORE_EVENT, openMenu)
+    return () => window.removeEventListener(OPEN_MORE_EVENT, openMenu)
+  }, [])
 
   const groups = user.isAdmin
     ? [
@@ -101,16 +108,6 @@ export default function MoreMenu() {
 
   return (
     <>
-      <button
-        type="button"
-        className="more-menu-trigger"
-        aria-label={`More${hasUnseenMessages ? ' - unread messages' : ''}`}
-        onClick={() => setOpen(true)}
-      >
-        <MoreIcon />
-        {hasUnseenMessages && <span className="more-menu-badge" />}
-      </button>
-
       {open && (
         <div className={`sheet-backdrop${closing ? ' closing' : ''}`} {...backdropDismissProps(requestClose)}>
           <div className={`sheet${closing ? ' closing' : ''}`}>

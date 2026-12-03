@@ -107,10 +107,7 @@ const PublicFeedView = forwardRef(function PublicFeedView({ filter = 'all' }, re
     <>
       {filter === 'all' && showHint && (
         <p className="hint hint-with-action">
-          <span>
-            Everyone's picks - tap a price on the Odds tab and choose "Post to everyone" to add yours. Posting to a group
-            instead keeps it just between you and your mates.
-          </span>
+          <span>Everyone's picks. To add yours, tap a price on the Odds tab and choose "Post to everyone".</span>
           <button className="btn btn-ghost btn-small" onClick={dismissHint}>
             Got it
           </button>

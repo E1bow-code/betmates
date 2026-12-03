@@ -1838,7 +1838,7 @@ export function seedDemoWorld() {
     streakCurrentCount: 0, streakLastLoggedDate: null, streakFreezesUsed: 0, selfExclusionUntil: null,
     isPremium: false, premiumUntil: null, referredBy: null
   })
-  const me = mkUser('demo-you', 'You', 'DEMOYO')
+  const me = mkUser('demo-you', 'Alex', 'DEMOYO')
   const mates = [mkUser('demo-jess', 'Jess', 'DEMOJE'), mkUser('demo-danny', 'Danny', 'DEMODA'), mkUser('demo-priya', 'Priya', 'DEMOPR'), mkUser('demo-marcus', 'Marcus', 'DEMOMA')]
   base.users.push(me, ...mates)
   base.groups.push({
@@ -1875,7 +1875,8 @@ export function seedDemoWorld() {
       selections: [{ event, market: 'Match result', selection, odds, bookmaker: 'Bet365' }],
       stake, stakeHidden: false, potentialReturn: status === 'won' ? Math.round(stake * odds * 100) / 100 : status === 'lost' ? 0 : Math.round(stake * odds * 100) / 100,
       status, createdAt: iso((daysAgo + 0.4) * day), settledAt: settled ? iso(daysAgo * day) : null, outcomes: null,
-      visibility: 'group', caption: null, photoUrl: null, videoUrl: null, tag: null, autoHidden: false
+      // Most demo bets are public so the Home feed ("Everyone's picks") isn't empty on first look.
+      visibility: n % 3 === 0 ? 'group' : 'public', caption: null, photoUrl: null, videoUrl: null, tag: null, autoHidden: false
     })
   }
   writeDb(base)
