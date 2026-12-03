@@ -17,6 +17,7 @@ import { buildAnthropicRequest } from '../../src/lib/anthropicRoute.js'
 import { buildSageBody, extractProposal, formatProposalMessage, SAGE_MODEL } from '../../src/lib/sageResearch.js'
 import { withinLlmBudget } from '../../src/lib/llmBudget.js'
 import { agentEnabled } from '../../src/lib/agentSettings.js'
+import { aiApiKey } from '../../src/lib/aiKillSwitch.js'
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -27,7 +28,7 @@ const CHANNEL_ID = process.env.DISCORD_CHANNEL_ID
 // the same local-dev reason documented there; Sage reuses it rather than
 // introducing a second Anthropic key to manage.
 const OMNIROUTE_BASE_URL = process.env.OMNIROUTE_BASE_URL
-const API_KEY = OMNIROUTE_BASE_URL ? process.env.OMNIROUTE_API_KEY : process.env.COACH_ANTHROPIC_KEY
+const API_KEY = aiApiKey()
 const route = OMNIROUTE_BASE_URL ? { baseUrl: OMNIROUTE_BASE_URL, modelPrefix: process.env.OMNIROUTE_MODEL_PREFIX } : undefined
 
 function json(body, status = 200) {

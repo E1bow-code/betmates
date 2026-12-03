@@ -1,5 +1,9 @@
 # BetMates roadmap
 
+**Product direction:** a social page for friends - per-sport leaderboards
+(football, UFC, boxing, ...) for who's the best bettor, and one-tap bet sharing.
+Not a sports-knowledge/advice app, so no AI coach.
+
 Put your name next to an item to claim it (see "Working as a pair" in
 [CONTRIBUTING.md](CONTRIBUTING.md)). Order = suggested priority. Items inside a
 phase are independent unless noted.
@@ -15,10 +19,16 @@ Goal: ship a small, sharp casual-friends product; park the rest.
 - [ ] Decide the core loop: **create group -> log a bet -> settle -> leaderboard**
 - [ ] Trim nav to that core (BottomNav + MoreMenu); hide the rest behind a flag
 - [ ] Park monetisation (BetMates Plus, paid groups, affiliate-heavy surfaces)
+- [x] AI coach (CoachGPT, bet reviews, coach takes) OFF in UI (`VITE_COACH_ENABLED`) and all paid LLM calls hard-locked server-side (`AI_ENABLED`, see `src/lib/aiKillSwitch.js`)
 - [ ] Park the AI-agent fleet (Coco/Sage/Bea/Nova/Coach crons + Discord)
 - [ ] Make parked features flag-off, not deleted, so they're easy to restore
 - [ ] Fix cold start: a new user with an empty group should see something useful
 - [ ] One onboarding path instead of three (FirstRunWizard / Checklist / Nudge)
+
+## Phase 1b - The new core  *(what the product is actually about)*
+- [ ] Per-sport leaderboards (football / UFC / boxing / tennis / racing ...): best bettor per category, per group and global
+- [ ] One-tap "Share this bet" (post to group + share link/image) from a bet slip and from the Tracker
+- [ ] Sport filter chips on the group leaderboard and feed
 
 ## Phase 2 - Sign-up friction  *(friend's feedback item 5)*
 - [ ] "Try it without an account" demo mode (reuse `localBackend`, no signup)

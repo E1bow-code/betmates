@@ -9,6 +9,7 @@ import { denyUnlessCron } from './_cronAuth.js'
 import webpush from 'web-push'
 import { computeStats } from '../../src/utils/trackerStats.js'
 import { requestCoachTake } from '../../src/lib/coach.js'
+import { aiApiKey } from '../../src/lib/aiKillSwitch.js'
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -22,7 +23,7 @@ const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY
 // OmniRoute gateway instead - see coach.js's header comment for the full
 // contract; unset by default so this keeps hitting Anthropic directly.
 const OMNIROUTE_BASE_URL = process.env.OMNIROUTE_BASE_URL
-const ANTHROPIC_API_KEY = OMNIROUTE_BASE_URL ? process.env.OMNIROUTE_API_KEY : process.env.COACH_ANTHROPIC_KEY
+const ANTHROPIC_API_KEY = aiApiKey()
 const COACH_ROUTE = OMNIROUTE_BASE_URL ? { baseUrl: OMNIROUTE_BASE_URL, modelPrefix: process.env.OMNIROUTE_MODEL_PREFIX } : undefined
 
 export default async (req) => {

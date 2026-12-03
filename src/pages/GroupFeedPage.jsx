@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { COACH_ENABLED } from '../lib/features.js'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import * as dataStore from '../lib/dataStore.js'
@@ -337,7 +338,7 @@ export default function GroupFeedPage() {
               {posts.length > 0 && (
                 <>
                   <GroupRecapCard posts={posts} memberNames={memberNames} />
-                  <GroupCoachTake posts={posts} memberNames={memberNames} />
+                  {COACH_ENABLED && <GroupCoachTake posts={posts} memberNames={memberNames} />}
                   <Leaderboard
                     posts={posts}
                     memberNames={memberNames}

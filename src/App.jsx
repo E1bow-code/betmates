@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { COACH_ENABLED } from './lib/features.js'
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext.jsx'
 import { BetSlipProvider } from './context/BetSlipContext.jsx'
@@ -391,7 +392,7 @@ function Shell() {
                   <Route path="/tracker" element={<TrackerPage />} />
                   <Route path="/achievements" element={<AchievementsPage />} />
                   <Route path="/insights" element={<InsightsPage />} />
-                  <Route path="/coach" element={<CoachGptPage />} />
+                  <Route path="/coach" element={COACH_ENABLED ? <CoachGptPage /> : <Navigate to="/dashboard" replace />} />
                   <Route path="/explore" element={<ExplorePage />} />
                   <Route path="/alerts" element={<NotificationsPage />} />
                   <Route path="/account" element={<AccountPage />} />
@@ -429,7 +430,7 @@ function Shell() {
           <NewsSidebar headlines={newsHeadlines} />
           {showTour && <FirstRunWizard onDone={dismissTour} />}
           <RealityCheck />
-          <CoachLauncher />
+          {COACH_ENABLED && <CoachLauncher />}
         </div>
       </BetSlipProvider>
     </ActivityProvider>

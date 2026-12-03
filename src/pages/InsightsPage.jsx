@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { COACH_ENABLED } from '../lib/features.js'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useOddsFormat } from '../context/OddsFormatContext.jsx'
@@ -78,7 +79,7 @@ export default function InsightsPage() {
       </div>
       <p className="hint">Patterns from your own betting history - nothing here is a tip, just what's actually happened so far.</p>
 
-      <CoachTake entries={entries} />
+      {COACH_ENABLED && <CoachTake entries={entries} />}
 
       {!insights.length && (
         <EmptyState

@@ -23,6 +23,7 @@ import {
   toolGetResults,
   toolGetTeamForm
 } from './coachgpt.js'
+import { aiApiKey } from '../../src/lib/aiKillSwitch.js'
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -41,7 +42,7 @@ export default async (req) => {
   const _denied = denyUnlessCron(req)
   if (_denied) return _denied
 
-  const apiKey = OMNIROUTE_BASE_URL ? process.env.OMNIROUTE_API_KEY : process.env.COACH_ANTHROPIC_KEY
+  const apiKey = aiApiKey()
   if (!apiKey || !SUPABASE_URL || !SERVICE_ROLE_KEY) {
     return new Response(JSON.stringify({ picked: 0, reason: 'not configured' }), { status: 200 })
   }

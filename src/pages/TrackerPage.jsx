@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
+import { COACH_ENABLED } from '../lib/features.js'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useOddsFormat } from '../context/OddsFormatContext.jsx'
@@ -560,7 +561,7 @@ export default function TrackerPage() {
                     replay={user.isPremium ? cashOut : null}
                     actualReturn={entry.potentialReturn != null ? Number(entry.potentialReturn) : null}
                   />
-                  {entry.status !== 'open' && <BetReviewButton entry={entry} />}
+                  {COACH_ENABLED && entry.status !== 'open' && <BetReviewButton entry={entry} />}
                 </div>
                 <div className="tracker-row-status">
                   {entry.source === 'manual' && entry.status === 'open' ? (

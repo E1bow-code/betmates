@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { COACH_ENABLED } from '../lib/features.js'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useActivity } from '../context/ActivityContext.jsx'
@@ -55,7 +56,7 @@ export default function MessagesInboxPage() {
           below. Same conversation-row shell as a friend thread, just with
           a badge instead of an Avatar photo/initials. */}
       <div className="conversation-list">
-        <Link to="/coach" className="conversation-row">
+        {COACH_ENABLED && (<Link to="/coach" className="conversation-row">
           <span className="avatar conversation-row-coach-avatar" style={{ width: 40, height: 40 }}>
             <SparkIcon width={20} height={20} />
           </span>
@@ -63,7 +64,7 @@ export default function MessagesInboxPage() {
             <div className="conversation-row-name">CoachGPT</div>
             <div className="conversation-row-preview">Ask about a fixture or a player</div>
           </div>
-        </Link>
+        </Link>)}
         {conversations &&
           conversations.map((c) => (
             <Link key={c.friendId} to={`/messages/${c.friendId}`} className="conversation-row">

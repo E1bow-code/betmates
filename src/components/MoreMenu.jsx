@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { COACH_ENABLED } from '../lib/features.js'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useActivity } from '../context/ActivityContext.jsx'
@@ -165,7 +166,7 @@ function MoreMenuContents({ groups, expanded, onToggleGroup, onNavigate }) {
     <div className="more-menu-list">
       <MoreMenuItem to="/odds" label="Discover" desc={ITEM_DESC['/odds']} featured onNavigate={onNavigate} />
       <MoreMenuItem to="/messages" label="Messages" desc={ITEM_DESC['/messages']} badge={hasUnseenMessages} onNavigate={onNavigate} />
-      <MoreMenuItem to="/coach" label="CoachGPT" desc={ITEM_DESC['/coach']} onNavigate={onNavigate} />
+      {COACH_ENABLED && <MoreMenuItem to="/coach" label="CoachGPT" desc={ITEM_DESC['/coach']} onNavigate={onNavigate} />}
       <MoreMenuItem to="/explore" label="Explore" desc={ITEM_DESC['/explore']} onNavigate={onNavigate} />
       {groups.map((group) => (
         <div key={group.key} className="more-menu-group">

@@ -26,6 +26,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { requestCoachTake } from '../../src/lib/coach.js'
 import { withinLlmBudget } from '../../src/lib/llmBudget.js'
+import { aiApiKey } from '../../src/lib/aiKillSwitch.js'
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL
 const ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY
@@ -102,7 +103,7 @@ async function logTake(userClient, userId) {
 export default async (req) => {
   if (req.method !== 'POST') return json({ configured: true, error: 'POST only' }, 405)
 
-  const apiKey = OMNIROUTE_BASE_URL ? process.env.OMNIROUTE_API_KEY : process.env.COACH_ANTHROPIC_KEY
+  const apiKey = aiApiKey()
   if (!apiKey) return json({ configured: false })
 
   let body
