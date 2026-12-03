@@ -4,6 +4,7 @@ import { useInstallPrompt } from '../lib/useInstallPrompt.js'
 import { promptInstall } from '../lib/installPrompt.js'
 import InstallGuide from './InstallGuide.jsx'
 import { DownloadIcon, XIcon } from './icons/Icons.jsx'
+import { isDemoMode } from '../lib/supabaseClient.js'
 
 const DISMISSED_KEY = 'betmates:installBannerDismissed'
 
@@ -16,7 +17,8 @@ export default function InstallGuideBanner() {
   const [dismissed, setDismissed] = useState(() => localStorage.getItem(DISMISSED_KEY) === '1')
   const canInstall = useInstallPrompt()
 
-  if (dismissed || isStandalone()) return null
+  // Demo mode is a throwaway session - installing it makes no sense, so no nudge.
+  if (dismissed || isStandalone() || isDemoMode) return null
   const showNative = canInstall
   const showIos = !canInstall && isIOS()
   if (!showNative && !showIos) return null

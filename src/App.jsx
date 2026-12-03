@@ -9,6 +9,7 @@ import { QuickAddProvider, useQuickAdd } from './context/QuickAddContext.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import BottomNav from './components/BottomNav.jsx'
 import DemoBanner from './components/DemoBanner.jsx'
+import { SHOW_EXTRAS } from './lib/features.js'
 import MoreMenu from './components/MoreMenu.jsx'
 import AppHeader from './components/AppHeader.jsx'
 import RouteTitle from './components/RouteTitle.jsx'
@@ -213,7 +214,8 @@ function Shell() {
   // wide ones (see style.css's 1280px breakpoint) - share a single poll
   // instead of doubling up requests neither of them needs on its own.
   useEffect(() => {
-    if (!user) return
+    // News is a parked extra (see lib/features.js) - don't even poll for it, which also saves the API quota.
+    if (!user || !SHOW_EXTRAS) return
     let cancelled = false
     function load() {
       fetchSportsNews()
@@ -359,7 +361,7 @@ function Shell() {
         </a>
         <RouteTitle />
         <ScatteredSportPhotos />
-        <NewsTickerBar headlines={newsHeadlines} />
+        {SHOW_EXTRAS && <NewsTickerBar headlines={newsHeadlines} />}
         <div className="app-shell">
           <DemoBanner />
           <div className="app-content">
@@ -427,7 +429,7 @@ function Shell() {
             <BottomNav onAddClick={openQuickAdd} />
             <MoreMenu />
           </div>
-          <NewsSidebar headlines={newsHeadlines} />
+          {SHOW_EXTRAS && <NewsSidebar headlines={newsHeadlines} />}
           {showTour && <FirstRunWizard onDone={dismissTour} />}
           <RealityCheck />
         </div>
