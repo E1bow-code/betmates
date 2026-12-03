@@ -184,6 +184,28 @@ Always branch from an up-to-date `master` — it keeps merge conflicts rare.
 
 ---
 
+## Working as a pair (so we don't collide)
+
+Two people, one live site. `master` auto-deploys to production, so:
+
+- **Claim before you start.** Add/assign the item on [`ROADMAP.md`](ROADMAP.md)
+  (put your name next to it) or say so in chat. One item, one person.
+- **One branch per item**, named `yourname/what-it-does`. Don't both work on
+  the same branch - if you need to, say so first.
+- **Small PRs, merged fast.** The longer a branch lives, the more it conflicts.
+  Merge within a day or two where you can.
+- **Pull before you branch, and again before you open the PR.**
+  `git checkout master && git pull`, and if `master` moved while you worked,
+  `git merge master` into your branch and re-run `npm test`.
+- **Never force-push a branch the other person has checked out**, and never
+  push to `master` directly (it is protected - PRs only).
+- **Hot files collide most:** `src/style.css`, `src/App.jsx`,
+  `supabase/schema.sql`. Touching one? Mention it when you claim the item.
+- **Handing over:** push your branch, open the PR as a *draft*, and note in
+  it what's done / what's left. The other person can pick it up from there.
+
+---
+
 ## How the project is laid out
 
 ```

@@ -1,0 +1,38 @@
+# BetMates roadmap
+
+Put your name next to an item to claim it (see "Working as a pair" in
+[CONTRIBUTING.md](CONTRIBUTING.md)). Order = suggested priority. Items inside a
+phase are independent unless noted.
+
+## Phase 0 - Team setup  *(do first, ~1 session)*
+- [x] "How we work" guide (CONTRIBUTING.md, "Working as a pair")
+- [ ] Protect `master` (PRs only, no force-push/delete)
+- [ ] Add friend as GitHub collaborator (needs their GitHub username)
+- [ ] Friend runs it locally (`npm install && npm run dev`) to confirm setup
+
+## Phase 1 - Cut the scope  *(biggest win for focus, cost and bugs)*
+Goal: ship a small, sharp casual-friends product; park the rest.
+- [ ] Decide the core loop: **create group -> log a bet -> settle -> leaderboard**
+- [ ] Trim nav to that core (BottomNav + MoreMenu); hide the rest behind a flag
+- [ ] Park monetisation (BetMates Plus, paid groups, affiliate-heavy surfaces)
+- [ ] Park the AI-agent fleet (Coco/Sage/Bea/Nova/Coach crons + Discord)
+- [ ] Make parked features flag-off, not deleted, so they're easy to restore
+- [ ] Fix cold start: a new user with an empty group should see something useful
+- [ ] One onboarding path instead of three (FirstRunWizard / Checklist / Nudge)
+
+## Phase 2 - Sign-up friction  *(friend's feedback item 5)*
+- [ ] "Try it without an account" demo mode (reuse `localBackend`, no signup)
+- [ ] Prompt to create an account when they try to save / invite mates
+- [ ] "Continue with Google" (needs Supabase Google provider + Google OAuth
+      client - **owner action**, free)
+- [ ] Measure: sign-ups per landing visit (simple counter, no heavy analytics)
+
+## Phase 3 - Launch readiness  *(free-tier safe)*
+- [ ] Restore scheduled-function cadence only for the functions the core needs
+- [ ] Keep odds ingest OFF until there are real users (Odds API 500/mo cap)
+- [ ] Custom domain (optional; `betmates-app.netlify.app` works free)
+- [ ] Invite 5-10 real friends; collect feedback; iterate
+
+## Done
+- [x] Redeployed free on Netlify (`betmates-app`), real Supabase wired
+- [x] Landing copy fixes, 18+ gate, privacy link, sample leaderboard preview
