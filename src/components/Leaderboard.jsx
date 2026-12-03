@@ -5,6 +5,7 @@ import { rankDeltas } from '../utils/rankMovement.js'
 import { leaderboardGap } from '../utils/leaderboardGap.js'
 import { LEADERBOARD_WINDOWS, formatPeriod } from '../utils/dateWindows.js'
 import SportChips from './SportChips.jsx'
+import { isDemoMode } from '../lib/supabaseClient.js'
 import * as dataStore from '../lib/dataStore.js'
 import Avatar from './Avatar.jsx'
 import UserLink from './UserLink.jsx'
@@ -31,7 +32,8 @@ import { TargetIcon, TrophyIcon } from './icons/Icons.jsx'
 export default function Leaderboard({ posts, memberNames, currentUserId, closes = {}, groupId, referralCounts = {} }) {
   const { user } = useAuth()
   const { showToast } = useToast()
-  const [expanded, setExpanded] = useState(false)
+  // Open by default in demo mode so a first-time visitor sees the board straight away
+  const [expanded, setExpanded] = useState(isDemoMode)
   const [timeWindow, setTimeWindow] = useState('all')
   const [metric, setMetric] = useState('profit')
   // 'all' or a sport key - narrows the profit board to e.g. just football bets

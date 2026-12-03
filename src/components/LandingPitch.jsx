@@ -1,5 +1,6 @@
 import { OddsIcon, TrackerIcon, SocialIcon } from './icons/NavIcons.jsx'
 import LandingPreview from './LandingPreview.jsx'
+import { enterDemo } from '../lib/demoMode.js'
 
 // Shown above the sign-up form for a first-time, logged-out visitor (see
 // AuthPage.jsx - only in signup mode, never in signin, so a returning
@@ -60,6 +61,9 @@ export default function LandingPitch({ onGetStarted }) {
 
       <button className="btn btn-primary landing-cta" type="button" onClick={onGetStarted}>
         Get started free ↓
+      </button>
+      <button className="btn btn-secondary landing-cta" type="button" onClick={enterDemo}>
+        Try it without an account
       </button>
     </div>
   )

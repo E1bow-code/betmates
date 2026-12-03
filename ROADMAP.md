@@ -32,7 +32,7 @@ Goal: ship a small, sharp casual-friends product; park the rest.
 - [ ] Sport filter chips on the group leaderboard and feed
 
 ## Phase 2 - Sign-up friction  *(friend's feedback item 5)*
-- [ ] "Try it without an account" demo mode (reuse `localBackend`, no signup)
+- [x] "Try it without an account" demo mode (seeded local backend, banner, one-tap "Create free account")
 - [ ] Prompt to create an account when they try to save / invite mates
 - [ ] "Continue with Google" (needs Supabase Google provider + Google OAuth
       client - **owner action**, free)

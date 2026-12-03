@@ -8,6 +8,7 @@ import { ToastProvider } from './context/ToastContext.jsx'
 import { QuickAddProvider, useQuickAdd } from './context/QuickAddContext.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import BottomNav from './components/BottomNav.jsx'
+import DemoBanner from './components/DemoBanner.jsx'
 import MoreMenu from './components/MoreMenu.jsx'
 import AppHeader from './components/AppHeader.jsx'
 import RouteTitle from './components/RouteTitle.jsx'
@@ -360,6 +361,7 @@ function Shell() {
         <ScatteredSportPhotos />
         <NewsTickerBar headlines={newsHeadlines} />
         <div className="app-shell">
+          <DemoBanner />
           <div className="app-content">
             <AppHeader />
             <InstallGuideBanner />
