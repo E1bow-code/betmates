@@ -3,4 +3,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://betmates.org/sitemap.xml
+Sitemap: https://betmates-app.netlify.app/sitemap.xml

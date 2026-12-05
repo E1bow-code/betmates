@@ -12,7 +12,7 @@ const FRACTION_RE = /\b(\d{1,3})\s*\/\s*(\d{1,3})\b/g
 const DECIMAL_ODDS_RE = /(?<!£)(?<!£\s)\b([1-9]\d{0,2}\.\d{1,2})\b/
 // Same-line only ([^\d\n], not \D - that would reach across a line break and grab the
 // amount belonging to the NEXT label). "bet" needs a £ so "Bet ID: 0/1681..." isn't a stake.
-const STAKE_RE = /(?:stake[^\d\n£]{0,6}£?|bet[^\d\n£]{0,6}£)\s*(\d+(?:\.\d{1,2})?)/i
+const STAKE_RE = /(?:stake[^\d\n£]{0,6}£?|bet\s+amount[^\d\n£]{0,6}£?|bet[^\d\n£]{0,6}£)\s*(\d+(?:\.\d{1,2})?)/i
 const CURRENCY_RE = /£\s*(\d+(?:\.\d{1,2})?)/
 
 export function parseSlipText(rawText) {
@@ -31,7 +31,15 @@ export function parseSlipText(rawText) {
   // like: a third "/YY" segment right after it (a date), the word "odds"
   // right after it (an each-way term), or a date/time word right before it.
   let odds = null
-  for (const fractionMatch of text.matchAll(FRACTION_RE)) {
+  // An accumulator lists every leg's price; the one that matters is the labelled total.
+  const totalLine = lines.find((l) => /(?:total|combined|acca|accumulator)\s+odds/i.test(l))
+  if (totalLine) {
+    const frac = totalLine.match(/(\d{1,4})\s*\/\s*(\d{1,3})/)
+    const dec = totalLine.match(/(\d{1,4}\.\d{1,2})\b/)
+    if (frac && Number(frac[1]) > 0 && Number(frac[2]) > 0) odds = Math.round((1 + Number(frac[1]) / Number(frac[2])) * 100) / 100
+    else if (dec && Number(dec[1]) > 1) odds = Number(dec[1])
+  }
+  for (const fractionMatch of odds === null ? text.matchAll(FRACTION_RE) : []) {
     const after = text.slice(fractionMatch.index + fractionMatch[0].length, fractionMatch.index + fractionMatch[0].length + 8)
     const before = text.slice(Math.max(0, fractionMatch.index - 15), fractionMatch.index)
     if (/^\s*\/\s*\d/.test(after)) continue
@@ -62,11 +70,12 @@ export function parseSlipText(rawText) {
   if (stakeMatch && Number(stakeMatch[1]) > 0) stake = Number(stakeMatch[1])
   for (let i = 0; i < lines.length - 1; i++) {
     const labelLine = lines[i]
-    if (!/\bstake\b/i.test(labelLine) || /£/.test(labelLine)) continue
+    if (!/\bstake\b|bet\s+amount/i.test(labelLine) || /£/.test(labelLine)) continue
     const amounts = [...lines[i + 1].matchAll(/£\s*(\d+(?:\.\d{1,2})?)/g)].map((m) => Number(m[1]))
     if (!amounts.length) continue
-    const stakePos = labelLine.search(/\bstake\b/i)
-    const returnsPos = labelLine.search(/return/i)
+    const stakePos = labelLine.search(/\bstake\b|bet\s+amount/i)
+    // Bookmakers call the payout "Returns", "To Return", "Potential Returns", "Possible Winnings"...
+    const returnsPos = labelLine.search(/return|winnings/i)
     const stakeIsFirst = returnsPos === -1 || stakePos < returnsPos
     const mapped = stakeIsFirst ? amounts[0] : amounts[1]
     if (mapped != null && stake === null) stake = mapped
@@ -75,7 +84,7 @@ export function parseSlipText(rawText) {
     break
   }
   if (stake === null) {
-    const plainLine = lines.find((l) => /£\s*\d/.test(l) && !/cash\s*out|return/i.test(l))
+    const plainLine = lines.find((l) => /£\s*\d/.test(l) && !/cash\s*out|return|winnings/i.test(l))
     const currencyMatch = plainLine?.match(CURRENCY_RE)
     if (currencyMatch) stake = Number(currencyMatch[1])
   }

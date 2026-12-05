@@ -4,7 +4,7 @@
      index as separate pages. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://betmates.org/</loc>
+    <loc>https://betmates-app.netlify.app/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>

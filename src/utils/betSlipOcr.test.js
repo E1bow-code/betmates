@@ -81,3 +81,21 @@ test('recovers missing odds from stake and returns', () => {
 test('cash-out and returns amounts are never taken as the stake', () => {
   assert.equal(parseSlipText('Cash Out £5.00\nPotential Returns £20.00').stake, null)
 })
+
+// Wording other bookmakers use (plausible layouts, not captured screenshots).
+test('understands "Total Stake" with "To Return" amounts on the next line', () => {
+  const out = parseSlipText('Arsenal to win 5/2\nTotal Stake To Return\n£10.00 £35.00')
+  assert.equal(out.stake, 10)
+  assert.equal(out.odds, 3.5)
+})
+
+test('understands "Possible Winnings" and "Bet Amount"', () => {
+  const out = parseSlipText('Draw 11/4\nBet Amount £8.00\nPossible Winnings £30.00')
+  assert.equal(out.stake, 8)
+})
+
+test('an accumulator uses the labelled total odds, not the first leg', () => {
+  const out = parseSlipText('Arsenal to win 1/2\nChelsea to win 3/1\nSpurs to win 2/1\nTotal Odds 13/1\nStake £5.00')
+  assert.equal(out.odds, 14)
+  assert.equal(out.stake, 5)
+})
