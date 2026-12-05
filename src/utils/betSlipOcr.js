@@ -10,7 +10,9 @@ const FRACTION_RE = /\b(\d{1,3})\s*\/\s*(\d{1,3})\b/g
 // Excludes a number immediately preceded by "£" so a stake like "£10.00"
 // isn't also guessed as the odds.
 const DECIMAL_ODDS_RE = /(?<!£)(?<!£\s)\b([1-9]\d{0,2}\.\d{1,2})\b/
-const STAKE_RE = /(?:stake|bet)\D{0,6}£?\s*(\d+(?:\.\d{1,2})?)/i
+// Same-line only ([^\d\n], not \D - that would reach across a line break and grab the
+// amount belonging to the NEXT label). "bet" needs a £ so "Bet ID: 0/1681..." isn't a stake.
+const STAKE_RE = /(?:stake[^\d\n£]{0,6}£?|bet[^\d\n£]{0,6}£)\s*(\d+(?:\.\d{1,2})?)/i
 const CURRENCY_RE = /£\s*(\d+(?:\.\d{1,2})?)/
 
 export function parseSlipText(rawText) {
@@ -47,13 +49,71 @@ export function parseSlipText(rawText) {
     if (decimalMatch && Number(decimalMatch[1]) > 1) odds = Number(decimalMatch[1])
   }
 
+  // Stake, in the three layouts bookmaker apps use:
+  //   1. "Stake: £20.00"                        (label and amount together)
+  //   2. "Stake   Potential Returns" then       (labels on one line, amounts on
+  //      "£5.00   £27.50" on the next            the next - Bet365's My Bets)
+  //   3. just a "£10.00" somewhere
+  // Cash-out and returns figures are never the stake, so the plain-£ fallback
+  // skips those lines.
   let stake = null
+  let returns = null
   const stakeMatch = text.match(STAKE_RE)
-  if (stakeMatch) stake = Number(stakeMatch[1])
-  else {
-    const currencyMatch = text.match(CURRENCY_RE)
+  if (stakeMatch && Number(stakeMatch[1]) > 0) stake = Number(stakeMatch[1])
+  for (let i = 0; i < lines.length - 1; i++) {
+    const labelLine = lines[i]
+    if (!/\bstake\b/i.test(labelLine) || /£/.test(labelLine)) continue
+    const amounts = [...lines[i + 1].matchAll(/£\s*(\d+(?:\.\d{1,2})?)/g)].map((m) => Number(m[1]))
+    if (!amounts.length) continue
+    const stakePos = labelLine.search(/\bstake\b/i)
+    const returnsPos = labelLine.search(/return/i)
+    const stakeIsFirst = returnsPos === -1 || stakePos < returnsPos
+    const mapped = stakeIsFirst ? amounts[0] : amounts[1]
+    if (mapped != null && stake === null) stake = mapped
+    const returnsAmount = stakeIsFirst ? amounts[1] : amounts[0]
+    if (returnsAmount != null) returns = returnsAmount
+    break
+  }
+  if (stake === null) {
+    const plainLine = lines.find((l) => /£\s*\d/.test(l) && !/cash\s*out|return/i.test(l))
+    const currencyMatch = plainLine?.match(CURRENCY_RE)
     if (currencyMatch) stake = Number(currencyMatch[1])
   }
+  // A price we couldn't read can often be recovered from stake + returns.
+  if (odds === null && stake && returns && returns > stake) odds = Math.round((returns / stake) * 100) / 100
 
-  return { odds, stake, lines }
+  // Selection / market / event, for the common "selection line with its price
+  // at the end, then 'Market - Event' underneath" layout:
+  //   Bruno Silva by KO/TKO   9/2
+  //   Method of Victory - Bruno Silva v Jafel Filho
+  // Only the first few lines are considered, and only when the price is really
+  // the trailing token, so a stray fraction mid-sentence can't be mistaken for it.
+  let selection = null
+  let market = null
+  let event = null
+  const PRICE_AT_END = /^(.{3,}?)\s+(\d{1,3}\s*\/\s*\d{1,3}|\d{1,3}\.\d{1,2})$/
+  for (let i = 0; i < Math.min(lines.length, 4); i++) {
+    const m = lines[i].match(PRICE_AT_END)
+    if (!m) continue
+    selection = m[1].trim()
+    const next = lines[i + 1] ?? ''
+    const dash = next.match(/^(.+?)\s+[-–—]\s+(.+)$/)
+    if (dash) {
+      market = dash[1].trim()
+      event = dash[2].trim()
+    } else if (/\sv(?:s)?\.?\s/i.test(next)) {
+      event = next.trim()
+    }
+    break
+  }
+
+  // Sport, only on unmistakable wording - a wrong guess is worse than leaving the
+  // dropdown alone. Fight-only markets (method of victory, KO/TKO, round betting)
+  // -> UFC; a horse-race "each way" -> racing. Boxing shares the fight wording, so
+  // the user can flip it; both beat the form defaulting to Football for a fight.
+  let sport = null
+  if (/method of victory|ko\s*\/\s*tko|round betting|fight result|\bufc\b|\bmma\b/i.test(text)) sport = 'ufc'
+  else if (/each[\s-]?way|\be\/w\b/i.test(text)) sport = 'racing'
+
+  return { odds, stake, selection, market, event, sport, lines }
 }

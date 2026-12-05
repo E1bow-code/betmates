@@ -76,15 +76,20 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
       const guess = parseSlipText(text)
       if (guess.odds) setOddsInput(String(guess.odds))
       if (guess.stake) setStake(String(guess.stake))
+      // Only fill what's still empty - never overwrite something the user already typed.
+      if (guess.sport && SPORT_OPTIONS.some(([key]) => key === guess.sport)) setSport(guess.sport)
+      if (guess.event) setEvent((cur) => cur || guess.event.slice(0, 120))
+      if (guess.market) setMarket((cur) => cur || guess.market.slice(0, 80))
+      if (guess.selection) setSelection((cur) => cur || guess.selection.slice(0, 120))
       // A racing slip's small, busy print reads far worse than a clean
       // football fixture line, so an empty guess here is common, not rare -
       // without this, the button just reverts to its idle "Choose a photo"
       // label and nothing else visibly changes, which reads as the tap
       // having done nothing at all rather than "scanned it, found nothing".
-      setScanEmptyGuess(!guess.odds && !guess.stake)
+      setScanEmptyGuess(!guess.odds && !guess.stake && !guess.selection)
       showToast(
-        guess.odds || guess.stake
-          ? "Scanned it - check the odds/stake below"
+        guess.odds || guess.stake || guess.selection
+          ? "Scanned it - check the details below"
           : "Scanned it, but couldn't find a clear price - see the text below and fill it in yourself"
       )
     }, "Couldn't read that photo - fill the details in below instead")
