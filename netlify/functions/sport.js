@@ -37,6 +37,11 @@ const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY
 
 const REGION = 'uk'
 const MARKETS = 'h2h,totals'
+// ODDS_LIVE_DISABLED=true is the free-tier guarantee: user requests NEVER call the
+// odds provider (only the scheduled *-ingest crons do, on a fixed cadence), so
+// monthly credit spend is a constant, not a function of how many people open the
+// app. Unset (the default) keeps the original live fallback.
+const LIVE_DISABLED = process.env.ODDS_LIVE_DISABLED === 'true'
 // Tennis is the one GENERIC_SPORTS entry still on The Odds API's 500
 // req/month tier (see odds.js's comment) - cached hard for the same reason.
 const LIST_TTL = 20 * 60 * 1000
@@ -164,7 +169,8 @@ export default async (req) => {
   const memItems = cacheGet(`sport-items-${sportParam}`)
   if (memItems) return respond(id, memItems, 'live-cached')
 
-  // 3. Live provider.
+  // 3. Live provider (never from a user request when ODDS_LIVE_DISABLED - see top of file).
+  if (LIVE_DISABLED) return respond(id, [], 'mock')
   const { items, dataSource } = await fetchLiveSportItems(sportParam, config)
   if (dataSource === 'live') {
     cacheSet(`sport-items-${sportParam}`, items, config.provider === 'sgo' ? SGO_TTL : LIST_TTL)

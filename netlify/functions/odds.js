@@ -45,6 +45,11 @@ const CACHE_KEY = 'football-list'
 const SPORTS = FOOTBALL_SPORT_KEYS
 const REGION = 'uk'
 const MARKETS = 'h2h,totals'
+// ODDS_LIVE_DISABLED=true is the free-tier guarantee: user requests NEVER call the
+// odds provider (only the scheduled *-ingest crons do, on a fixed cadence), so
+// monthly credit spend is a constant, not a function of how many people open the
+// app. Unset (the default) keeps the original live fallback.
+const LIVE_DISABLED = process.env.ODDS_LIVE_DISABLED === 'true'
 
 // See src/lib/apiCache.js for why these are long. LIST_TTL bounds the
 // in-memory live fallback; DETAIL_TTL bounds per-fixture enrichment.
@@ -172,7 +177,7 @@ async function resolveFixtures(apiKey) {
   const memList = cacheGet(CACHE_KEY)
   if (memList) return { fixtures: memList, source: 'live-cached' }
 
-  if (!apiKey) return null
+  if (!apiKey || LIVE_DISABLED) return null
   const events = await fetchLiveEvents(apiKey)
   if (!events) return null
   const fixtures = events.map(reshapeEvent).sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff))
@@ -208,7 +213,7 @@ async function serveFixture(id, apiKey) {
 
   // Without a key we can't make the per-event enrichment calls - serve the
   // base fixture (h2h + totals) as-is rather than nothing.
-  if (!apiKey) return json(fixture, base.source)
+  if (!apiKey || LIVE_DISABLED) return json(fixture, base.source)
 
   const enriched = { ...fixture, markets: [...fixture.markets] }
   const sportKey = fixture.sportKey

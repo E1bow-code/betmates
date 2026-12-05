@@ -6,6 +6,7 @@
 // "pending"), sharing the same evaluation rules from betEvaluation.js so the
 // two never disagree on what counts as settled.
 import * as dataStore from './dataStore.js'
+import { worthCheckingScores } from './settleWindow.js'
 import { apiKeysForSport, sgoEventIdForLeg } from './sportsConfig.js'
 import { evaluateEntryDetailed, resolveSettlement } from './betEvaluation.js'
 
@@ -30,7 +31,7 @@ export async function checkAndSettleBets(userId) {
   const open = [
     ...posts.filter((p) => p.status === 'open').map((p) => ({ ...p, source: 'post' })),
     ...manual.filter((m) => m.status === 'open').map((m) => ({ ...m, source: 'manual' }))
-  ]
+  ].filter((entry) => worthCheckingScores(entry)) // only bets whose games should be over - see settleWindow.js (saves free-tier credits)
   if (!open.length) return { settled: 0 }
 
   const neededKeys = new Set()

@@ -17,6 +17,7 @@
 // Tracker visit (or after alert-checks.js's own /api/scores call) shares
 // that quota instead of spending it twice.
 // @ts-check
+import { worthCheckingScores } from '../../src/lib/settleWindow.js'
 import { createClient } from '@supabase/supabase-js'
 import { denyUnlessCron } from './_cronAuth.js'
 import webpush from 'web-push'
@@ -33,6 +34,7 @@ import { agentEnabled } from '../../src/lib/agentSettings.js'
  * @property {string} id
  * @property {string} user_id
  * @property {string} sport
+ * @property {string} created_at
  * @property {any[]} selections
  * @property {number|null} stake
  * @property {{notification_prefs?: {betSettled?: boolean}}|null} profiles
@@ -89,19 +91,21 @@ export default async (req) => {
     const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY)
 
     const [{ data: posts }, { data: manual }] = await Promise.all([
-      supabase.from('bet_posts').select('id,user_id,sport,selections,stake,profiles(notification_prefs)').eq('status', 'open'),
-      supabase.from('manual_entries').select('id,user_id,sport,selections,stake,profiles(notification_prefs)').eq('status', 'open')
+      supabase.from('bet_posts').select('id,user_id,sport,created_at,selections,stake,profiles(notification_prefs)').eq('status', 'open'),
+      supabase.from('manual_entries').select('id,user_id,sport,created_at,selections,stake,profiles(notification_prefs)').eq('status', 'open')
     ])
     // Supabase's untyped client sometimes infers the profiles(...) to-one
     // join as an array - it's a single row here, matching the FK.
     const postRows = /** @type {SettleRow[]} */ (/** @type {unknown} */ (posts ?? []))
     const manualRows = /** @type {SettleRow[]} */ (/** @type {unknown} */ (manual ?? []))
 
+    // Only bets whose games should be over (and not too old for the API to answer) -
+    // see settleWindow.js: asking for scores on unfinished matches burns free-tier credits.
     /** @type {OpenEntry[]} */
     const open = [
       ...postRows.map((p) => ({ ...p, table: /** @type {const} */ ('bet_posts') })),
       ...manualRows.map((m) => ({ ...m, table: /** @type {const} */ ('manual_entries') }))
-    ]
+    ].filter((entry) => worthCheckingScores(entry))
     if (!open.length) return new Response(JSON.stringify({ settled: 0 }), { status: 200 })
 
     /** @type {Set<string>} */
@@ -216,10 +220,10 @@ export default async (req) => {
 }
 
 export const config = {
-  // Hourly: this is the one scheduled job the core loop (bet -> settle ->
-  // leaderboard) needs, so friends' bets settle and the board updates even when
-  // nobody has the Tracker open. Was once daily pre-launch, '*/30 * * * *'
-  // originally; hourly is the free-tier-friendly middle. The other crons stay
-  // daily until there's a reason to speed them up.
-  schedule: '0 * * * *'
+  // Every 3 hours: the one scheduled job the core loop (bet -> settle ->
+  // leaderboard) needs, so friends' bets settle even when nobody has the Tracker
+  // open. Each run only asks the scores API about bets whose games should be over
+  // (settleWindow.js), and the Tracker settles on open anyway, so this stays well
+  // inside The Odds API's free 500 credits/month. The other crons stay daily.
+  schedule: '0 */3 * * *'
 }

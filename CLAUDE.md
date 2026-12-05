@@ -98,7 +98,7 @@ default and restorable with one switch each (see `src/lib/features.js`,
 
 Netlify cron, configured per-file via `export const config = { schedule }`:
 
-> **Cost note:** `auto-settle` now runs **hourly** (the core loop needs it).
+> **Cost note:** `auto-settle` now runs **every 3 hours** (the core loop needs it; it only checks bets whose games should be over - `settleWindow.js`).
 > The other four functions the table below lists as
 > `*/30 * * * *` (alert-checks, streak-reminders,
 > team-news-alerts, odds-snapshot) are currently dialled down
@@ -112,7 +112,7 @@ Netlify cron, configured per-file via `export const config = { schedule }`:
 
 | Function | Schedule | Does |
 |---|---|---|
-| `auto-settle.js` | `0 * * * *` (hourly) | settles open bets, pushes "bet settled" |
+| `auto-settle.js` | `0 */3 * * *` | settles open bets, pushes "bet settled" |
 | `alert-checks.js` | `*/30 * * * *` | pre-kickoff push, odds alerts, results for followed teams/players, spend-limit buddy alerts, BetMates Plus trial-ending reminder, paid-group renewal reminder (merged - see file header; dropped from `*/15` to `*/30` to cut credit usage pre-launch) |
 | `weekly-recap.js` | `0 20 * * 0` | Sunday 20:00 recap push |
 | `weekly-leaderboard-email.js` | `0 9 * * 1` | Monday 09:00 emails each opted-in member their groups' past-7-days leaderboard via Resend; opt-in `notification_prefs.weeklyLeaderboardEmail`, no-ops without `RESEND_API_KEY`/`DIGEST_FROM_EMAIL` |

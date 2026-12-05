@@ -11,7 +11,7 @@
 // we control. Cost stops scaling with traffic and becomes predictable.
 //
 // Free-tier budget math (the constraint - see src/lib/apiCache.js). The list
-// is 5 leagues = 5 credits per run. The free tier is 500 requests/month - and
+// is 5 leagues = 5 credits per run (with the h2h-only default - 'h2h,totals' would be 10). The free tier is 500 requests/month - and
 // ODDS_INGEST_ENABLED turns on ufc-ingest.js too (~1 credit/run), so football
 // and UFC share that 500 budget:
 //   every 12h -> 5 x 2/day x 30 = 300/mo football (+ ~60 UFC = ~360) - the
@@ -36,7 +36,10 @@ const SUPABASE_URL = process.env.VITE_SUPABASE_URL
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
 const ODDS_API_KEY = process.env.ODDS_API_KEY
 const REGION = 'uk'
-const MARKETS = 'h2h,totals'
+// The Odds API bills credits = markets x regions PER request, so each extra market
+// doubles the cost. Free-tier default is h2h only (1 credit/league); set
+// ODDS_INGEST_MARKETS=h2h,totals on a paid plan to also get over/under goals.
+const MARKETS = process.env.ODDS_INGEST_MARKETS || 'h2h'
 
 function json(body) {
   return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })

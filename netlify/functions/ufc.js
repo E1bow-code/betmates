@@ -23,6 +23,11 @@ const CACHE_KEY = 'ufc-list'
 const SPORT = UFC_SPORT_KEY
 const REGION = 'uk'
 const MARKETS = 'h2h'
+// ODDS_LIVE_DISABLED=true is the free-tier guarantee: user requests NEVER call the
+// odds provider (only the scheduled *-ingest crons do, on a fixed cadence), so
+// monthly credit spend is a constant, not a function of how many people open the
+// app. Unset (the default) keeps the original live fallback.
+const LIVE_DISABLED = process.env.ODDS_LIVE_DISABLED === 'true'
 const LIST_TTL = 20 * 60 * 1000
 // How stale a cron-written row may be before the proxy ignores it and goes
 // live - see netlify/functions/odds.js's DB_MAX_AGE.
@@ -82,7 +87,7 @@ async function resolveFights(apiKey) {
   const memList = cacheGet(CACHE_KEY)
   if (memList) return { fights: memList, source: 'live-cached' }
 
-  if (!apiKey) return null
+  if (!apiKey || LIVE_DISABLED) return null
   const apiUrl = `https://api.the-odds-api.com/v4/sports/${SPORT}/odds/?apiKey=${apiKey}&regions=${REGION}&markets=${MARKETS}&oddsFormat=decimal&includeLinks=true`
   const res = await fetch(apiUrl)
   if (!res.ok) {
