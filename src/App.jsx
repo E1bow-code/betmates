@@ -247,7 +247,7 @@ function Shell() {
   // onAuthStateChange for why this reads a state flag rather than the URL.
   if (passwordRecovery) {
     return (
-      <Suspense fallback={<div className="loading">Loading BetMates…</div>}>
+      <Suspense fallback={<div className="loading">Loading Slipmates…</div>}>
         <ResetPasswordPage />
       </Suspense>
     )
@@ -264,7 +264,7 @@ function Shell() {
       <div className="auth-page">
         <div className="auth-page-scrim" />
         <div className="auth-card">
-          <h1 className="auth-title">BetMates</h1>
+          <h1 className="auth-title">Slipmates</h1>
           <p className="auth-subtitle">That reset link didn't work</p>
           <p className="hint">
             This can happen on a slow or unstable connection. Go back and request a fresh link, then open it again
@@ -278,11 +278,11 @@ function Shell() {
     )
   }
 
-  if (loading) return <div className="loading">Loading BetMates…</div>
+  if (loading) return <div className="loading">Loading Slipmates…</div>
 
   if (!user) {
     return (
-      <Suspense fallback={<div className="loading">Loading BetMates…</div>}>
+      <Suspense fallback={<div className="loading">Loading Slipmates…</div>}>
         <Routes>
           <Route path="/legal" element={<LegalPage />} />
           <Route path="/help" element={<HelpPage />} />

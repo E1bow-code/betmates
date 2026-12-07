@@ -12,9 +12,9 @@ export default function LegalPage() {
 
       <div className="legal-content">
         <section>
-          <h2>What BetMates is</h2>
+          <h2>What Slipmates is</h2>
           <p>
-            BetMates is an odds-comparison and social bet-sharing app. It is not a bookmaker: it does not accept
+            Slipmates is an odds-comparison and social bet-sharing app. It is not a bookmaker: it does not accept
             stakes, place bets, or hold funds on your behalf. All bets are placed by you, directly with a licensed
             bookmaker of your choice.
           </p>
@@ -40,7 +40,7 @@ export default function LegalPage() {
 
         <section>
           <h2>Age restriction</h2>
-          <p>You must be 18 or older to create a BetMates account. We ask for your date of birth at sign-up to enforce this.</p>
+          <p>You must be 18 or older to create a Slipmates account. We ask for your date of birth at sign-up to enforce this.</p>
         </section>
 
         <section>

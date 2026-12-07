@@ -5,7 +5,7 @@ import { buildDailyPost } from './socialDraft.js'
 test('leads with the leaderboard angle when a top member is given', () => {
   const post = buildDailyPost({ topMember: { name: 'Dex', profit: 42.5 } })
   assert.match(post, /Dex is topping the leaderboard \(\+£42\.5\)/)
-  assert.match(post, /#BetMates$/)
+  assert.match(post, /#Slipmates$/)
 })
 
 test('formats a negative profit with a minus and 2dp', () => {
@@ -26,7 +26,7 @@ test('uses the match angle when no leaderboard leader', () => {
 test('falls back to a community line with nothing to report', () => {
   const post = buildDailyPost({})
   assert.match(post, /tracking their bets/)
-  assert.match(post, /#BetMates$/)
+  assert.match(post, /#Slipmates$/)
 })
 
 test('pluralises the group count in the fallback', () => {

@@ -8,7 +8,7 @@
 import { cacheGet, cacheSet } from '../../src/lib/apiCache.js'
 
 const TTL = 15 * 60 * 1000
-const HEADERS = { 'User-Agent': 'Mozilla/5.0 (compatible; BetMates/1.0)' }
+const HEADERS = { 'User-Agent': 'Mozilla/5.0 (compatible; Slipmates/1.0)' }
 
 async function fetchEntry(entryId) {
   const cacheKey = `fpl-entry-${entryId}`

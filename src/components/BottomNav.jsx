@@ -95,7 +95,7 @@ export default function BottomNav({ onAddClick }) {
   return (
     <nav className="bottom-nav">
       <Link to="/dashboard" className="sidebar-brand">
-        BetMates
+        Slipmates
       </Link>
       {LEFT_TABS.map((tab) => renderTab(tab, hasNewActivity, hasUnseenMessages, showStreak, streak, pathname))}
       <button type="button" className="bottom-nav-fab" onClick={() => setShowChooser(true)} aria-label="Add">

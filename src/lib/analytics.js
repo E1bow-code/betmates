@@ -4,7 +4,7 @@ import { analytics, initPostHog } from './analyticsClient.js'
 // the app ships with NO third-party tracking by default and stays fully usable
 // without it (same "missing config degrades" contract as every API key here).
 //
-// COMPLIANCE NOTE: BetMates is a UK gambling-adjacent app. In the UK/EU, GA
+// COMPLIANCE NOTE: Slipmates is a UK gambling-adjacent app. In the UK/EU, GA
 // sets cookies and must not load until the user has given consent. Do NOT just
 // set VITE_GA_ID and ship - gate the call to initAnalytics() behind a real
 // cookie-consent choice first. This file deliberately does nothing on its own

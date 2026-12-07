@@ -931,7 +931,7 @@ body.slip-bar-open .app-content {
    who taps "Sign in" gets straight to the compact form, no pitch to
    scroll past. Every referral/share link in the app lands a first-time,
    logged-out visitor right here, so this is the one place that explains
-   what BetMates is before asking for an email address. */
+   what Slipmates is before asking for an email address. */
 .landing-pitch {
   width: 100%;
   max-width: 480px;
@@ -3893,7 +3893,7 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
 .trending-chip-rank { font-family: var(--font-mono); font-weight: 700; color: var(--accent); font-size: 0.95rem; flex-shrink: 0; }
 
 .account-section { margin-bottom: 18px; }
-/* The BetMates Plus upsell is a conversion surface that otherwise sat naked on
+/* The Slipmates Plus upsell is a conversion surface that otherwise sat naked on
    --bg with no card at all. Give it the accent-tinted card treatment so it
    reads as a promoted panel, not just another heading. Scoped to #plus so the
    plain sections below it (Appearance, Odds format, ...) stay quiet. */

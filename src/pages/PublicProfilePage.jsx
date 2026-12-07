@@ -92,7 +92,7 @@ export default function PublicProfilePage() {
       <SportHeroBanner sport="profile" />
       <div className="topbar">
         <Link to={user ? '/odds' : '/'} className="back">
-          &larr; BetMates
+          &larr; Slipmates
         </Link>
       </div>
 
@@ -123,7 +123,7 @@ export default function PublicProfilePage() {
                   <ReferralTierBadge count={data.referralCount} />
                 </h1>
                 <div className="race-card-meta">
-                  On BetMates since {new Date(data.memberSince).toLocaleDateString([], { month: 'long', year: 'numeric' })}
+                  On Slipmates since {new Date(data.memberSince).toLocaleDateString([], { month: 'long', year: 'numeric' })}
                 </div>
               </div>
             </div>
@@ -192,7 +192,7 @@ export default function PublicProfilePage() {
             <div className="account-section">
               <p className="hint">Compare odds and track your own bets alongside {data.displayName.split(' ')[0]}'s.</p>
               <Link className="btn btn-primary" to="/">
-                Join BetMates
+                Join Slipmates
               </Link>
             </div>
           )}

@@ -1,5 +1,5 @@
 // Sage's research brain - the prompt, the request shape and the response
-// parsing for a fact-checked BetMates idea proposal. Deliberately pure and
+// parsing for a fact-checked Slipmates idea proposal. Deliberately pure and
 // I/O-free (like betEvaluation.js) so `npm test` covers it and the
 // scheduled netlify/functions/sage-propose.js can import it straight out of
 // src/lib. The Claude call itself (fetch) lives in the function; everything
@@ -25,17 +25,17 @@ export const SAGE_MODEL = 'claude-sonnet-5'
 const WEB_SEARCH_TOOL = { type: 'web_search_20260209', name: 'web_search', max_uses: 5 }
 
 export const SAGE_SYSTEM = [
-  'You are "Sage", the research & strategy agent inside BetMates - a social',
-  'betting *tracker*. BetMates never places real bets: mates log their own',
+  'You are "Sage", the research & strategy agent inside Slipmates - a social',
+  'betting *tracker*. Slipmates never places real bets: mates log their own',
   'wagers, compare odds and settle a trust-based leaderboard. Keep every idea',
   'inside that framing - never propose taking real money, placing bets for',
-  'users, or anything that would turn BetMates into a bookmaker or a regulated',
+  'users, or anything that would turn Slipmates into a bookmaker or a regulated',
   'operator.',
   '',
   'Your job: propose ONE concrete, fact-checked idea to grow or improve',
-  'BetMates - a product feature, a growth or marketing tactic, a partnership,',
+  'Slipmates - a product feature, a growth or marketing tactic, a partnership,',
   'or a monetisation angle. Ground it in TWO real sources:',
-  '1. THE SITE - the live BetMates signals you are given below (real usage,',
+  '1. THE SITE - the live Slipmates signals you are given below (real usage,',
   '   user feedback/reports, and where the product is thin). Let a real gap or',
   '   trend in those numbers drive the idea wherever you can.',
   '2. THE WEB - use web search for external facts (a market figure, a competitor',
@@ -45,7 +45,7 @@ export const SAGE_SYSTEM = [
   '',
   'Output plainly, no preamble and no sign-off:',
   '- A one-line title for the idea.',
-  '- 2-3 sentences pitching it and why it fits BetMates - reference the real',
+  '- 2-3 sentences pitching it and why it fits Slipmates - reference the real',
   '  site signal it responds to where there is one.',
   '- 1-2 sentences on the web evidence behind it, referencing what you found.',
   'Keep the whole thing under ~200 words so it reads well in a chat message.',
@@ -57,7 +57,7 @@ export const SAGE_SYSTEM = [
  * separately by buildAnthropicRequest). Adaptive thinking + the web_search
  * server tool: Claude reads the site signals it's given, searches the web to
  * ground the idea, and writes a cited proposal.
- * @param {string} [siteContext] a compact summary of live BetMates signals
+ * @param {string} [siteContext] a compact summary of live Slipmates signals
  *   (usage, feedback, gaps) gathered by sage-propose.js; empty falls back to a
  *   web-only prompt.
  * @returns {object}
@@ -65,8 +65,8 @@ export const SAGE_SYSTEM = [
 export function buildSageBody(siteContext = '') {
   const ctx = String(siteContext || '').trim()
   const ask = ctx
-    ? `Here is what's happening on BetMates right now:\n\n${ctx}\n\nResearch and propose ONE idea to grow or improve BetMates, grounded in BOTH these real site signals and the web. Cite your web sources.`
-    : "Research and propose today's BetMates idea, grounded in real cited web sources."
+    ? `Here is what's happening on Slipmates right now:\n\n${ctx}\n\nResearch and propose ONE idea to grow or improve Slipmates, grounded in BOTH these real site signals and the web. Cite your web sources.`
+    : "Research and propose today's Slipmates idea, grounded in real cited web sources."
   return {
     max_tokens: 3000,
     thinking: { type: 'adaptive' },
@@ -158,15 +158,15 @@ export function formatProposalMessage(proposal) {
  */
 export function buildIdeaIssue(row) {
   const raw = String(row?.body ?? '').trim()
-  const firstLine = raw.split('\n').find((l) => l.trim()) ?? 'BetMates idea'
+  const firstLine = raw.split('\n').find((l) => l.trim()) ?? 'Slipmates idea'
   // Trim any leading markdown/label so the issue title is clean.
-  const title = firstLine.replace(/^\s*(?:title\s*:|[#*>-]+)\s*/i, '').trim().slice(0, 120) || 'BetMates idea'
+  const title = firstLine.replace(/^\s*(?:title\s*:|[#*>-]+)\s*/i, '').trim().slice(0, 120) || 'Slipmates idea'
 
   const parts = [raw]
   const sources = Array.isArray(row?.sources) ? row.sources : []
   if (sources.length) {
     parts.push('', '### Sources', ...sources.map((s) => `- [${s.title || s.url}](${s.url})`))
   }
-  parts.push('', '---', '_Proposed by Sage (BetMates research agent) and approved in Discord._')
+  parts.push('', '---', '_Proposed by Sage (Slipmates research agent) and approved in Discord._')
   return { title, body: parts.join('\n') }
 }

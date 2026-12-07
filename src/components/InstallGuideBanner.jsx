@@ -41,10 +41,10 @@ export default function InstallGuideBanner() {
         <strong className={showNative ? 'icon-row' : undefined}>
           {showNative ? (
             <>
-              <DownloadIcon width={16} height={16} /> Install BetMates
+              <DownloadIcon width={16} height={16} /> Install Slipmates
             </>
           ) : (
-            'Add BetMates to your Home Screen'
+            'Add Slipmates to your Home Screen'
           )}
         </strong>
         <button className="install-banner-close" onClick={dismiss} aria-label="Dismiss">

@@ -276,7 +276,7 @@ export default function JoinGroupPage() {
             This is a paid group - £{Number(group.priceAmount).toFixed(2)}/month for access to its picks and chat.
           </p>
           <p className="hint">
-            BetMates never guarantees results - this is access to the group's picks and community, not a promise of profit.
+            Slipmates never guarantees results - this is access to the group's picks and community, not a promise of profit.
           </p>
           <button className="btn btn-primary" onClick={handleSubscribe} disabled={checkoutBusy}>
             {checkoutBusy ? 'Redirecting…' : `Subscribe · £${Number(group.priceAmount).toFixed(2)}/month`}

@@ -1,9 +1,9 @@
-// The three actions that turn a brand-new signup into an activated BetMates
+// The three actions that turn a brand-new signup into an activated Slipmates
 // user: log a bet (they see the tracker fill), join or start a group (the
 // social half switches on), and follow a mate (the feed stops being empty).
 // Kept as a pure function so the checklist card can be screenshot-tested and
 // the "all done" transition covered without a backend. Order is deliberate:
-// the group comes first because BetMates is a competition (a solo account has
+// the group comes first because Slipmates is a competition (a solo account has
 // no leaderboard to look at), then the zero-friction first bet, and following is
 // the lightest-touch step people skip if it's asked too early. This card is the
 // ONE onboarding path - the old modal tour was removed.

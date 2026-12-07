@@ -1,4 +1,4 @@
-// Starts a Stripe Checkout session for BetMates Plus. Like delete-account.js,
+// Starts a Stripe Checkout session for Slipmates Plus. Like delete-account.js,
 // only ever acts on the identity Supabase Auth confirms behind the caller's
 // own access token - never a client-supplied user id, since this writes
 // stripe_customer_id (bypassing the guard_premium_fields trigger via the

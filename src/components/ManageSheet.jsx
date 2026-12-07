@@ -24,8 +24,8 @@ export default function ManageSheet({ groups, onClose, onChanged }) {
 
   async function handleShareInvite(group) {
     const result = await shareOrCopy({
-      title: `Join "${group.name}" on BetMates`,
-      text: `Join my group "${group.name}" on BetMates`,
+      title: `Join "${group.name}" on Slipmates`,
+      text: `Join my group "${group.name}" on Slipmates`,
       url: groupInviteUrl(group.inviteCode)
     })
     setShareStatus(result === 'copied' ? 'Link copied' : null)

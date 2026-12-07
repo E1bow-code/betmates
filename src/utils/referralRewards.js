@@ -1,4 +1,4 @@
-// Referral reward tiers. BetMates never places bets or holds funds (see the
+// Referral reward tiers. Slipmates never places bets or holds funds (see the
 // sign-up disclaimer), so the reward for bringing mates in is status, not
 // money or free bets - unlockable titles in the same spirit as the app's
 // other badges/achievements. Thresholds are the number of people who signed

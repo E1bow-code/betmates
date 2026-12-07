@@ -1,4 +1,4 @@
-# BetMates roadmap
+# Slipmates roadmap
 
 **Product direction:** a social page for friends - per-sport leaderboards
 (football, UFC, boxing, ...) for who's the best bettor, and one-tap bet sharing.
@@ -18,7 +18,7 @@ phase are independent unless noted.
 Goal: ship a small, sharp casual-friends product; park the rest.
 - [x] Decide the core loop: **create group -> log a bet -> settle -> leaderboard**
 - [x] Trim menu to the core; Achievements, Hall of Fame links, News and Fantasy tabs parked behind `VITE_SHOW_EXTRAS` (`src/lib/features.js`)
-- [x] Park monetisation (BetMates Plus upsell + paid groups hidden, Plus analytics unlocked for all) behind `VITE_MONETISATION_ENABLED`
+- [x] Park monetisation (Slipmates Plus upsell + paid groups hidden, Plus analytics unlocked for all) behind `VITE_MONETISATION_ENABLED`
 - [x] AI coach (CoachGPT, bet reviews, coach takes, value-alert pushes, coach crons) fully REMOVED; only Sage (optional, off by default) can still call a paid model, and only if `AI_ENABLED=true` (`src/lib/aiKillSwitch.js`)
 - [x] Park the AI-agent fleet (Coco/Sage/Bea crons are no-ops unless `AGENTS_ENABLED=true`)
 - [x] Make parked features flag-off, not deleted, so they're easy to restore (see CLAUDE.md, "Parked features")

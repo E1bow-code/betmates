@@ -5,9 +5,9 @@ step" screen that collects name + date of birth + terms so the 18+ gate still
 applies). It does nothing until Google and Supabase are configured:
 
 ## 1. Google Cloud (console.cloud.google.com)
-1. Create a project (any name, e.g. "BetMates").
+1. Create a project (any name, e.g. "Slipmates").
 2. **APIs & Services -> OAuth consent screen**: User type **External**. App name
-   "BetMates", your email as support + developer contact. Save. Then **Publish
+   "Slipmates", your email as support + developer contact. Save. Then **Publish
    app** (otherwise only listed "test users" can sign in).
 3. **APIs & Services -> Credentials -> Create credentials -> OAuth client ID**:
    - Application type: **Web application**

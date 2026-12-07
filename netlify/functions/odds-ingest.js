@@ -1,5 +1,5 @@
 // Scheduled function (see `config.schedule` below) - the ingest half of
-// BetMates' own football-odds API. Fetches the bulk odds list from The Odds
+// Slipmates' own football-odds API. Fetches the bulk odds list from The Odds
 // API, reshapes it with src/lib/footballOddsShape.js (the SAME transform the
 // live proxy uses, so the two can't drift), and upserts the assembled list
 // into the odds_cache table. netlify/functions/odds.js then serves every

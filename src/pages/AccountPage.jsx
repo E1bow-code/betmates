@@ -260,8 +260,8 @@ export default function AccountPage() {
     let result
     const ok = await runAsync(async () => {
       result = await shareOrCopy({
-        title: 'Join me on BetMates',
-        text: `Come compare odds and settle scores with me on BetMates`,
+        title: 'Join me on Slipmates',
+        text: `Come compare odds and settle scores with me on Slipmates`,
         url: referralUrl(user.friendCode)
       })
     }, "Couldn't share that - try again")
@@ -341,7 +341,7 @@ export default function AccountPage() {
   // (enforced server-side by guard_self_exclusion in schema.sql) - so the
   // confirm dialog is the only chance to back out before it's binding.
   async function handleSelfExclude(days, label) {
-    if (!window.confirm(`Lock yourself out of BetMates for ${label}? This can't be undone or shortened early.`)) return
+    if (!window.confirm(`Lock yourself out of Slipmates for ${label}? This can't be undone or shortened early.`)) return
     const until = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString()
     setExclusionSaving(true)
     await runAsync(() => updateSelfExclusion(until), "Couldn't set that - try again")
@@ -387,8 +387,8 @@ export default function AccountPage() {
     let result
     const ok = await runAsync(async () => {
       result = await shareOrCopy({
-        title: `${user.displayName} on BetMates`,
-        text: `Check out my betting stats on BetMates`,
+        title: `${user.displayName} on Slipmates`,
+        text: `Check out my betting stats on Slipmates`,
         url: publicProfileUrl(user.friendCode)
       })
     }, "Couldn't share that - try again")
@@ -566,7 +566,7 @@ export default function AccountPage() {
 
       {MONETISATION_ENABLED && (
       <div className="account-section" id="plus">
-        <h2 className="market-title">BetMates Plus</h2>
+        <h2 className="market-title">Slipmates Plus</h2>
         {user.isPremium && (
           <button className="btn btn-ghost btn-small" disabled={billingBusy} onClick={handleManageBilling}>
             {billingBusy ? 'Redirecting…' : 'Manage billing'}
@@ -582,7 +582,7 @@ export default function AccountPage() {
           <>
             <p className="hint">
               The advanced analytics layer below. Everything
-              else on BetMates stays free either way. First 7 days are free either plan - cancel any time before then and
+              else on Slipmates stays free either way. First 7 days are free either plan - cancel any time before then and
               you won&apos;t be charged.
             </p>
             <ul className="plus-feature-list">
@@ -764,7 +764,7 @@ export default function AccountPage() {
       <AccountGroup id="staking" title="Bankroll & staking plan" expanded={expandedGroups} onToggle={toggleGroup}>
         <div className="account-section">
           <p className="hint">
-            Set a bankroll figure and a staking rule, and BetMates will flag it (gently - nothing's blocked) when a bet slip's
+            Set a bankroll figure and a staking rule, and Slipmates will flag it (gently - nothing's blocked) when a bet slip's
             stake runs well over what your own plan suggests. Also feeds the bankroll chart on your Tracker.
           </p>
           <label className="field-check">
@@ -837,7 +837,7 @@ export default function AccountPage() {
         <div className="account-section">
           <h2 className="market-title">Spending limit</h2>
           <p className="hint">
-            A self-set cap on how much you log as staked in a week or month - a gentle check-in, not a hard block. BetMates never
+            A self-set cap on how much you log as staked in a week or month - a gentle check-in, not a hard block. Slipmates never
             places bets or holds funds, so this can't stop you betting elsewhere; it's here for your own awareness.
           </p>
           <form className="inline-form" onSubmit={handleSaveLimit}>
@@ -992,7 +992,7 @@ export default function AccountPage() {
 
       <div className="account-section">
         <h2 className="market-title">Public profile</h2>
-        <p className="hint">Share a link to your stats - anyone can view it, no BetMates account needed.</p>
+        <p className="hint">Share a link to your stats - anyone can view it, no Slipmates account needed.</p>
         <button className="btn btn-secondary btn-small" onClick={handleShareProfile}>
           Share my profile
         </button>
@@ -1006,7 +1006,7 @@ export default function AccountPage() {
             ? 'Loading…'
             : referralCount === 0
               ? "You haven't brought anyone in yet - share your link below to start earning rewards."
-              : `You've brought ${referralCount} ${referralCount === 1 ? 'person' : 'people'} to BetMates.`}
+              : `You've brought ${referralCount} ${referralCount === 1 ? 'person' : 'people'} to Slipmates.`}
         </p>
         {referralCount !== null &&
           (() => {
@@ -1074,7 +1074,7 @@ export default function AccountPage() {
           ) : (
             <p className="hint">
               Look for an install icon in your browser's address bar (Chrome, Edge, and most Android browsers offer this
-              automatically) to add BetMates as an app.
+              automatically) to add Slipmates as an app.
             </p>
           )}
         </div>

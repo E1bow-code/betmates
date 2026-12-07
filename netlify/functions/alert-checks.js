@@ -7,7 +7,7 @@
 // against Netlify's usage credits. Nobody's signed in when a cron job
 // fires, so this runs on the service-role key rather than working within
 // RLS - the one place in this project that does. A fourth check
-// (runLimitBuddyAlerts), a fifth (runTrialReminders, BetMates
+// (runLimitBuddyAlerts), a fifth (runTrialReminders, Slipmates
 // Plus's trial-ending push), and a sixth (runGroupRenewalReminders, the
 // subscriber-side counterpart for paid groups) joined the same invocation
 // later for the same reason - one more independent check, same cost as
@@ -458,7 +458,7 @@ async function runLimitBuddyAlerts(supabase) {
   return { checked: limited.length, due: due.length, sent }
 }
 
-// --- BetMates Plus trial-ending reminder --------------------------------
+// --- Slipmates Plus trial-ending reminder --------------------------------
 // A day's warning before a free trial's card auto-charges (see the trial
 // commit's own note: card is collected at checkout, so it converts
 // automatically rather than needing a second action). premium_status is
@@ -495,7 +495,7 @@ async function runTrialReminders(supabase) {
 
   const sent = await sendAll(supabase, due.map((p) => ({ ...p, user_id: p.id })), () => ({
     title: '⏳ Your free trial ends tomorrow',
-    body: "BetMates Plus renews automatically at the end of your trial - manage or cancel any time from Account.",
+    body: "Slipmates Plus renews automatically at the end of your trial - manage or cancel any time from Account.",
     url: '/#/account'
   }))
   return { checked: trialing.length, due: due.length, sent }

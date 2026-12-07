@@ -47,7 +47,7 @@ test('posts a safe payload when a webhook is set', async () => {
   assert.equal(captured.url, 'https://discord.test/hook')
   assert.equal(captured.method, 'POST')
   assert.equal(captured.body.content, 'Dex settled 3 bets')
-  assert.equal(captured.body.username, 'BetMates HQ')
+  assert.equal(captured.body.username, 'Slipmates HQ')
   // Automated posts must never be able to ping @everyone/@here/roles.
   assert.deepEqual(captured.body.allowed_mentions, { parse: [] })
 })

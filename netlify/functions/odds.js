@@ -1,4 +1,4 @@
-// Proxy between the frontend and BetMates' own football-odds store, keeping
+// Proxy between the frontend and Slipmates' own football-odds store, keeping
 // ODDS_API_KEY server-side. Serves the
 // { id, competition, homeTeam, awayTeam, kickoff, markets: [...] } shape used
 // by src/data/mockFootballOdds.js, so UI code doesn't change when

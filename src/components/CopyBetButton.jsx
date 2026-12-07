@@ -22,7 +22,7 @@ import { formatGBP } from '../utils/format.js'
 function formatBetSlip(post, format) {
   const lines = post.selections.map((s) => `${s.event} - ${s.market}: ${s.selection} @ ${formatOdds(s.odds, format)} (${s.bookmaker})`)
   const stakeLine = post.stakeHidden || !post.stake ? '' : `\nStake: ${formatGBP(post.stake)}${post.potentialReturn ? ` (returns ${formatGBP(post.potentialReturn)})` : ''}`
-  return `BetMates bet slip\n${lines.join('\n')}${stakeLine}`
+  return `Slipmates bet slip\n${lines.join('\n')}${stakeLine}`
 }
 
 export default function CopyBetButton({ post, userId, copyCount = 0, onCopied }) {

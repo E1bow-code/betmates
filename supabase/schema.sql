@@ -1,4 +1,4 @@
--- BetMates data model, matching the brief's Section 5 starting point.
+-- Slipmates data model, matching the brief's Section 5 starting point.
 -- Run this once in a new Supabase project (SQL Editor), then set
 -- VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY in .env.local - the app
 -- switches from the localStorage mock (src/lib/localBackend.js) to these
@@ -934,11 +934,11 @@ begin
   if auth.role() in ('anon', 'authenticated') then
     -- new signups must carry a DOB (a null would otherwise bypass the age check)
     if tg_op = 'INSERT' and new.date_of_birth is null then
-      raise exception 'A date of birth is required to use BetMates.' using errcode = 'check_violation';
+      raise exception 'A date of birth is required to use Slipmates.' using errcode = 'check_violation';
     end if;
     -- reject under-18 on both insert and update (strict bound: 18 today is ok)
     if new.date_of_birth > (current_date - interval '18 years') then
-      raise exception 'You must be 18 or older to use BetMates.' using errcode = 'check_violation';
+      raise exception 'You must be 18 or older to use Slipmates.' using errcode = 'check_violation';
     end if;
   end if;
   return new;
@@ -1708,7 +1708,7 @@ create policy "admins restore auto-hidden posts" on bet_posts for update using (
   exists (select 1 from profiles p where p.id = auth.uid() and p.is_admin)
 );
 
--- --- BetMates Plus / Stripe subscriptions (P2-M) --------------------------
+-- --- Slipmates Plus / Stripe subscriptions (P2-M) --------------------------
 -- Free stays the full tracker/social/groups/leaderboard experience -
 -- Plus (£2.99/mo or £24.99/yr) gates two things: CoachGPT beyond a small
 -- free monthly allowance (netlify/functions/coachgpt.js - the one feature
@@ -1968,7 +1968,7 @@ create policy "user joins a group as themselves" on group_members for insert wit
 );
 
 -- --- Own-the-serving-layer odds cache ---------------------------------------
--- The durable backing store for BetMates' own football-odds API. Distinct from
+-- The durable backing store for Slipmates' own football-odds API. Distinct from
 -- the fixtures/odds_snapshots pair above: those are a NORMALISED price history
 -- (one thin row per bookmaker/selection/time) that feeds CLV and sharp-money
 -- analysis. THIS table is a SERVING cache - one row holds a whole
@@ -2085,7 +2085,7 @@ $$;
 grant execute on function bump_llm_budget(integer, integer) to authenticated;
 
 -- --- Coco: daily social-post proposals ------------------------------------
--- netlify/functions/social-propose.js drafts a promo post from real BetMates
+-- netlify/functions/social-propose.js drafts a promo post from real Slipmates
 -- data (src/lib/socialDraft.js) and stores it here as 'pending', then posts it
 -- to Discord with Approve/Reject buttons via the bot. discord-interactions.js
 -- flips the row on a button click and, on approve, publishes it to X
@@ -2118,7 +2118,7 @@ create index social_posts_pending_idx on social_posts (created_at) where status 
 
 -- --- Sage: fact-checked idea proposals -------------------------------------
 -- netlify/functions/sage-propose.js asks Claude (with the web_search server
--- tool) to research ONE grounded, cited idea to grow or improve BetMates
+-- tool) to research ONE grounded, cited idea to grow or improve Slipmates
 -- (src/lib/sageResearch.js), stores it here as 'pending', then posts it to
 -- Discord with Approve/Reject buttons via the bot. discord-interactions.js
 -- flips the row on a button click; on approve it optionally opens a GitHub

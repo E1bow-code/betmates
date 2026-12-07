@@ -1,4 +1,4 @@
-// Generates the app's PWA icons: the BetMates mark - a betting slip (white
+// Generates the app's PWA icons: the Slipmates mark - a betting slip (white
 // card with a perforated tear edge) and a green "settled" check on the brand
 // navy tile. It's the SAME mark public/favicon.svg draws with real SVG shapes,
 // reimplemented here as per-pixel geometry (rounded-rect + circle + thick-
@@ -116,4 +116,4 @@ mkdirSync('public/icons', { recursive: true })
 writeFileSync('public/icons/icon-192.png', makePng(192))
 writeFileSync('public/icons/icon-512.png', makePng(512))
 writeFileSync('public/icons/icon-maskable-512.png', makePng(512, { maskablePad: true }))
-console.log('Generated BetMates slip-check PWA icons in public/icons/')
+console.log('Generated Slipmates slip-check PWA icons in public/icons/')

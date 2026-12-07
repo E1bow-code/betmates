@@ -2,7 +2,7 @@
 // this viewer can see - their own tracker entries, their groups' posts, and
 // the public feed - rather than a synthetic score. No bookmaker publishes
 // this about itself, and it's not something a pure EV/CLV tracker surfaces
-// as a leaderboard either; BetMates already records a bookmaker + odds on
+// as a leaderboard either; Slipmates already records a bookmaker + odds on
 // every leg, so this is just a regroup of data the app collects anyway.
 //
 // Multi-leg bets are excluded entirely: a bet builder can combine legs from

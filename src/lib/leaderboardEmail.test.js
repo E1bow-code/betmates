@@ -43,7 +43,7 @@ test('buildLeaderboardDigest subject reflects multiple groups', () => {
       { name: 'Work Crew', rows: [{ userId: 'u1', name: 'Sam', rank: 1, profit: 5, settledCount: 1, winRate: 1, isRecipient: true }] }
     ]
   })
-  assert.equal(out.subject, 'Your 2 BetMates leaderboards this week')
+  assert.equal(out.subject, 'Your 2 Slipmates leaderboards this week')
   assert.match(out.html, /The Lads/)
   assert.match(out.html, /Work Crew/)
 })

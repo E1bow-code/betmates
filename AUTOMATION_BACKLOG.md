@@ -1,6 +1,6 @@
-# BetMates automation backlog
+# Slipmates automation backlog
 
-The weekly **BetMates keeper** routine reads this file each run and works the
+The weekly **Slipmates keeper** routine reads this file each run and works the
 topmost unchecked item: it implements it on a fresh branch and opens a PR for
 you to review and merge. It never merges or deploys anything itself.
 

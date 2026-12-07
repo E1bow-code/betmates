@@ -9,7 +9,7 @@ const MIN_BETS = 3
 
 // A gentle, one-time nudge on Home to bring mates in - shown only once someone
 // is actually using the app solo (they've logged a few bets) but isn't in any
-// group yet, which is exactly when the social half of BetMates is missing for
+// group yet, which is exactly when the social half of Slipmates is missing for
 // them. Never shown to people who already have mates here, and dismissible.
 export default function HomeInviteNudge({ user, entryCount }) {
   const [dismissed, setDismissed] = useState(() => localStorage.getItem(DISMISSED_KEY) === '1')
@@ -45,7 +45,7 @@ export default function HomeInviteNudge({ user, entryCount }) {
         <CelebrateIcon /> Betting solo?
       </p>
       <p className="home-invite-nudge-body">
-        BetMates is better with mates — compare slips, run a leaderboard, and settle the score.
+        Slipmates is better with mates — compare slips, run a leaderboard, and settle the score.
       </p>
       <div className="home-invite-nudge-actions">
         <InviteMatesButton

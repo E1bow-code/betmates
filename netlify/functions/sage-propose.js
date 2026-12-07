@@ -1,6 +1,6 @@
 // Sage's daily idea proposal (scheduled). Asks Claude - with the web_search
 // server tool - to research ONE fact-checked, cited idea to grow or improve
-// BetMates (src/lib/sageResearch.js), stores it as a 'pending' row in
+// Slipmates (src/lib/sageResearch.js), stores it as a 'pending' row in
 // idea_proposals, and posts it to Discord with Approve / Reject buttons via the
 // bot. A click is handled by discord-interactions.js, which flips the row and,
 // on approve, optionally opens a GitHub issue for it.
@@ -47,7 +47,7 @@ async function count(supabase, table, filter) {
   }
 }
 
-// A compact snapshot of live BetMates signals for Sage to ground its idea in:
+// A compact snapshot of live Slipmates signals for Sage to ground its idea in:
 // real usage, user feedback, and where the product is thin. Best-effort - any
 // piece that errors is simply omitted, so a bad query never blocks a proposal.
 // This is the "check the site" half of Sage's brief (the web is the other).

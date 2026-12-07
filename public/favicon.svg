@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <!-- BetMates mark: a betting slip (white card, perforated tear edge) with a
+  <!-- Slipmates mark: a betting slip (white card, perforated tear edge) with a
        green "settled" check, on the brand navy tile. One mark shared with the
        PWA icons (scripts/gen-icons.mjs draws the same geometry per-pixel). -->
   <rect width="100" height="100" rx="22" fill="#234b7a"/>

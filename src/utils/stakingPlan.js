@@ -14,7 +14,7 @@ export function suggestedStake({ bankrollAmount, stakingRule }) {
 }
 
 // Same "50%+ bigger is worth flagging" bar src/utils/lossChasing.js already
-// uses - purely advisory, never blocking (BetMates has no way to prevent a
+// uses - purely advisory, never blocking (Slipmates has no way to prevent a
 // stake either way). Returns null below the threshold, or when there's no
 // suggestion to compare against at all.
 const OVER_THRESHOLD = 1.5

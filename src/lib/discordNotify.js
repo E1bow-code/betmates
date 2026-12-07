@@ -38,7 +38,7 @@ export async function notifyDiscord(content, opts = {}) {
     /** @type {Record<string, any>} */
     const body = {
       content: String(content).slice(0, MAX_CONTENT),
-      username: opts.username || 'BetMates HQ',
+      username: opts.username || 'Slipmates HQ',
       // Automated posts must never be able to @everyone/@here or ping a role,
       // even if a message string happens to contain "@everyone".
       allowed_mentions: { parse: [] }

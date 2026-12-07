@@ -44,7 +44,7 @@ export default function RouteTitle() {
   const { pathname } = useLocation()
   useEffect(() => {
     const section = titleFor(pathname)
-    document.title = section ? `${section} · BetMates` : 'BetMates'
+    document.title = section ? `${section} · Slipmates` : 'Slipmates'
     // Capture a pageview on every hash-router navigation. analytics.init() is
     // consent-gated (see src/lib/analytics.js) so this is a silent no-op
     // until the user has accepted cookies.

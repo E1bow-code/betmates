@@ -1,4 +1,4 @@
-# BetMates
+# Slipmates
 
 Social betting tracker. Groups of mates post bet slips, compare odds, and
 settle scores on a leaderboard. **The app never places real bets** - it
@@ -82,7 +82,7 @@ direct SQL.
 
 ## Parked features (on purpose - don't "fix" these)
 
-BetMates is a social leaderboard + bet-sharing page. These are hidden/off by
+Slipmates is a social leaderboard + bet-sharing page. These are hidden/off by
 default and restorable with one switch each (see `src/lib/features.js`,
 `src/lib/aiKillSwitch.js`, `ROADMAP.md`):
 
@@ -90,7 +90,7 @@ default and restorable with one switch each (see `src/lib/features.js`,
   except Sage, and only when `AI_ENABLED=true`.
 - **Extras** (Achievements, Hall of Fame links, News strip, Fantasy) -
   `VITE_SHOW_EXTRAS=true`.
-- **Monetisation** (BetMates Plus, paid groups) - `VITE_MONETISATION_ENABLED=true`.
+- **Monetisation** (Slipmates Plus, paid groups) - `VITE_MONETISATION_ENABLED=true`.
   While off, every Plus analytics feature is unlocked for everyone (`hasPlus`).
 - **Agent fleet** (Coco/Sage/Bea Discord/X crons) - `AGENTS_ENABLED=true`.
 
@@ -113,7 +113,7 @@ Netlify cron, configured per-file via `export const config = { schedule }`:
 | Function | Schedule | Does |
 |---|---|---|
 | `auto-settle.js` | `0 */3 * * *` | settles open bets, pushes "bet settled" |
-| `alert-checks.js` | `*/30 * * * *` | pre-kickoff push, odds alerts, results for followed teams/players, spend-limit buddy alerts, BetMates Plus trial-ending reminder, paid-group renewal reminder (merged - see file header; dropped from `*/15` to `*/30` to cut credit usage pre-launch) |
+| `alert-checks.js` | `*/30 * * * *` | pre-kickoff push, odds alerts, results for followed teams/players, spend-limit buddy alerts, Slipmates Plus trial-ending reminder, paid-group renewal reminder (merged - see file header; dropped from `*/15` to `*/30` to cut credit usage pre-launch) |
 | `weekly-recap.js` | `0 20 * * 0` | Sunday 20:00 recap push |
 | `weekly-leaderboard-email.js` | `0 9 * * 1` | Monday 09:00 emails each opted-in member their groups' past-7-days leaderboard via Resend; opt-in `notification_prefs.weeklyLeaderboardEmail`, no-ops without `RESEND_API_KEY`/`DIGEST_FROM_EMAIL` |
 | `streak-reminders.js` | `*/30 * * * *` | push on a new 3/5/10 win-streak milestone; also nudges (once daily, 19:00 UTC) when the daily log-in streak is about to lapse |

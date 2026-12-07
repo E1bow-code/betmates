@@ -9,7 +9,7 @@
 // SDK. Like every other integration here it degrades: unset RESEND_API_KEY /
 // DIGEST_FROM_EMAIL (or Supabase keys) and it no-ops with { sent: 0, reason:
 // 'not configured' } rather than crashing. To turn it on: set RESEND_API_KEY
-// and DIGEST_FROM_EMAIL (e.g. "BetMates <digest@yourdomain>", a verified
+// and DIGEST_FROM_EMAIL (e.g. "Slipmates <digest@yourdomain>", a verified
 // Resend sender) in Netlify.
 //
 // Opt-in, not opt-out: only members with notification_prefs.weeklyLeaderboardEmail

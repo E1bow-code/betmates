@@ -2,7 +2,7 @@
 // the existing flat/percent rules in stakingPlan.js, but genuinely different
 // in shape: flat/percent are a single number set once in Account and reused
 // for every bet, while Kelly is computed fresh per bet from the odds on offer
-// and the user's OWN probability estimate for that specific outcome. BetMates
+// and the user's OWN probability estimate for that specific outcome. Slipmates
 // never tips or predicts, so the probability is always something the user
 // types in themselves - this function only does the arithmetic on it.
 //

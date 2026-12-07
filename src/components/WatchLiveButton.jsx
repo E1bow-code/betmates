@@ -15,7 +15,7 @@ import { TvIcon } from './icons/Icons.jsx'
 // event via broadcastLookup.js and swaps the label/link to point there
 // instead - a real answer to "where is this actually showing" rather than
 // just a generic streaming nudge. Falls straight back to Bet365 if no
-// confident match is found. BetMates never hosts or embeds any stream itself.
+// confident match is found. Slipmates never hosts or embeds any stream itself.
 export default function WatchLiveButton({ leagueKey, participants, kickoff }) {
   const [broadcast, setBroadcast] = useState(null)
 

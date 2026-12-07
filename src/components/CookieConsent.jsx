@@ -31,7 +31,7 @@ export default function CookieConsent() {
   return (
     <div className="cookie-consent" role="dialog" aria-label="Cookie consent">
       <p>
-        We'd like to use optional analytics cookies to see how BetMates is used - only if you say yes. See our{' '}
+        We'd like to use optional analytics cookies to see how Slipmates is used - only if you say yes. See our{' '}
         <Link to="/legal">Privacy Policy</Link>.
       </p>
       <div className="cookie-consent-actions">

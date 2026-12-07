@@ -87,7 +87,7 @@ export default function AuthPage() {
       if (!acceptedTerms) throw new Error('You must confirm your age and accept the Terms to continue.')
       const age = ageFromDob(dob)
       if (age == null) throw new Error('Please enter a valid date of birth.')
-      if (age < 18) throw new Error('You must be 18 or older to use BetMates.')
+      if (age < 18) throw new Error('You must be 18 or older to use Slipmates.')
       const referredByCode = localStorage.getItem(PENDING_REFERRAL_KEY)
       localStorage.removeItem(PENDING_REFERRAL_KEY)
       const newUser = await completeProfile({ displayName: displayName || pendingProfile.suggestedName, dob, referredByCode })
@@ -109,7 +109,7 @@ export default function AuthPage() {
         if (!acceptedTerms) throw new Error('You must confirm your age and accept the Terms to continue.')
         const age = ageFromDob(dob)
         if (age == null) throw new Error('Please enter a valid date of birth.')
-        if (age < 18) throw new Error('You must be 18 or older to use BetMates.')
+        if (age < 18) throw new Error('You must be 18 or older to use Slipmates.')
         const referredByCode = localStorage.getItem(PENDING_REFERRAL_KEY)
         localStorage.removeItem(PENDING_REFERRAL_KEY)
         const newUser = await signUp({ email, password, displayName, dob, referredByCode })
@@ -134,7 +134,7 @@ export default function AuthPage() {
         <div className="auth-card">
           <h1 className="auth-title">
             <img src="/favicon.svg" alt="" className="auth-logo-mark" />
-            BetMates
+            Slipmates
           </h1>
           <p className="auth-subtitle">One last step, {pendingProfile.suggestedName || 'mate'}</p>
           <p className="hint">Signed in with Google as {pendingProfile.email}. Just confirm a couple of things:</p>
@@ -179,7 +179,7 @@ export default function AuthPage() {
         <div className="auth-card">
           <h1 className="auth-title">
             <img src="/favicon.svg" alt="" className="auth-logo-mark" />
-            BetMates
+            Slipmates
           </h1>
           <p className="auth-subtitle">Reset your password</p>
 
@@ -225,7 +225,7 @@ export default function AuthPage() {
         <div className="auth-card" id="auth-form">
         <h1 className="auth-title">
           <img src="/favicon.svg" alt="" className="auth-logo-mark" />
-          BetMates
+          Slipmates
         </h1>
         <p className="auth-subtitle">Compare odds. Settle scores with your mates.</p>
 
@@ -319,7 +319,7 @@ export default function AuthPage() {
         </form>
 
         <p className="auth-footnote">
-          BetMates does not place bets or hold funds. 18+. Gamble responsibly.{' '}
+          Slipmates does not place bets or hold funds. 18+. Gamble responsibly.{' '}
           <a href="https://www.begambleaware.org" target="_blank" rel="noreferrer">
             BeGambleAware.org
           </a>

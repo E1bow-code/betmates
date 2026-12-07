@@ -1,4 +1,4 @@
-// Coco's copywriter: composes a short daily promo post for BetMates from
+// Coco's copywriter: composes a short daily promo post for Slipmates from
 // real, already-available data. Deliberately pure and I/O-free (like
 // betEvaluation.js) so `npm test` covers it and social-propose.js can import
 // it straight out of src/lib. No LLM call here - a deterministic template
@@ -8,7 +8,7 @@
 // The app never places real bets and is trust-based/self-logged, so the copy
 // stays hype-and-community, never a betting tip or a "guaranteed" claim.
 
-const HANDLE = '#BetMates'
+const HANDLE = '#Slipmates'
 
 /**
  * Round a number to at most 2dp without trailing zeros ("12.5", not "12.50").
@@ -49,7 +49,7 @@ export function buildDailyPost(data = {}) {
     const groups = typeof groupCount === 'number' && groupCount > 0
       ? `${groupCount} group${groupCount === 1 ? ' is' : 's are'}`
       : 'Mates are'
-    lines.push(`📱 ${groups} tracking their bets, comparing odds and settling scores on BetMates. Start a group and get among it.`)
+    lines.push(`📱 ${groups} tracking their bets, comparing odds and settling scores on Slipmates. Start a group and get among it.`)
   }
 
   // Lead with the single strongest angle, then the hashtag - keeps it tight

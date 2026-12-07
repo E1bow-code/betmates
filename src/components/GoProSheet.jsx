@@ -122,7 +122,7 @@ export default function GoProSheet({
           <div className="gopro-sheet-step">
             <h2 className="sheet-title">Set your price</h2>
             <p className="hint">
-              BetMates takes a 10% platform fee - the rest goes straight to you. Subscribers will see the exact track record
+              Slipmates takes a 10% platform fee - the rest goes straight to you. Subscribers will see the exact track record
               you just saw before they pay.
             </p>
             <form className="chat-input-row" onSubmit={handleSavePrice}>
@@ -155,7 +155,7 @@ export default function GoProSheet({
             <h2 className="sheet-title">Connect payouts</h2>
             <p className="hint">
               Next, Stripe will ask for a few business/bank details so we can pay you directly - takes a few minutes. This
-              happens on Stripe's own site, not BetMates.
+              happens on Stripe's own site, not Slipmates.
             </p>
             <button className="btn btn-primary" onClick={handleConnectPayouts} disabled={connecting}>
               {connecting ? 'Redirecting…' : 'Continue to Stripe'}

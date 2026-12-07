@@ -4,7 +4,7 @@
 // function does the DB read/write (and dedupe via groups.last_member_milestone);
 // this only decides *which* milestone a count has reached.
 //
-// BetMates is trust-based and community-first, so Bea's voice is warm and
+// Slipmates is trust-based and community-first, so Bea's voice is warm and
 // social - a milestone is a "nice one, the group's growing" moment, never a
 // betting nudge.
 

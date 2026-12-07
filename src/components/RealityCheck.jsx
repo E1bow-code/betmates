@@ -51,8 +51,8 @@ export default function RealityCheck() {
         </div>
         <h2 className="onboarding-title">Reality check</h2>
         <p className="onboarding-body">
-          You’ve been on BetMates for about {elapsed} minute{elapsed === 1 ? '' : 's'}. A good moment to take a breath — remember
-          BetMates is for comparing odds and keeping score, not chasing losses.
+          You’ve been on Slipmates for about {elapsed} minute{elapsed === 1 ? '' : 's'}. A good moment to take a breath — remember
+          Slipmates is for comparing odds and keeping score, not chasing losses.
         </p>
         <div className="onboarding-actions">
           <Link className="btn btn-ghost" to="/account" onClick={keepGoing}>

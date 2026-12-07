@@ -92,7 +92,7 @@ export default async (req) => {
     // (or opens a new window) straight to whatever `url` a push payload
     // carries, with no origin check of its own - confirmed live, an
     // absolute attacker-controlled URL passed through untouched, turning
-    // a trusted-looking BetMates push into a phishing delivery channel to
+    // a trusted-looking Slipmates push into a phishing delivery channel to
     // anyone the caller has a legitimate relationship with (a group-mate,
     // friend, follower, or even just someone who's commented on their
     // bet). `//evil.example` is rejected too, not just `https://...` - a

@@ -60,7 +60,7 @@ export default class ErrorBoundary extends Component {
     const stale = isChunkLoadError(this.state.error)
     return (
       <div className="error-boundary">
-        <h1>{stale ? 'BetMates has been updated' : 'Something went wrong'}</h1>
+        <h1>{stale ? 'Slipmates has been updated' : 'Something went wrong'}</h1>
         <p>
           {stale
             ? 'This tab is running an older version. Reload to pick up the latest one.'

@@ -1,6 +1,6 @@
 # Sage: fact-checked idea proposals → Discord approve/reject → GitHub issue
 
-Sage researches one idea a day to grow or improve BetMates — grounded in real,
+Sage researches one idea a day to grow or improve Slipmates — grounded in real,
 cited web sources — posts it to your Discord with **Approve / Reject** buttons,
 and (when you approve, if GitHub is configured) logs it as an issue.
 

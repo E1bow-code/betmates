@@ -1,5 +1,5 @@
 // Starts a Stripe Billing Portal session so a user can manage or cancel
-// their own subscriptions - BetMates Plus and/or any paid groups they're
+// their own subscriptions - Slipmates Plus and/or any paid groups they're
 // subscribed to, since both share one Stripe Customer
 // (profiles.stripe_customer_id, created identically by
 // create-checkout-session.js and create-group-checkout-session.js). One

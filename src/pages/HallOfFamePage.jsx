@@ -62,12 +62,12 @@ export default function HallOfFamePage() {
       <SportHeroBanner sport="social" />
       <div className="topbar">
         <Link to={user ? '/odds' : '/'} className="back">
-          &larr; BetMates
+          &larr; Slipmates
         </Link>
         <h1>Hall of Fame</h1>
       </div>
       <p className="hint">
-        All-time records from public picks shared across everyone on BetMates - bets posted privately to a group don't count
+        All-time records from public picks shared across everyone on Slipmates - bets posted privately to a group don't count
         toward these.
       </p>
 
@@ -120,7 +120,7 @@ export default function HallOfFamePage() {
         <div className="account-section">
           <p className="hint">Think you've got what it takes?</p>
           <Link className="btn btn-primary" to="/">
-            Join BetMates
+            Join Slipmates
           </Link>
         </div>
       )}

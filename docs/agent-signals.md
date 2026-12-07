@@ -1,8 +1,8 @@
 # Agent signals → Discord
 
-The BetMates "agent ecosystem" is a set of scheduled Netlify functions that each
+The Slipmates "agent ecosystem" is a set of scheduled Netlify functions that each
 post a short, persona-branded line to Discord when something real happens. They
-map the pixel-art *BetMates Ops* cast onto genuine backend signals — every one is
+map the pixel-art *Slipmates Ops* cast onto genuine backend signals — every one is
 grounded in real data or in fact-checked, cited web research, never an invented
 feed.
 
@@ -35,7 +35,7 @@ never-tip rule.
   via `groups.last_member_milestone` so each milestone fires once.
 - **Sage** is the single research/ideas agent. It grounds each proposal in TWO
   real sources: **the web** (Claude's `web_search` tool, cited) and **the site**
-  — a compact snapshot of live BetMates signals (real usage, user feedback/
+  — a compact snapshot of live Slipmates signals (real usage, user feedback/
   reports, and where the product is thin) gathered from the DB by
   `gatherSiteContext` in `sage-propose.js`. Prompt/parse in
   `src/lib/sageResearch.js`. (The old separate "research desk" of matchday-brief
@@ -66,4 +66,4 @@ All schedules are in each function's `config.schedule` (and the table in
 once daily while there are no real users; the agent-briefing jobs
 (`community-pulse`, `sage-propose`, `social-propose`) are
 daily by design. Most agents have essentially nothing to say without real users
-and real activity, so they stay quiet until BetMates is live.
+and real activity, so they stay quiet until Slipmates is live.

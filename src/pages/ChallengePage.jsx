@@ -61,7 +61,7 @@ export default function ChallengePage() {
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <h1 className="auth-title">BetMates</h1>
+        <h1 className="auth-title">Slipmates</h1>
         {state === 'loading' && <p className="hint">Loading…</p>}
         {state === 'not-found' && <p className="hint">No one found with that code - the link might be out of date.</p>}
         {state === 'own-code' && <p className="hint">That's your own challenge link - share it with a friend instead.</p>}
@@ -74,7 +74,7 @@ export default function ChallengePage() {
           </>
         )}
         <button className="btn btn-ghost" onClick={() => navigate('/friends')}>
-          Back to BetMates
+          Back to Slipmates
         </button>
       </div>
     </div>

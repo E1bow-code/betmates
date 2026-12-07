@@ -24,7 +24,7 @@ const KELLY_FRACTIONS = [
 //
 // The Kelly section below the payout numbers is opt-in (collapsed until odds
 // are entered, and needs the user's own win-chance estimate to produce
-// anything) - BetMates never supplies that probability itself, since that
+// anything) - Slipmates never supplies that probability itself, since that
 // would cross into tipping. It only does the arithmetic on the user's own
 // view of the price, same "reflect what's given, never predict" rule the
 // the rest of the app follows.
@@ -107,7 +107,7 @@ export default function PayoutCalculatorButton() {
               <div className="kelly-calc">
                 <p className="kelly-calc-title">Kelly stake (optional)</p>
                 <p className="hint">
-                  Uses your own estimate of the true chance - BetMates doesn't predict outcomes, so type in your own view.
+                  Uses your own estimate of the true chance - Slipmates doesn't predict outcomes, so type in your own view.
                 </p>
                 <label className="field">
                   <span>Bankroll</span>

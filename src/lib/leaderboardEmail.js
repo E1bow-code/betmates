@@ -58,7 +58,7 @@ export function escapeHtml(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 }
 
-// The BetMates mark (the slip-and-check logo) as inline SVG, so the header
+// The Slipmates mark (the slip-and-check logo) as inline SVG, so the header
 // carries the brand without an external image an email client might block.
 const MARK = `<svg width="30" height="30" viewBox="0 0 100 100" style="vertical-align:middle">
   <rect width="100" height="100" rx="22" fill="#ffffff" opacity="0.14"/>
@@ -78,7 +78,7 @@ export function buildLeaderboardDigest({ recipientName, weekLabel, groups }) {
 
   // A useful subject: name the group when there's one, otherwise the count.
   const subject =
-    active.length === 1 ? `${active[0].name} — this week's leaderboard` : `Your ${active.length} BetMates leaderboards this week`
+    active.length === 1 ? `${active[0].name} — this week's leaderboard` : `Your ${active.length} Slipmates leaderboards this week`
 
   const sections = active.map(groupSectionHtml).join('')
   const hello = recipientName ? `${escapeHtml(recipientName)}, here's` : `Here's`
@@ -90,7 +90,7 @@ export function buildLeaderboardDigest({ recipientName, weekLabel, groups }) {
       <table role="presentation" cellpadding="0" cellspacing="0" width="600" style="max-width:600px;width:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif">
         <tr><td style="background:${NAVY};border-radius:14px 14px 0 0;padding:20px 24px">
           <span style="display:inline-block;vertical-align:middle">${MARK}</span>
-          <span style="color:#fff;font-size:19px;font-weight:800;letter-spacing:.01em;vertical-align:middle;margin-left:10px">BetMates</span>
+          <span style="color:#fff;font-size:19px;font-weight:800;letter-spacing:.01em;vertical-align:middle;margin-left:10px">Slipmates</span>
           <div style="color:#c7d6ea;font-size:13px;margin-top:8px">${hello} how last week landed with your mates.</div>
           ${weekLabel ? `<div style="color:#9db6d4;font-size:12px;margin-top:2px">Week of ${escapeHtml(weekLabel)}</div>` : ''}
         </td></tr>
@@ -98,7 +98,7 @@ export function buildLeaderboardDigest({ recipientName, weekLabel, groups }) {
           ${sections}
         </td></tr>
         <tr><td style="background:#ffffff;border-radius:0 0 14px 14px;padding:6px 24px 22px;border-top:1px solid ${LINE}">
-          <p style="margin:14px 0 0;font-size:12px;color:${MUTED};line-height:1.5">Ranked by settled profit over the last 7 days. BetMates never places a real bet — it just keeps the score.</p>
+          <p style="margin:14px 0 0;font-size:12px;color:${MUTED};line-height:1.5">Ranked by settled profit over the last 7 days. Slipmates never places a real bet — it just keeps the score.</p>
           <p style="margin:8px 0 0;font-size:12px;color:${MUTED}">Don't want these? Turn off <b>Weekly leaderboard email</b> in Account → Notifications.</p>
         </td></tr>
       </table>

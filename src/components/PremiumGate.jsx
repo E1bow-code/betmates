@@ -14,7 +14,7 @@ export default function PremiumGate({ isPremium, label, children }) {
       <span className="premium-gate-lock">
         <LockIcon width={16} height={16} />
       </span>
-      <span className="premium-gate-label">{label} is a BetMates Plus feature</span>
+      <span className="premium-gate-label">{label} is a Slipmates Plus feature</span>
       <Link className="btn btn-ghost btn-small" to="/account#plus">
         Upgrade
       </Link>

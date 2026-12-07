@@ -181,7 +181,7 @@ function removeDemoContent(db) {
  */
 export function signUp({ email, displayName, dob, referredByCode }) {
   const age = ageFromDob(dob)
-  if (age < 18) return Promise.reject(new Error('You must be 18 or older to use BetMates.'))
+  if (age < 18) return Promise.reject(new Error('You must be 18 or older to use Slipmates.'))
 
   const db = readDb()
   if (db.users.some((u) => u.email === email)) {

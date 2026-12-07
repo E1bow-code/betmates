@@ -16,7 +16,7 @@ export default function AppHeader() {
   return (
     <div className="app-header">
       <Link to="/dashboard" className="app-header-brand">
-        BetMates
+        Slipmates
       </Link>
       <div className="app-header-actions">
         <Link to="/alerts" className="app-header-bell" aria-label={`Alerts${hasUnseenNotifications ? ' - unread' : ''}`}>

@@ -61,7 +61,7 @@ export default async (_req) => {
 
   const results = await Promise.allSettled(
     FEEDS.map(async (feed) => {
-      const res = await fetch(feed.url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; BetMatesNewsTicker/1.0)' } })
+      const res = await fetch(feed.url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SlipmatesNewsTicker/1.0)' } })
       if (!res.ok) throw new Error(`${feed.source}: ${res.status}`)
       const xml = await res.text()
       return extractItems(xml, feed.source)

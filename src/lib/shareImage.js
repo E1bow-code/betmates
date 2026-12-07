@@ -69,7 +69,7 @@ export async function renderBetSlipImage(post) {
 
   ctx.fillStyle = COLORS.accent
   ctx.font = '700 24px "Big Shoulders Display", sans-serif'
-  ctx.fillText('BetMates', padding, y)
+  ctx.fillText('Slipmates', padding, y)
   ctx.fillStyle = COLORS.textDim
   ctx.font = '600 13px "IBM Plex Sans", sans-serif'
   ctx.textAlign = 'right'
@@ -150,7 +150,7 @@ export async function renderBetSlipImage(post) {
 
   ctx.fillStyle = COLORS.textDim
   ctx.font = '12px "IBM Plex Sans", sans-serif'
-  ctx.fillText('BetMates does not place bets or hold funds. 18+. Gamble responsibly.', padding, height - padding + 20)
+  ctx.fillText('Slipmates does not place bets or hold funds. 18+. Gamble responsibly.', padding, height - padding + 20)
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
 }
@@ -164,11 +164,11 @@ export async function shareBetSlipImage(post, { groupName, url } = {}) {
   const legs = post.selections?.length ?? 0
   const pick = legs > 1 ? `my ${legs}-leg pick` : 'my pick'
   const base = groupName
-    ? `Here's ${pick} on BetMates - think you can beat it? Join "${groupName}" and settle the score.`
-    : `Here's ${pick} on BetMates - think you can beat it?`
+    ? `Here's ${pick} on Slipmates - think you can beat it? Join "${groupName}" and settle the score.`
+    : `Here's ${pick} on Slipmates - think you can beat it?`
   const text = url ? `${base} ${url}` : base
   if (navigator.canShare?.({ files: [file] })) {
-    await navigator.share({ files: [file], title: 'My BetMates pick', text, url })
+    await navigator.share({ files: [file], title: 'My Slipmates pick', text, url })
     return 'shared'
   }
 
@@ -224,7 +224,7 @@ export async function renderWinImage(post, { groupName, inviteCode } = {}) {
   let y = padding
   ctx.fillStyle = COLORS.accent
   ctx.font = '700 24px "Big Shoulders Display", sans-serif'
-  ctx.fillText('BetMates', padding, y)
+  ctx.fillText('Slipmates', padding, y)
   ctx.fillStyle = COLORS.good
   ctx.font = '600 13px "IBM Plex Sans", sans-serif'
   ctx.textAlign = 'right'
@@ -340,7 +340,7 @@ export async function renderWinImage(post, { groupName, inviteCode } = {}) {
 
   ctx.fillStyle = COLORS.textDim
   ctx.font = '12px "IBM Plex Sans", sans-serif'
-  ctx.fillText('BetMates does not place bets or hold funds. 18+. Gamble responsibly.', padding, height - padding + 20)
+  ctx.fillText('Slipmates does not place bets or hold funds. 18+. Gamble responsibly.', padding, height - padding + 20)
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
 }
@@ -352,10 +352,10 @@ export async function shareWinImage(post, { groupName, inviteCode, url } = {}) {
   // The image carries the WON graphic + join code; the share text carries the
   // tappable join link so whoever sees the win can go straight into the group.
   const text = groupName
-    ? `Winner. Just landed one on BetMates - join "${groupName}" and settle the score with me.`
-    : 'Winner. Just landed one on BetMates - track your bets and settle the score with your mates.'
+    ? `Winner. Just landed one on Slipmates - join "${groupName}" and settle the score with me.`
+    : 'Winner. Just landed one on Slipmates - track your bets and settle the score with your mates.'
   if (navigator.canShare?.({ files: [file] })) {
-    await navigator.share({ files: [file], title: 'My BetMates win', text: url ? `${text} ${url}` : text, url })
+    await navigator.share({ files: [file], title: 'My Slipmates win', text: url ? `${text} ${url}` : text, url })
     return 'shared'
   }
 
@@ -403,7 +403,7 @@ export async function renderBadBeatImage(beat) {
   let y = padding
   ctx.fillStyle = COLORS.accent
   ctx.font = '700 24px "Big Shoulders Display", sans-serif'
-  ctx.fillText('BetMates', padding, y)
+  ctx.fillText('Slipmates', padding, y)
   ctx.fillStyle = COLORS.bad
   ctx.font = '600 13px "IBM Plex Sans", sans-serif'
   ctx.textAlign = 'right'
@@ -469,7 +469,7 @@ export async function renderBadBeatImage(beat) {
 
   ctx.fillStyle = COLORS.textDim
   ctx.font = '12px "IBM Plex Sans", sans-serif'
-  ctx.fillText('BetMates does not place bets or hold funds. 18+. Gamble responsibly.', padding, height - padding + 20)
+  ctx.fillText('Slipmates does not place bets or hold funds. 18+. Gamble responsibly.', padding, height - padding + 20)
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
 }
@@ -479,7 +479,7 @@ export async function shareBadBeatImage(beat) {
   const file = new File([blob], 'betmates-badbeat.png', { type: 'image/png' })
 
   const missed = beat.wouldHaveReturned != null ? ` from £${Number(beat.wouldHaveReturned).toFixed(2)}` : ''
-  const text = `One leg away${missed} on BetMates. Feel my pain - track your bets and settle the score with your mates.`
+  const text = `One leg away${missed} on Slipmates. Feel my pain - track your bets and settle the score with your mates.`
   if (navigator.canShare?.({ files: [file] })) {
     await navigator.share({ files: [file], title: 'A brutal bad beat', text })
     return 'shared'
@@ -516,7 +516,7 @@ export async function renderStreakImage({ name, count }) {
   let y = padding
   ctx.fillStyle = COLORS.accent
   ctx.font = '700 24px "Big Shoulders Display", sans-serif'
-  ctx.fillText('BetMates', padding, y)
+  ctx.fillText('Slipmates', padding, y)
   ctx.fillStyle = COLORS.good
   ctx.font = '600 13px "IBM Plex Sans", sans-serif'
   ctx.textAlign = 'right'
@@ -552,7 +552,7 @@ export async function renderStreakImage({ name, count }) {
 
   ctx.fillStyle = COLORS.textDim
   ctx.font = '18px "IBM Plex Sans", sans-serif'
-  const pitch = wrapText(ctx, 'Consecutive winners on BetMates. Track your bets and settle the score with your mates.', WIDTH - padding * 2)
+  const pitch = wrapText(ctx, 'Consecutive winners on Slipmates. Track your bets and settle the score with your mates.', WIDTH - padding * 2)
   for (const line of pitch) {
     ctx.fillText(line, padding, y)
     y += 26
@@ -560,7 +560,7 @@ export async function renderStreakImage({ name, count }) {
 
   ctx.fillStyle = COLORS.textDim
   ctx.font = '12px "IBM Plex Sans", sans-serif'
-  ctx.fillText('BetMates does not place bets or hold funds. 18+. Gamble responsibly.', padding, height - padding + 20)
+  ctx.fillText('Slipmates does not place bets or hold funds. 18+. Gamble responsibly.', padding, height - padding + 20)
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
 }
@@ -569,7 +569,7 @@ export async function shareStreakImage({ name, count }) {
   const blob = await renderStreakImage({ name, count })
   const file = new File([blob], 'betmates-streak.png', { type: 'image/png' })
 
-  const text = `${Number(count) || 0} on the bounce on BetMates. On a heater - track your bets and settle the score with your mates.`
+  const text = `${Number(count) || 0} on the bounce on Slipmates. On a heater - track your bets and settle the score with your mates.`
   if (navigator.canShare?.({ files: [file] })) {
     await navigator.share({ files: [file], title: 'On a win streak', text })
     return 'shared'
@@ -604,7 +604,7 @@ export async function renderLeaderboardImage({ name, rank, profit, winRate, roi,
   let y = padding
   ctx.fillStyle = COLORS.accent
   ctx.font = '700 24px "Big Shoulders Display", sans-serif'
-  ctx.fillText('BetMates', padding, y)
+  ctx.fillText('Slipmates', padding, y)
   ctx.fillStyle = COLORS.textDim
   ctx.font = '600 13px "IBM Plex Sans", sans-serif'
   ctx.textAlign = 'right'
@@ -644,7 +644,7 @@ export async function renderLeaderboardImage({ name, rank, profit, winRate, roi,
 
   ctx.fillStyle = COLORS.textDim
   ctx.font = '12px "IBM Plex Sans", sans-serif'
-  ctx.fillText('BetMates does not place bets or hold funds. 18+. Gamble responsibly.', padding, height - padding + 20)
+  ctx.fillText('Slipmates does not place bets or hold funds. 18+. Gamble responsibly.', padding, height - padding + 20)
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
 }
@@ -673,7 +673,7 @@ export async function renderRecapImage({ rows, periodLabel }) {
   let y = padding
   ctx.fillStyle = COLORS.accent
   ctx.font = '700 24px "Big Shoulders Display", sans-serif'
-  ctx.fillText('BetMates', padding, y)
+  ctx.fillText('Slipmates', padding, y)
   ctx.fillStyle = COLORS.textDim
   ctx.font = '600 13px "IBM Plex Sans", sans-serif'
   ctx.textAlign = 'right'
@@ -724,7 +724,7 @@ export async function renderRecapImage({ rows, periodLabel }) {
 
   ctx.fillStyle = COLORS.textDim
   ctx.font = '12px "IBM Plex Sans", sans-serif'
-  ctx.fillText('BetMates does not place bets or hold funds. 18+. Gamble responsibly.', padding, y)
+  ctx.fillText('Slipmates does not place bets or hold funds. 18+. Gamble responsibly.', padding, y)
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
 }
@@ -734,7 +734,7 @@ export async function shareRecapImage(recap) {
   const file = new File([blob], 'betmates-recap.png', { type: 'image/png' })
 
   if (navigator.canShare?.({ files: [file] })) {
-    await navigator.share({ files: [file], title: 'My BetMates recap' })
+    await navigator.share({ files: [file], title: 'My Slipmates recap' })
     return 'shared'
   }
 
@@ -752,7 +752,7 @@ export async function shareLeaderboardImage(rankInfo) {
   const file = new File([blob], 'betmates-leaderboard.png', { type: 'image/png' })
 
   if (navigator.canShare?.({ files: [file] })) {
-    await navigator.share({ files: [file], title: 'My BetMates leaderboard rank' })
+    await navigator.share({ files: [file], title: 'My Slipmates leaderboard rank' })
     return 'shared'
   }
 
@@ -807,7 +807,7 @@ export async function renderChallengeImage({ metric, days, nameA, valueA, nameB,
   let y = padding
   ctx.fillStyle = COLORS.accent
   ctx.font = '700 24px "Big Shoulders Display", sans-serif'
-  ctx.fillText('BetMates', padding, y)
+  ctx.fillText('Slipmates', padding, y)
   ctx.fillStyle = COLORS.textDim
   ctx.font = '600 13px "IBM Plex Sans", sans-serif'
   ctx.textAlign = 'right'
@@ -842,7 +842,7 @@ export async function renderChallengeImage({ metric, days, nameA, valueA, nameB,
 
   ctx.fillStyle = COLORS.textDim
   ctx.font = '12px "IBM Plex Sans", sans-serif'
-  ctx.fillText('BetMates does not place bets or hold funds. 18+. Gamble responsibly.', padding, height - padding + 20)
+  ctx.fillText('Slipmates does not place bets or hold funds. 18+. Gamble responsibly.', padding, height - padding + 20)
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
 }
@@ -852,7 +852,7 @@ export async function shareChallengeImage(info) {
   const file = new File([blob], 'betmates-challenge.png', { type: 'image/png' })
 
   if (navigator.canShare?.({ files: [file] })) {
-    await navigator.share({ files: [file], title: 'My BetMates challenge' })
+    await navigator.share({ files: [file], title: 'My Slipmates challenge' })
     return 'shared'
   }
 
@@ -889,7 +889,7 @@ export async function renderInviteImage({ name, code }) {
   let y = padding
   ctx.fillStyle = COLORS.accent
   ctx.font = '700 24px "Big Shoulders Display", sans-serif'
-  ctx.fillText('BetMates', padding, y)
+  ctx.fillText('Slipmates', padding, y)
   ctx.fillStyle = COLORS.textDim
   ctx.font = '600 13px "IBM Plex Sans", sans-serif'
   ctx.textAlign = 'right'
@@ -906,7 +906,7 @@ export async function renderInviteImage({ name, code }) {
   // The hook - who's inviting.
   ctx.fillStyle = COLORS.text
   ctx.font = '700 34px "Big Shoulders Display", sans-serif'
-  const hook = wrapText(ctx, `${inviter} wants you on BetMates`, WIDTH - padding * 2)
+  const hook = wrapText(ctx, `${inviter} wants you on Slipmates`, WIDTH - padding * 2)
   for (const line of hook) {
     ctx.fillText(line, padding, y)
     y += 42
@@ -949,7 +949,7 @@ export async function renderInviteImage({ name, code }) {
 
   ctx.fillStyle = COLORS.textDim
   ctx.font = '12px "IBM Plex Sans", sans-serif'
-  ctx.fillText('BetMates does not place bets or hold funds. 18+. Gamble responsibly.', padding, height - padding + 20)
+  ctx.fillText('Slipmates does not place bets or hold funds. 18+. Gamble responsibly.', padding, height - padding + 20)
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
 }
@@ -960,9 +960,9 @@ export async function shareInviteImage({ name, code, url }) {
 
   // The image carries the pitch + code; the share text carries the actual
   // tappable join link so a recipient can go straight in.
-  const text = `${(name || 'A mate').trim()} invited you to BetMates - track bets, compare odds, settle the score.`
+  const text = `${(name || 'A mate').trim()} invited you to Slipmates - track bets, compare odds, settle the score.`
   if (navigator.canShare?.({ files: [file] })) {
-    await navigator.share({ files: [file], title: 'Join me on BetMates', text, url })
+    await navigator.share({ files: [file], title: 'Join me on Slipmates', text, url })
     return 'shared'
   }
 
@@ -998,7 +998,7 @@ export async function renderChallengeInviteImage({ name, statLabel, statValue, c
   let y = padding
   ctx.fillStyle = COLORS.accent
   ctx.font = '700 24px "Big Shoulders Display", sans-serif'
-  ctx.fillText('BetMates', padding, y)
+  ctx.fillText('Slipmates', padding, y)
   ctx.fillStyle = COLORS.textDim
   ctx.font = '600 13px "IBM Plex Sans", sans-serif'
   ctx.textAlign = 'right'
@@ -1069,7 +1069,7 @@ export async function renderChallengeInviteImage({ name, statLabel, statValue, c
 
   ctx.fillStyle = COLORS.textDim
   ctx.font = '12px "IBM Plex Sans", sans-serif'
-  ctx.fillText('BetMates does not place bets or hold funds. 18+. Gamble responsibly.', padding, height - padding + 20)
+  ctx.fillText('Slipmates does not place bets or hold funds. 18+. Gamble responsibly.', padding, height - padding + 20)
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
 }
@@ -1077,9 +1077,9 @@ export async function renderChallengeInviteImage({ name, statLabel, statValue, c
 export async function shareChallengeInviteImage({ name, statLabel, statValue, code, url }) {
   const blob = await renderChallengeInviteImage({ name, statLabel, statValue, code })
   const file = new File([blob], 'betmates-challenge.png', { type: 'image/png' })
-  const text = `${(name || 'A mate').trim()} is challenging you on BetMates — think you can beat their record?`
+  const text = `${(name || 'A mate').trim()} is challenging you on Slipmates — think you can beat their record?`
   if (navigator.canShare?.({ files: [file] })) {
-    await navigator.share({ files: [file], title: 'I challenge you on BetMates', text, url })
+    await navigator.share({ files: [file], title: 'I challenge you on Slipmates', text, url })
     return 'shared'
   }
   const link = document.createElement('a')

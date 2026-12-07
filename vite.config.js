@@ -41,8 +41,8 @@ export default defineConfig({
       includeAssets: ['favicon.svg'],
       manifest: {
         id: '/',
-        name: 'BetMates',
-        short_name: 'BetMates',
+        name: 'Slipmates',
+        short_name: 'Slipmates',
         description: 'Compare odds and settle scores with your mates - leaderboards, streaks, and shared bet slips.',
         theme_color: '#16315c',
         background_color: '#f3f5f9',
@@ -67,7 +67,7 @@ export default defineConfig({
             sizes: '2400x1350',
             type: 'image/png',
             form_factor: 'wide',
-            label: 'BetMates on desktop'
+            label: 'Slipmates on desktop'
           }
         ]
       }

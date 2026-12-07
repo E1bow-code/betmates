@@ -61,8 +61,8 @@ export default function FriendsPage() {
 
   async function handleShareFriendCode() {
     const result = await shareOrCopy({
-      title: 'Add me on BetMates',
-      text: `Add me on BetMates with my friend code: ${user.friendCode}`
+      title: 'Add me on Slipmates',
+      text: `Add me on Slipmates with my friend code: ${user.friendCode}`
     })
     setShareStatus(result === 'copied' ? 'Copied' : null)
     if (result === 'copied') setTimeout(() => setShareStatus(null), 2000)

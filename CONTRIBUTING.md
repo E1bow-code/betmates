@@ -1,10 +1,10 @@
-# Contributing to BetMates
+# Contributing to Slipmates
 
-Welcome! This guide gets you from zero to a running copy of BetMates and
+Welcome! This guide gets you from zero to a running copy of Slipmates and
 explains how to submit your changes. It assumes no prior knowledge of the
 project.
 
-> **What BetMates is:** a social betting *tracker*. Groups of mates post bet
+> **What Slipmates is:** a social betting *tracker*. Groups of mates post bet
 > slips, compare odds, and settle scores on a leaderboard. **The app never
 > places real bets** — it tracks self-logged wagers and links out to
 > bookmakers. Keep that in mind when building features.
@@ -13,7 +13,7 @@ project.
 
 ## The 2-minute start (no accounts, no secrets)
 
-BetMates is built to run with **zero configuration**. If no backend keys are
+Slipmates is built to run with **zero configuration**. If no backend keys are
 set, it automatically falls back to a browser-local mock (your data lives in
 `localStorage`) and mock fixture data. That means you can start building the
 UI immediately without any credentials from the project owner.

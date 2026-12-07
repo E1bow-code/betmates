@@ -55,5 +55,5 @@ jobs:
           COMMIT="${GITHUB_SHA:0:7}"
           RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           MSG="🔴 **Dex · Build** — CI failed on \`$GITHUB_REF_NAME\` ($COMMIT). $RUN_URL"
-          PAYLOAD=$(jq -nc --arg c "$MSG" '{content: $c, username: "BetMates HQ", allowed_mentions: {parse: []}}')
+          PAYLOAD=$(jq -nc --arg c "$MSG" '{content: $c, username: "Slipmates HQ", allowed_mentions: {parse: []}}')
           curl -sS -H "Content-Type: application/json" -d "$PAYLOAD" "$DISCORD_WEBHOOK_URL" || true

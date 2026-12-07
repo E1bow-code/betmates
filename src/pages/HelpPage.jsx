@@ -18,9 +18,9 @@ export default function HelpPage() {
 
       <div className="legal-content">
         <section>
-          <h2>What is BetMates?</h2>
+          <h2>What is Slipmates?</h2>
           <p>
-            BetMates compares odds across UK bookmakers and lets you share picks with mates - a leaderboard,
+            Slipmates compares odds across UK bookmakers and lets you share picks with mates - a leaderboard,
             comments, streaks, and bragging rights around bets you'd be placing anyway. It's built around
             accountability and comparison, not around getting you to bet more.
           </p>
@@ -29,7 +29,7 @@ export default function HelpPage() {
         <section>
           <h2>Why can't I actually place a bet here?</h2>
           <p>
-            BetMates never holds your money or places a bet for you - it's not a bookmaker and never will be.
+            Slipmates never holds your money or places a bet for you - it's not a bookmaker and never will be.
             When you tap a price, "Copy Bet" copies the selection to your clipboard and opens the bookmaker's own
             site or app so you place it there, with them, under their terms. See{' '}
             <Link to="/legal">Terms, Privacy &amp; Responsible Gambling</Link> for the full detail.
@@ -57,7 +57,7 @@ export default function HelpPage() {
         <section>
           <h2>How does auto-settlement work?</h2>
           <p>
-            Once an event finishes, BetMates checks the result and marks your bet Won, Lost, or Void automatically
+            Once an event finishes, Slipmates checks the result and marks your bet Won, Lost, or Void automatically
             - no need to do it yourself. This runs on a schedule in the background, and also instantly whenever you
             open Tracker. A small number of markets (goalscorer props, boxing, some racing edge cases) can't be read
             automatically and stay as "Mark result" for you to settle by hand.
@@ -97,7 +97,7 @@ export default function HelpPage() {
             Most of the rest is covered in{' '}
             <Link to="/legal">Terms, Privacy &amp; Responsible Gambling</Link>. If gambling itself has stopped
             being fun, BeGambleAware.org and the National Gambling Helpline (0808 8020 133) are there to help,
-            not just BetMates.
+            not just Slipmates.
           </p>
         </section>
       </div>

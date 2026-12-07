@@ -1,9 +1,9 @@
-# BetMates
+# Slipmates
 
 Social betting tracker for a group of mates. Post your slips, compare odds
 across bookmakers, and argue about the leaderboard.
 
-**BetMates does not place bets.** It tracks wagers you log yourself and links
+**Slipmates does not place bets.** It tracks wagers you log yourself and links
 out to bookmakers. Stakes and results are self-reported, so the leaderboard
 is only as honest as the group is.
 

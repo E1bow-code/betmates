@@ -1,4 +1,4 @@
-// Scheduled function - the ingest half of BetMates' own generic-sports API.
+// Scheduled function - the ingest half of Slipmates' own generic-sports API.
 // For each configured sport it calls sport.js's fetchLiveSportItems (the SAME
 // provider logic the live proxy uses - Odds API or SportsGameOdds, tennis
 // dynamic keys and all) and upserts the result into odds_cache under

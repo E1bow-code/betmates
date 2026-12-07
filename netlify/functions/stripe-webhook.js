@@ -1,4 +1,4 @@
-// Receives Stripe's subscription lifecycle events (BetMates Plus AND paid
+// Receives Stripe's subscription lifecycle events (Slipmates Plus AND paid
 // group memberships - see create-group-checkout-session.js) plus Connect
 // account.updated events for group payout onboarding. Runs with the
 // service-role key (bypasses guard_premium_fields/guard_group_connect_fields's

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- BetMates is a hash-routed single-page app, so the crawlable surface is the
+<!-- Slipmates is a hash-routed single-page app, so the crawlable surface is the
      one entry URL; in-app routes live behind "#/" fragments crawlers don't
      index as separate pages. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

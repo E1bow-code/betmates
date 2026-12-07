@@ -227,8 +227,8 @@ export default function GroupFeedPage() {
     let result
     const ok = await runAsync(async () => {
       result = await shareOrCopy({
-        title: `Join "${group.name}" on BetMates`,
-        text: `Join my group "${group.name}" on BetMates`,
+        title: `Join "${group.name}" on Slipmates`,
+        text: `Join my group "${group.name}" on Slipmates`,
         url: groupInviteUrl(group.inviteCode)
       })
     }, "Couldn't share that - try again")
@@ -548,7 +548,7 @@ export default function GroupFeedPage() {
                             <div className="stat-tile-label">Your est. earnings</div>
                           </div>
                         </div>
-                        <p className="hint">After BetMates' 10% fee - excludes Stripe's own processing fee.</p>
+                        <p className="hint">After Slipmates' 10% fee - excludes Stripe's own processing fee.</p>
                         {subscribers.length > 0 && (
                           <>
                             <div className="manage-list">

@@ -51,7 +51,7 @@ export default function ResetPasswordPage() {
     <div className="auth-page">
       <div className="auth-page-scrim" />
       <div className="auth-card">
-        <h1 className="auth-title">BetMates</h1>
+        <h1 className="auth-title">Slipmates</h1>
         <p className="auth-subtitle">Set a new password</p>
 
         {done ? (

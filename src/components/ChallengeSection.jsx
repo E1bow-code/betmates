@@ -83,8 +83,8 @@ export default function ChallengeSection({ user, friend, myPosts, theirPosts }) 
     setLinkStatus('working')
     try {
       const result = await shareOrCopy({
-        title: 'BetMates challenge',
-        text: `${user.displayName ?? 'I'} challenged you on BetMates - open it to see the head-to-head.`,
+        title: 'Slipmates challenge',
+        text: `${user.displayName ?? 'I'} challenged you on Slipmates - open it to see the head-to-head.`,
         url: challengeUrl(user.friendCode)
       })
       setLinkStatus(result === 'copied' ? 'copied' : 'shared')

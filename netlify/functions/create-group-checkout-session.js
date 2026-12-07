@@ -2,13 +2,13 @@
 // Same identity model as create-checkout-session.js - resolves the real
 // user from their own access token, never a client-supplied id.
 //
-// Unlike BetMates Plus (a fixed catalog of monthly/annual Price ids),
+// Unlike Slipmates Plus (a fixed catalog of monthly/annual Price ids),
 // every group picks its own price, so the line item is built inline with
 // price_data rather than a pre-created Stripe Price. subscription_data's
 // transfer_data.destination + application_fee_percent makes this a
 // destination charge: the Customer/Subscription stay on the platform
 // account (so stripe-webhook.js can sync them the same way it already
-// syncs Plus), but the money (minus Stripe's own fee and BetMates' 10%)
+// syncs Plus), but the money (minus Stripe's own fee and Slipmates' 10%)
 // settles to the group owner's connected account.
 //
 // Missing config, or a group that hasn't finished Connect onboarding,

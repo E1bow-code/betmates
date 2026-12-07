@@ -1,6 +1,6 @@
 # Instructions for AI coding agents (Codex, Claude Code, etc.)
 
-BetMates is worked on by two people using different AI tools. Read these before
+Slipmates is worked on by two people using different AI tools. Read these before
 changing anything:
 
 1. **[CLAUDE.md](CLAUDE.md)** - what the app is, the architecture, and the

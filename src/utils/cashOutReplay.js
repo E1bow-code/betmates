@@ -6,7 +6,7 @@
 // post-kickoff price data at all (that function only ever snapshots
 // pre-match prices), so every point here is "if you'd cashed out before
 // kickoff at this recorded price", not "during the match". Purely
-// educational: BetMates never places bets, so nothing here is a real
+// educational: Slipmates never places bets, so nothing here is a real
 // cash-out offer.
 //
 // Uses the standard simplified fair-value formula, which ignores

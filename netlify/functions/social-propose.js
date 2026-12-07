@@ -1,4 +1,4 @@
-// Coco's daily proposal (scheduled). Drafts a promo post from real BetMates
+// Coco's daily proposal (scheduled). Drafts a promo post from real Slipmates
 // data (src/lib/socialDraft.js), stores it as a 'pending' row in social_posts,
 // and posts it to Discord with Approve / Reject buttons via the bot. A click is
 // handled by discord-interactions.js, which flips the row and publishes an

@@ -135,6 +135,6 @@ test('buildIdeaIssue derives a clean title and a sourced body', () => {
 
 test('buildIdeaIssue survives an empty body', () => {
   const { title, body } = buildIdeaIssue({})
-  assert.equal(title, 'BetMates idea')
+  assert.equal(title, 'Slipmates idea')
   assert.ok(typeof body === 'string' && body.length > 0)
 })

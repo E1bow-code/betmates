@@ -1,4 +1,4 @@
-// Scheduled function - the ingest half of BetMates' own UFC-odds API. Fetches
+// Scheduled function - the ingest half of Slipmates' own UFC-odds API. Fetches
 // the MMA list from The Odds API, reshapes it with src/lib/ufcOddsShape.js (the
 // SAME transform netlify/functions/ufc.js uses live), and upserts it into the
 // odds_cache table. ufc.js then serves every user's request from that row at

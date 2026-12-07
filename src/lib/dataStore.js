@@ -320,7 +320,7 @@ export async function signUp({ email, password, displayName, dob, referredByCode
   if (!isSupabaseConfigured) return local.signUp({ email, displayName, dob, referredByCode })
 
   const age = Math.floor((Date.now() - new Date(dob).getTime()) / (365.25 * 24 * 3600 * 1000))
-  if (age < 18) throw new Error('You must be 18 or older to use BetMates.')
+  if (age < 18) throw new Error('You must be 18 or older to use Slipmates.')
 
   const { data, error } = await supabase.auth.signUp({ email, password })
   if (error) throw error
@@ -408,7 +408,7 @@ export async function getPendingProfileUser() {
 export async function completeProfile({ displayName, dob, referredByCode }) {
   if (!isSupabaseConfigured) throw new Error('Not connected to a backend.')
   const age = Math.floor((Date.now() - new Date(dob).getTime()) / (365.25 * 24 * 3600 * 1000))
-  if (!(age >= 18)) throw new Error('You must be 18 or older to use BetMates.')
+  if (!(age >= 18)) throw new Error('You must be 18 or older to use Slipmates.')
   const { data } = await supabase.auth.getSession()
   const authUser = data.session?.user
   if (!authUser) throw new Error('Your Google sign-in expired - please try again.')
