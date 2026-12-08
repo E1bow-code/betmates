@@ -102,5 +102,7 @@ export const config = {
   // Every 12 hours = 2 runs/day x 5 leagues = 300 Odds API credits/month;
   // with ufc-ingest.js's ~60/mo that's ~360 combined, comfortably under the
   // 500 free-tier cap (8h would be ~540, over). See the header budget math.
-  schedule: '0 */12 * * *'
+  // 02:00 and 14:00 UTC - still every 12h (same free-tier cost), anchored so the
+  // first run after a deploy isn't up to 12h away.
+  schedule: '0 2,14 * * *'
 }

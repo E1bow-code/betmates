@@ -123,8 +123,8 @@ Netlify cron, configured per-file via `export const config = { schedule }`:
 | `sage-propose.js` | `0 8 * * *` | Sage - the single research/ideas agent - proposes one fact-checked idea grounded in BOTH the web (Claude + `web_search`) AND the site (real usage/feedback/gaps gathered from the DB, see `gatherSiteContext`), posts it to Discord with Approve/Reject buttons; approve optionally opens a GitHub issue (no-ops without the Anthropic key + Discord bot - see `docs/sage-agent-setup.md`) |
 | `community-pulse.js` | `0 10 * * *` | Bea posts a Discord line when a group crosses a member-count milestone (`src/lib/communityMilestone.js`); dedupe watermark `groups.last_member_milestone` (no-ops without `DISCORD_WEBHOOK_URL`) |
 | `season-rollover.js` | `0 0 1 * *` | archives last month's #1-by-profit into `season_results`, per group and globally |
-| `odds-ingest.js` | `0 */12 * * *` | fetches the football bulk list and writes it to `odds_cache` so `odds.js` serves users from our own DB, not per-user live calls (12h keeps football+UFC under the 500/mo free tier - see file header) |
-| `ufc-ingest.js` | `0 */12 * * *` | same, for the UFC/MMA list (`ufc.js`) |
+| `odds-ingest.js` | `0 2,14 * * *` | fetches the football bulk list and writes it to `odds_cache` so `odds.js` serves users from our own DB, not per-user live calls (12h keeps football+UFC under the 500/mo free tier - see file header) |
+| `ufc-ingest.js` | `0 2,14 * * *` | same, for the UFC/MMA list (`ufc.js`) |
 | `sport-ingest.js` | `0 */12 * * *` | same, per generic sport (`sport.js`); `ODDS_INGEST_SPORTS` allowlists which - NOT free-tier-safe with all nine on, see file header |
 
 The three `*-ingest.js` crons are the only paid-per-run scheduled functions

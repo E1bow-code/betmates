@@ -75,5 +75,6 @@ export default async (req) => {
 export const config = {
   // One credit per run - see the header. Same 12h cadence as odds-ingest.js, so
   // football + UFC together stay under the 500/month free tier (~360 combined).
-  schedule: '0 */12 * * *'
+  // 02:00 and 14:00 UTC - every 12h, same as odds-ingest.js.
+  schedule: '0 2,14 * * *'
 }
