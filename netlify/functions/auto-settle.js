@@ -46,7 +46,7 @@ const SUPABASE_URL = process.env.VITE_SUPABASE_URL
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
 const VAPID_PUBLIC_KEY = process.env.VITE_VAPID_PUBLIC_KEY
 const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY
-const SITE_URL = process.env.URL || 'https://betmates.org'
+const SITE_URL = process.env.URL || 'https://slipmates.co.uk'
 
 /**
  * @param {string[]} apiSportKeys

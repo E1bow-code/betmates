@@ -44,7 +44,7 @@ import { agentEnabled } from '../../src/lib/agentSettings.js'
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
-const SITE_URL = process.env.URL || 'https://betmates.org'
+const SITE_URL = process.env.URL || 'https://slipmates.co.uk'
 
 // Nova (Markets Trader): after snapshots land, look at the recent price history
 // of the fixtures we just touched and post one Discord line about the single

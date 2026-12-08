@@ -11,7 +11,7 @@ applies). It does nothing until Google and Supabase are configured:
    app** (otherwise only listed "test users" can sign in).
 3. **APIs & Services -> Credentials -> Create credentials -> OAuth client ID**:
    - Application type: **Web application**
-   - Authorised JavaScript origins: `https://betmates-app.netlify.app`
+   - Authorised JavaScript origins: `https://slipmates.co.uk`
    - Authorised redirect URIs: `https://<your-project-ref>.supabase.co/auth/v1/callback`
      (project ref = the part before `.supabase.co` in `VITE_SUPABASE_URL`)
 4. Copy the **Client ID** and **Client secret**. The secret is a secret - paste it
@@ -21,7 +21,7 @@ applies). It does nothing until Google and Supabase are configured:
 1. **Authentication -> Sign In / Providers -> Google**: enable, paste Client ID
    and Client secret, save.
 2. **Authentication -> URL Configuration**: set **Site URL** to
-   `https://betmates-app.netlify.app` and add it (and `https://betmates-app.netlify.app/**`)
+   `https://slipmates.co.uk` and add it (and `https://slipmates.co.uk/**`)
    to **Redirect URLs**.
 
 ## 3. Turn the button on

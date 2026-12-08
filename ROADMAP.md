@@ -41,7 +41,7 @@ Goal: ship a small, sharp casual-friends product; park the rest.
 ## Phase 3 - Launch readiness  *(free-tier safe)*
 - [x] Restore scheduled-function cadence only for what the core needs (`auto-settle` hourly; the rest stay daily)
 - [x] Keep odds ingest OFF until there are real users (Odds API 500/mo cap) - still off via `ODDS_INGEST_ENABLED`
-- [ ] Custom domain (optional; `betmates-app.netlify.app` works free)
+- [~] Custom domain: slipmates.co.uk bought; DNS + Netlify hookup in progress (do not ship the share-metadata switch until it serves over HTTPS)
 - [ ] Invite 5-10 real friends; collect feedback; iterate
 
 ## Done
