@@ -7,6 +7,7 @@ import { computeGroupLeaderboard, computeGroupClvLeaderboard } from '../utils/gr
 import { computeHomeHighlights } from '../utils/homeHighlights.js'
 import PublicFeedView from '../components/PublicFeedView.jsx'
 import RankTeaser from '../components/RankTeaser.jsx'
+import MatesActivity from '../components/MatesActivity.jsx'
 import HomeHighlights from '../components/HomeHighlights.jsx'
 import HomeInviteNudge from '../components/HomeInviteNudge.jsx'
 import GettingStartedChecklist from '../components/GettingStartedChecklist.jsx'
@@ -115,6 +116,8 @@ export default function HomePage() {
           )}
         </>
       )}
+
+      <MatesActivity userId={user.id} />
 
       {entries && <GettingStartedChecklist user={user} entries={entries} />}
       {entries && <HomeInviteNudge user={user} entryCount={entries.length} />}
