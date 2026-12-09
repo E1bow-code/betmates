@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { useQuickAdd } from '../context/QuickAddContext.jsx'
 
 // The cold-start state for a group feed with no bets yet. A brand-new group is
 // make-or-break: land a member on a dead feed and they bounce. So instead of a
@@ -7,7 +7,11 @@ import { Link } from 'react-router-dom'
 // keyed to whether they're still on their own. `onInvite` reuses the page's
 // existing share-invite handler (shareOrCopy + groupInviteUrl).
 export default function GroupColdStart({ group, memberCount, onInvite, shareStatus }) {
+  const quickAdd = useQuickAdd()
   const soloish = (memberCount ?? 0) <= 1
+  // The log-a-bet sheet, not the Odds tab: the usual newcomer has already placed a bet
+  // somewhere and just wants to put it in the group (scan the slip, share with this group).
+  const logFirst = () => quickAdd?.openQuickAdd()
   const name = group?.name ?? 'This group'
 
   return (
@@ -26,15 +30,15 @@ export default function GroupColdStart({ group, memberCount, onInvite, shareStat
             <button className="btn btn-primary" type="button" onClick={onInvite}>
               Invite your mates
             </button>
-            <Link className="btn btn-secondary" to="/odds">
+            <button className="btn btn-secondary" type="button" onClick={logFirst}>
               Log the first slip
-            </Link>
+            </button>
           </>
         ) : (
           <>
-            <Link className="btn btn-primary" to="/odds">
+            <button className="btn btn-primary" type="button" onClick={logFirst}>
               Log the first slip
-            </Link>
+            </button>
             <button className="btn btn-secondary" type="button" onClick={onInvite}>
               Invite more mates
             </button>
