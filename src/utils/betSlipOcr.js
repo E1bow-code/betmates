@@ -170,3 +170,16 @@ export function parseSlipText(rawText) {
 
   return { odds, stake, selection, market, event, sport, legs, lines }
 }
+
+// Turns a flat list of scanned legs into separate bets: legs sharing an event belong
+// to one bet (a bet builder), each new event is its own bet. A bookmaker "My Bets"
+// list prints one card per bet, so this is the shape that matches what the user holds.
+export function groupLegsByEvent(legs) {
+  const bets = []
+  for (const leg of legs ?? []) {
+    const last = bets[bets.length - 1]
+    if (last && last.event === leg.event) last.legs.push({ market: leg.market, selection: leg.selection })
+    else bets.push({ event: leg.event, legs: [{ market: leg.market, selection: leg.selection }] })
+  }
+  return bets
+}

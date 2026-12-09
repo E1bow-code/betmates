@@ -6,7 +6,7 @@ import * as dataStore from '../lib/dataStore.js'
 import { BOOKMAKERS } from '../lib/bookmakers.js'
 import { SPORT_LABEL } from '../lib/sportsConfig.js'
 import { parseOddsInput } from '../utils/oddsFormat.js'
-import { parseSlipText } from '../utils/betSlipOcr.js'
+import { parseSlipText, groupLegsByEvent } from '../utils/betSlipOcr.js'
 import { recognizeSlipText } from '../lib/ocr.js'
 import { detectLossChasing } from '../utils/lossChasing.js'
 import { stakingPlanWarning } from '../utils/stakingPlan.js'
@@ -40,6 +40,10 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
   // bet's TOTAL (what the slip prints), so there's no per-leg price to type.
   const [extraLegs, setExtraLegs] = useState([])
   const [legsNote, setLegsNote] = useState(null)
+  // Set when a scan found several selections and they're being logged as SEPARATE bets:
+  // [{ event, legs: [{ market, selection }], odds, stake }]. null = the normal one-bet form.
+  const [bets, setBets] = useState(null)
+  const [scannedLegs, setScannedLegs] = useState([])
   const [oddsInput, setOddsInput] = useState('')
   const [bookmaker, setBookmaker] = useState(BOOKMAKERS[0])
   const [stake, setStake] = useState('')
@@ -96,6 +100,10 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
         setSelection(first.selection.slice(0, 120))
         setExtraLegs(rest.map((l) => ({ event: l.event.slice(0, 120), market: l.market.slice(0, 80), selection: l.selection.slice(0, 120) })))
         setLegsNote(guess.legs.length)
+        // A bookmaker's My Bets list is one card per bet, so separate bets is the usual case;
+        // the user can flip to "one accumulator" with a tap if that's what it is.
+        setScannedLegs(guess.legs)
+        setBets(groupLegsByEvent(guess.legs).map((b) => ({ ...b, odds: '', stake: '' })))
       }
       // A racing slip's small, busy print reads far worse than a clean
       // football fixture line, so an empty guess here is common, not rare -
@@ -140,6 +148,62 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
     return () => document.removeEventListener('paste', handlePaste)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the paste-to-scan listener only needs rebinding when scanning toggles; scanImage is a component-scoped helper recreated each render
   }, [scanning])
+
+  function updateBet(i, field, value) {
+    setBets((list) => list.map((b, idx) => (idx === i ? { ...b, [field]: value } : b)))
+  }
+
+  async function handleSaveSeparate(e) {
+    e.preventDefault()
+    if (!bets.length) {
+      setError('Nothing to save - go back and add a bet.')
+      return
+    }
+    const parsed = bets.map((b) => ({ ...b, price: parseOddsInput(b.odds), stakeN: b.stake ? Number(b.stake) : null }))
+    const missing = parsed.findIndex((b) => !b.price)
+    if (missing !== -1) {
+      setError(`Enter a valid price for "${parsed[missing].event}", e.g. 2.50 or 5/2.`)
+      return
+    }
+    const totalStake = parsed.reduce((sum, b) => sum + (b.stakeN || 0), 0)
+    if (user.notificationPrefs?.stakeLimitHard && wouldExceedLimit({ periodSpend, stake: totalStake, amount: user.stakeLimitAmount })) {
+      setError(`These would take you over your £${Number(user.stakeLimitAmount).toFixed(2)} limit, which you've set as a hard limit.`)
+      return
+    }
+    setSaving(true)
+    setError(null)
+    try {
+      for (const b of parsed) {
+        const multi = b.legs.length > 1
+        await dataStore.addManualEntry({
+          userId,
+          sport,
+          marketType: multi ? 'Bet builder' : b.legs[0].market,
+          // Same convention as the accumulator: a multi-selection bet keeps its TOTAL price on
+          // the first leg and 1.00 on the rest, flagged totalOnly.
+          selections: b.legs.map((l, i) => ({
+            event: b.event,
+            market: l.market,
+            selection: l.selection,
+            odds: i === 0 ? b.price : 1,
+            bookmaker,
+            ...(multi ? { totalOnly: true } : {})
+          })),
+          stake: b.stakeN,
+          potentialReturn: b.stakeN ? Math.round(b.stakeN * b.price * 100) / 100 : null
+        })
+      }
+      analytics.capture('bet_logged', { sport, bookmaker, legs: 1, count: parsed.length })
+      refreshUser()
+      showToast(`Saved ${parsed.length} bets to Tracker`)
+      onSaved?.()
+      onClose()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
 
   function updateLeg(i, field, value) {
     setExtraLegs((legs) => legs.map((l, idx) => (idx === i ? { ...l, [field]: value } : l)))
@@ -236,7 +300,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
           <span>or enter it by hand</span>
         </div>
 
-        <form onSubmit={handleSave}>
+        <form onSubmit={bets ? handleSaveSeparate : handleSave}>
           {/* Short fields paired onto rows so the form reads as a tidy block
               rather than a long single column; the free-text event/market/
               selection stay full-width since they hold longer values. */}
@@ -263,6 +327,53 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
               </select>
             </label>
           </div>
+          {bets ? (
+            <div className="separate-bets">
+              <p className="hint legs-note">
+                Found {bets.length} {bets.length === 1 ? 'bet' : 'separate bets'} on that screen. Paddy Power's list doesn't show
+                prices or stakes, so add each bet's odds (and stake) from the bet itself.{' '}
+                <button type="button" className="link-button" onClick={() => setBets(null)}>
+                  Actually it's one accumulator
+                </button>
+              </p>
+              {bets.map((b, i) => (
+                <div key={i} className="separate-bet">
+                  <div className="separate-bet-head">
+                    <strong>{b.event}</strong>
+                    <button type="button" className="btn btn-ghost btn-small" onClick={() => setBets((list) => list.filter((_, idx) => idx !== i))} aria-label={`Remove ${b.event}`}>
+                      Remove
+                    </button>
+                  </div>
+                  {b.legs.map((l, k) => (
+                    <div key={k} className="separate-bet-leg">
+                      {l.market}: <strong>{l.selection}</strong>
+                    </div>
+                  ))}
+                  <div className="field-row">
+                    <label className="field">
+                      <span>{b.legs.length > 1 ? 'Total odds' : 'Odds'}</span>
+                      <input value={b.odds} onChange={(e) => updateBet(i, 'odds', e.target.value)} placeholder="2.50 or 5/2" />
+                    </label>
+                    <label className="field">
+                      <span>Stake (optional)</span>
+                      <span className="input-money">
+                        <span className="input-money-prefix" aria-hidden="true">£</span>
+                        <input type="number" min="0" step="0.5" placeholder="0.00" value={b.stake} onChange={(e) => updateBet(i, 'stake', e.target.value)} />
+                      </span>
+                    </label>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+          <>
+          {scannedLegs.length > 1 && (
+            <p className="hint legs-note">
+              <button type="button" className="link-button" onClick={() => setBets(groupLegsByEvent(scannedLegs).map((b) => ({ ...b, odds: '', stake: '' })))}>
+                Switch to separate bets
+              </button>
+            </p>
+          )}
           <label className="field">
             <span>Event</span>
             <input value={event} onChange={(e) => setEvent(e.target.value)} placeholder="Arsenal v Chelsea" maxLength={120} />
@@ -365,10 +476,12 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
                 )}
               </div>
             )}
+          </>
+          )}
           {error && <div className="auth-error">{error}</div>}
           <div className="sheet-actions">
             <button className="btn btn-primary" type="submit" disabled={saving || scanning}>
-              {saving ? 'Saving…' : 'Save to Tracker'}
+              {saving ? 'Saving…' : bets ? `Save ${bets.length} ${bets.length === 1 ? 'bet' : 'bets'}` : 'Save to Tracker'}
             </button>
             <button className="btn btn-ghost" type="button" onClick={requestClose} disabled={saving}>
               Cancel

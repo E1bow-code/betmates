@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseSlipText } from './betSlipOcr.js'
+import { parseSlipText, groupLegsByEvent } from './betSlipOcr.js'
 
 test('parseSlipText reads decimal odds and a labelled stake', () => {
   const result = parseSlipText('Arsenal v Chelsea\nMatch Result\nOdds 2.50\nStake £10.00\nReturns £25.00')
@@ -140,4 +140,16 @@ test('parseSlipText ignores a balance line but still finds a labelled stake', ()
 
 test('parseSlipText gives no legs for a single-selection slip', () => {
   assert.deepEqual(parseSlipText('Bruno Silva by KO/TKO   9/2\nMethod of Victory - Bruno Silva v Jafel Filho\nStake £5.00').legs, [])
+})
+
+test('groupLegsByEvent makes one bet per event and keeps a bet builder together', () => {
+  const bets = groupLegsByEvent(parseSlipText(PP_LIST).legs)
+  assert.equal(bets.length, 5)
+  assert.equal(bets[3].event, 'Liverpool v Porto')
+  assert.deepEqual(bets[3].legs, [
+    { market: 'Both Teams To Score', selection: 'Yes' },
+    { market: 'Match Odds', selection: 'Liverpool' }
+  ])
+  assert.equal(bets[0].legs.length, 1)
+  assert.deepEqual(groupLegsByEvent(undefined), [])
 })
