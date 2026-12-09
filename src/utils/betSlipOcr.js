@@ -50,6 +50,29 @@ export function parseLegs(lines) {
   return legs.length >= 2 ? legs : []
 }
 
+// Which bookmaker printed this? Only on unmistakable wording, and only when exactly one
+// matches - a wrong guess is worse than leaving the dropdown alone. Names are matched as
+// OCR tends to return them (spacing varies); "Money Back: 1" in the header is Paddy
+// Power's own "Money Back" token counter, which has no equivalent elsewhere. Returns a
+// name from src/lib/bookmakers.js or null.
+const BOOKMAKER_CUES = [
+  ['Bet365', /bet\s*365/i],
+  ['William Hill', /william\s*hill/i],
+  ['Paddy Power', /paddy\s*power|money\s*back\s*:\s*\d/i],
+  ['Sky Bet', /sky\s*bet/i],
+  ['Betfair', /betfair/i],
+  ['Ladbrokes', /ladbrokes/i],
+  ['Coral', /\bcoral\b/i],
+  ['BetVictor', /bet\s*victor/i],
+  ['Betway', /betway/i],
+  ['Unibet', /unibet/i]
+]
+
+export function detectBookmaker(text) {
+  const hits = BOOKMAKER_CUES.filter(([, re]) => re.test(String(text ?? ''))).map(([name]) => name)
+  return hits.length === 1 ? hits[0] : null
+}
+
 export function parseSlipText(rawText) {
   const text = String(rawText ?? '')
   const lines = text
@@ -168,7 +191,7 @@ export function parseSlipText(rawText) {
   if (/method of victory|ko\s*\/\s*tko|round betting|fight result|\bufc\b|\bmma\b/i.test(text)) sport = 'ufc'
   else if (/each[\s-]?way|\be\/w\b/i.test(text)) sport = 'racing'
 
-  return { odds, stake, selection, market, event, sport, legs, lines }
+  return { odds, stake, selection, market, event, sport, legs, bookmaker: detectBookmaker(text), lines }
 }
 
 // Turns a flat list of scanned legs into separate bets: legs sharing an event belong

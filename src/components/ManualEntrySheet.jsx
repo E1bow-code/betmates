@@ -87,6 +87,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
       if (guess.stake) setStake(String(guess.stake))
       // Only fill what's still empty - never overwrite something the user already typed.
       if (guess.sport && SPORT_OPTIONS.some(([key]) => key === guess.sport)) setSport(guess.sport)
+      if (guess.bookmaker && BOOKMAKERS.includes(guess.bookmaker)) setBookmaker(guess.bookmaker)
       if (guess.event) setEvent((cur) => cur || guess.event.slice(0, 120))
       if (guess.market) setMarket((cur) => cur || guess.market.slice(0, 80))
       if (guess.selection) setSelection((cur) => cur || guess.selection.slice(0, 120))

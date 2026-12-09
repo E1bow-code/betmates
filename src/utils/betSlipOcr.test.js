@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseSlipText, groupLegsByEvent } from './betSlipOcr.js'
+import { parseSlipText, groupLegsByEvent, detectBookmaker } from './betSlipOcr.js'
 
 test('parseSlipText reads decimal odds and a labelled stake', () => {
   const result = parseSlipText('Arsenal v Chelsea\nMatch Result\nOdds 2.50\nStake £10.00\nReturns £25.00')
@@ -38,8 +38,8 @@ test('parseSlipText skips an each-way term instead of reading it as odds', () =>
 })
 
 test('parseSlipText is safe on empty or unrecognisable input', () => {
-  assert.deepEqual(parseSlipText(''), { odds: null, stake: null, selection: null, market: null, event: null, sport: null, legs: [], lines: [] })
-  assert.deepEqual(parseSlipText(null), { odds: null, stake: null, selection: null, market: null, event: null, sport: null, legs: [], lines: [] })
+  assert.deepEqual(parseSlipText(''), { odds: null, stake: null, selection: null, market: null, event: null, sport: null, legs: [], bookmaker: null, lines: [] })
+  assert.deepEqual(parseSlipText(null), { odds: null, stake: null, selection: null, market: null, event: null, sport: null, legs: [], bookmaker: null, lines: [] })
   const result = parseSlipText('just some random text with no numbers')
   assert.equal(result.odds, null)
   assert.equal(result.stake, null)
@@ -152,4 +152,22 @@ test('groupLegsByEvent makes one bet per event and keeps a bet builder together'
   ])
   assert.equal(bets[0].legs.length, 1)
   assert.deepEqual(groupLegsByEvent(undefined), [])
+})
+
+test('detectBookmaker recognises Paddy Power from its "Money Back" header on a My Bets list', () => {
+  assert.equal(parseSlipText(PP_LIST).bookmaker, 'Paddy Power')
+  assert.equal(detectBookmaker('Paddy Power\nMy Bets'), 'Paddy Power')
+})
+
+test('detectBookmaker reads other bookmakers by name, however the OCR spaces them', () => {
+  assert.equal(detectBookmaker('bet 365\nMy Bets'), 'Bet365')
+  assert.equal(detectBookmaker('WILLIAM HILL Bet Slip'), 'William Hill')
+  assert.equal(detectBookmaker('Sky Bet Open Bets'), 'Sky Bet')
+})
+
+test('detectBookmaker leaves the dropdown alone when unsure or ambiguous', () => {
+  assert.equal(detectBookmaker('Arsenal v Chelsea\nStake £10'), null)
+  assert.equal(detectBookmaker('Bet365 vs William Hill odds'), null)
+  assert.equal(detectBookmaker(undefined), null)
+  assert.equal(detectBookmaker('Money Back special offer'), null) // no ": 1" counter
 })
