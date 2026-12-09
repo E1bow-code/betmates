@@ -10,9 +10,9 @@ import { enterDemo } from '../lib/demoMode.js'
 // for an email address.
 const FEATURES = [
   {
-    Icon: OddsIcon,
-    title: 'Every sport, one place',
-    body: 'Football, racing, UFC, tennis and more, compared across the major UK bookmakers - with real links straight to the bet.'
+    Icon: SocialIcon,
+    title: 'A leaderboard for every sport',
+    body: "Football, UFC, boxing, racing - who's the best bettor in your group, per sport. The receipts stay whether you're up or down."
   },
   {
     Icon: TrackerIcon,
@@ -20,19 +20,19 @@ const FEATURES = [
     body: "P&L, ROI, win rate, streaks. Not vibes about who's good at picking winners - numbers."
   },
   {
-    Icon: SocialIcon,
-    title: 'Answer to your mates',
-    body: "Leaderboards for every sport - football, UFC, boxing and more. The receipts stay whether you're up or down."
+    Icon: OddsIcon,
+    title: 'Odds from the major UK bookmakers',
+    body: 'Compare prices across the major UK bookmakers, with links straight to the bet. We never place it for you.'
   }
 ]
 
 export default function LandingPitch({ onGetStarted }) {
   return (
     <div className="landing-pitch">
-      <h2 className="landing-pitch-title">Odds are, you talk a big game.</h2>
+      <h2 className="landing-pitch-title">Who's the best bettor in your group?</h2>
       <p className="landing-pitch-lead">
-        Slipmates compares odds across the major UK bookmakers, logs the bets you back - your pick, your stake - and keeps the score
-        with your mates, so "I called it" actually means something.
+        Log the bets you've placed, share the wins (and the bad beats) with your mates, and let the leaderboard settle who's actually
+        good - by sport, by week, with the receipts. Odds comparison included.
       </p>
 
       <LandingPreview />
