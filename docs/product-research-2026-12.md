@@ -171,12 +171,12 @@ free-bet referral budgets, one-tap place-the-bet.
    with *odds comparison*; the product (and the link preview) is "Who's the best
    bettor in your group?". Lead with the friends/leaderboard promise; odds
    comparison is a supporting feature.
-3. **The leaderboard is collapsed by default** on the group page behind
-   "Recap, leaderboard & more" (it only stays open if you've opened it before).
-   For an app whose promise is a leaderboard, show at least the top 3 inline.
-4. **An empty group's "Log the first slip" button goes to the Odds tab**, not to
-   the log-a-bet form. For someone who has already placed a bet elsewhere it's
-   the wrong door; open the log sheet.
+3. **The leaderboard needed two taps to see**: collapsed behind "Recap, leaderboard
+   & more", and then collapsed again inside (it was only open by default in demo
+   mode, which hid the problem). **Fixed on the side branch** (both open by default).
+4. **An empty group's "Log the first slip" button went to the Odds tab**, not to
+   the log-a-bet form. **Fixed on the side branch** (opens the log form with that
+   group pre-selected).
 5. **Home shows an empty public feed, not your mates' activity.** After Sam joins
    and both friends log bets, Sam's Home has a nice "#2 in Sunday League" rank
    card, then "Everyone's picks - Nothing here yet" (the stranger feed). Alex's
@@ -203,14 +203,14 @@ trigger); kick-off/odds/streak pushes default OFF; demo mode; slip scanner with
 multi-leg and bookmaker detection; dark default.
 
 **Problems (verified in code):**
-1. **A bet can be deleted or its stake changed after the result is known** - the
+1. **(Fix built; needs your SQL step)** **A bet can be deleted or its stake changed after the result is known** - the
    policies only check `status = 'open'` (`supabase/schema.sql` ~345-352), and an
    open bet stays open until settlement (up to ~3h later). A losing bet can
    vanish from the board. *Trust-critical.*
 2. **A client can write any status/return for its own open bet** - settlement
    runs in the user's own session, so "auto-settled" is not verifiable and
    `tipsters.js` calling records "verified" overstates it.
-3. **Win-streak pushes get dropped**: `streak-reminders.js` marks a user as
+3. **(Fixed on side branch)** **Win-streak pushes get dropped**: `streak-reminders.js` marks a user as
    notified (line ~74) *before* it checks whether they have a push subscription
    (line ~108); anyone who enables push later never gets that milestone.
 4. **Streak copy encourages betting frequency**: "Log a bet today to keep it
@@ -222,7 +222,7 @@ multi-leg and bookmaker detection; dark default.
    "This browser doesn't support push" with no hint to install.
 6. Pick'em week uses local time while the rest of the app uses UTC (boundary
    mismatch near Sunday midnight).
-7. Members whose only settled bets are voids appear on boards with £0
+7. **(Fixed on side branch)** Members whose only settled bets are voids appear on boards with £0
    (`settledCount` includes voids; `decidedCount` should gate).
 8. `admin-analytics.js` and `streak-reminders.js` read tables without
    pagination - they silently truncate past ~1,000 rows.
@@ -244,7 +244,7 @@ apply by hand in Supabase.
 | Align the landing page with the real pitch ("Who's the best bettor in your group?"); show the group leaderboard by default; make the empty-group "Log the first slip" open the log sheet | First-session clarity (section 5a) | Built on side branch |
 | Re-word composer to "Share a bet you've placed"; hide "Bet again" on lost bets | Don't frame the app as a tipping/betting prompt | S |
 | Notification defaults: keep settle + weekly winner on, everything else opt-in, add "pause all for 24h/7d" | Fatigue + safer gambling | M |
-| Fix: streak milestone marked-before-subscription, void-only board rows, pick'em UTC week | Real bugs | S |
+| Fix: streak milestone marked-before-subscription, void-only board rows (both **built on side branch**); pick'em UTC week (still open) | Real bugs | S |
 
 ### Add (in value-for-effort order)
 | Add | Why | Effort |
@@ -252,7 +252,7 @@ apply by hand in Supabase.
 | **Ship `claude/log-to-group`**: let "Log a bet" post to a group (built and tested; see headline) | Without it the scanner never feeds the leaderboard | Done - needs your "ship it" |
 | **Home = your mates' latest bets** (merge recent posts across my groups; rank card stays on top) instead of an empty public feed | Home is the daily-open screen; right now it shows strangers' (empty) feed | Built on side branch |
 | **Personalised invite landing** ("You're invited to *Sunday League* - 5 mates are in") via the existing edge function | The friend's first 10 seconds decide activation | M |
-| **Trust lock**: block delete/stake-edit/hide-stake once the event has kicked off, or 10 minutes after logging if there's no kickoff time (marking results and settlement payouts still work) | Cherry-picking is the main way friend boards die | **Built and tested** (18 cases on real Postgres 16) on the side branch; **not live until you run the SQL block at the end of `supabase/schema.sql` in the Supabase SQL editor** (undo line included). A "logged before kickoff" badge is still open (S) |
+| **Trust lock**: block delete/stake-edit/hide-stake once the event has kicked off, or 10 minutes after logging if there's no kickoff time (marking results and settlement payouts still work) | Cherry-picking is the main way friend boards die | **Built and tested** (24 checks on real Postgres 16, including `created_at` / move-out-of-group tampering) on the side branch; **not live until you run the SQL block at the end of `supabase/schema.sql` in the Supabase SQL editor** (undo line included). A "logged before kickoff" badge is still open (S) |
 | **Organiser toolkit**: weekly "who hasn't logged" nudge for the group admin, easy co-admin | The organiser burns out first | M |
 | **One event competition**: a Boxing Day pick'em now (existing stakeless "Post a prediction" + the "Pick'em this week" board; zero build); later Six Nations (5 Feb-13 Mar 2027), Cheltenham (16-19 Mar), Grand National (Sat 10 Apr), Premier League final day (Sun 30 May) | Betting clusters around events; gives a deadline and a reason to open the app | S now, L for a free sweepstake draw |
 | **Share a screenshot straight into Slipmates** (PWA Web Share Target) - Android/Chrome only, iOS unsupported | Logging friction is the main drop-off; works for the A53 | M |
