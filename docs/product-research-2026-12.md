@@ -141,7 +141,16 @@ free-bet referral budgets, one-tap place-the-bet.
 4. **An empty group's "Log the first slip" button goes to the Odds tab**, not to
    the log-a-bet form. For someone who has already placed a bet elsewhere it's
    the wrong door; open the log sheet.
-5. **Logging by hand:** + button -> "Log a bet you've placed" -> form is 2 taps;
+5. **Home shows an empty public feed, not your mates' activity.** After Sam joins
+   and both friends log bets, Sam's Home has a nice "#2 in Sunday League" rank
+   card, then "Everyone's picks - Nothing here yet" (the stranger feed). Alex's
+   bet, in Sam's own group, doesn't appear there. Home is what people open
+   daily, so it should lead with "what your mates just did" (latest bets across
+   my groups, who's top this week). **Fix (M):** merge recent bet posts across my
+   groups on Home; this is also the natural home for the weekly winner. The
+   "Follow a mate / Browse people" onboarding step is stranger-oriented and can go
+   once the public surfaces are parked.
+6. **Logging by hand:** + button -> "Log a bet you've placed" -> form is 2 taps;
    scanning adds one. That is acceptable - the problem was where the bet went
    (see headline finding), not the number of taps.
 
@@ -202,6 +211,7 @@ apply by hand in Supabase.
 | Add | Why | Effort |
 |---|---|---|
 | **Ship `claude/log-to-group`**: let "Log a bet" post to a group (built and tested; see headline) | Without it the scanner never feeds the leaderboard | Done - needs your "ship it" |
+| **Home = your mates' latest bets** (merge recent posts across my groups; rank card stays on top) instead of an empty public feed | Home is the daily-open screen; right now it shows strangers' (empty) feed | M |
 | **Personalised invite landing** ("You're invited to *Sunday League* - 5 mates are in") via the existing edge function | The friend's first 10 seconds decide activation | M |
 | **Trust lock**: block delete/stake-edit once the event has kicked off, or after a 10-minute grace window if there's no kickoff time; show "logged before kickoff" when known | Cherry-picking is the main way friend boards die | M-L (migration + trigger) |
 | **Organiser toolkit**: weekly "who hasn't logged" nudge for the group admin, easy co-admin | The organiser burns out first | M |
