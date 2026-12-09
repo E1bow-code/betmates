@@ -75,7 +75,7 @@ export default function GroupFeedPage() {
   // browser once opened, same idea as AccountPage's own group-expansion
   // memory, not per-group - it's a "do I want to see this stuff" habit,
   // not something that varies group to group.
-  const [extrasOpen, setExtrasOpen] = useState(() => localStorage.getItem(EXTRAS_EXPANDED_KEY) === '1')
+  const [extrasOpen, setExtrasOpen] = useState(() => localStorage.getItem(EXTRAS_EXPANDED_KEY) !== '0') // open unless the user closed it: the leaderboard IS the product
   const runAsync = useAsyncAction()
 
   function toggleExtras() {
