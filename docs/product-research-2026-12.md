@@ -33,8 +33,21 @@ separate commits you can keep or drop - nothing here is on master:**
    it), and marking a bet won/lost didn't refresh the group's leaderboard/recap/winner
    card until you reloaded. Also fixed: streak pushes marking unreachable users as
    notified, and void-only members showing on boards.
-7. Database lock so a bet can't be deleted, restaked or have its stake hidden after
-   kick-off (SQL for you to apply by hand; tested; see section 6).
+7. **An independent code review of all of the above found 9 issues; 7 are fixed and
+   re-tested, 2 are documented limitations.** Fixed: the log form no longer defaults
+   to an arbitrary group (private unless opened from a specific group, remembered
+   choice, or your only group); an empty group's "Log the first slip" pre-selects
+   that group; the group recap no longer leaks hidden stakes (pre-existing); Home
+   priced ordinary multis wrongly; hidden-stake multis showed no odds; saving
+   several bets sent one push each and could duplicate on retry; the SQL lock could
+   be dodged by editing `created_at` or moving the bet out of its group. **Known
+   limitations (not fixed):** (a) a group *creator* can still wipe a started losing
+   bet by deleting their own group (cascade deletes are deliberately exempt);
+   (b) total-odds multis store the total on leg 1 and 1.00 on the rest, so "Copy
+   Bet" text prints "@ 1.00" for later legs and a void on a non-first leg doesn't
+   re-price (pre-existing behaviour for manual accumulators).
+8. Database lock so a bet can't be deleted, restaked or have its stake hidden after
+   kick-off (SQL for you to apply by hand; tested - 24 checks on real Postgres; see section 6).
 All 577 tests pass, and a two-friend flow (create group -> log -> friend taps invite
 -> signs up -> joins -> logs -> winner of the week; Home shows mates' bets) passes in
 a browser. To ship: merge that branch to master (one publish).
