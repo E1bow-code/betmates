@@ -35,6 +35,11 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
   const [event, setEvent] = useState('')
   const [market, setMarket] = useState('')
   const [selection, setSelection] = useState('')
+  // Further legs of an accumulator / multi. The first leg lives in the event/market/
+  // selection fields above, as it always has; these are legs 2+. A multi's price is the
+  // bet's TOTAL (what the slip prints), so there's no per-leg price to type.
+  const [extraLegs, setExtraLegs] = useState([])
+  const [legsNote, setLegsNote] = useState(null)
   const [oddsInput, setOddsInput] = useState('')
   const [bookmaker, setBookmaker] = useState(BOOKMAKERS[0])
   const [stake, setStake] = useState('')
@@ -81,14 +86,25 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
       if (guess.event) setEvent((cur) => cur || guess.event.slice(0, 120))
       if (guess.market) setMarket((cur) => cur || guess.market.slice(0, 80))
       if (guess.selection) setSelection((cur) => cur || guess.selection.slice(0, 120))
+      // A bookmaker's "My Bets" list: several selections at once. First one goes in the
+      // main fields, the rest become extra legs - and we say so, because a list can just
+      // as easily be several separate bets as one accumulator, and only the user knows.
+      if (guess.legs?.length > 1) {
+        const [first, ...rest] = guess.legs
+        setEvent(first.event.slice(0, 120))
+        setMarket(first.market.slice(0, 80))
+        setSelection(first.selection.slice(0, 120))
+        setExtraLegs(rest.map((l) => ({ event: l.event.slice(0, 120), market: l.market.slice(0, 80), selection: l.selection.slice(0, 120) })))
+        setLegsNote(guess.legs.length)
+      }
       // A racing slip's small, busy print reads far worse than a clean
       // football fixture line, so an empty guess here is common, not rare -
       // without this, the button just reverts to its idle "Choose a photo"
       // label and nothing else visibly changes, which reads as the tap
       // having done nothing at all rather than "scanned it, found nothing".
-      setScanEmptyGuess(!guess.odds && !guess.stake && !guess.selection)
+      setScanEmptyGuess(!guess.odds && !guess.stake && !guess.selection && !guess.legs?.length)
       showToast(
-        guess.odds || guess.stake || guess.selection
+        guess.odds || guess.stake || guess.selection || guess.legs?.length
           ? "Scanned it - check the details below"
           : "Scanned it, but couldn't find a clear price - see the text below and fill it in yourself"
       )
@@ -125,10 +141,16 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the paste-to-scan listener only needs rebinding when scanning toggles; scanImage is a component-scoped helper recreated each render
   }, [scanning])
 
+  function updateLeg(i, field, value) {
+    setExtraLegs((legs) => legs.map((l, idx) => (idx === i ? { ...l, [field]: value } : l)))
+  }
+
   async function handleSave(e) {
     e.preventDefault()
-    if (!event.trim() || !market.trim() || !selection.trim()) {
-      setError('Fill in the event, market and selection.')
+    // A leg left completely blank is just ignored; a half-filled one is an error.
+    const filledExtras = extraLegs.filter((l) => l.event.trim() || l.market.trim() || l.selection.trim())
+    if (!event.trim() || !market.trim() || !selection.trim() || filledExtras.some((l) => !l.event.trim() || !l.market.trim() || !l.selection.trim())) {
+      setError(filledExtras.length ? 'Fill in the event, market and selection for every leg.' : 'Fill in the event, market and selection.')
       return
     }
     if (!odds) {
@@ -150,12 +172,20 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
       await dataStore.addManualEntry({
         userId,
         sport,
-        marketType: market.trim(),
-        selections: [{ event: event.trim(), market: market.trim(), selection: selection.trim(), odds, bookmaker }],
+        marketType: filledExtras.length ? 'Accumulator' : market.trim(),
+        // One leg: unchanged. A multi stores the TOTAL price on the first leg and 1.00 on the
+        // rest (the Tracker multiplies leg prices for "combined odds", so the total comes out
+        // right), flagged totalOnly so it doesn't print a made-up per-leg price.
+        selections: filledExtras.length
+          ? [
+              { event: event.trim(), market: market.trim(), selection: selection.trim(), odds, bookmaker, totalOnly: true },
+              ...filledExtras.map((l) => ({ event: l.event.trim(), market: l.market.trim(), selection: l.selection.trim(), odds: 1, bookmaker, totalOnly: true }))
+            ]
+          : [{ event: event.trim(), market: market.trim(), selection: selection.trim(), odds, bookmaker }],
         stake: stakeNum,
         potentialReturn
       })
-      analytics.capture('bet_logged', { sport, bookmaker })
+      analytics.capture('bet_logged', { sport, bookmaker, legs: 1 + filledExtras.length })
       refreshUser()
       showToast('Saved to Tracker')
       onSaved?.()
@@ -245,9 +275,45 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
             <span>Selection</span>
             <input value={selection} onChange={(e) => setSelection(e.target.value)} placeholder="Arsenal to win" maxLength={120} />
           </label>
+          {legsNote ? (
+            <p className="hint legs-note">
+              Found {legsNote} selections on that screen. If they're one accumulator, add the total price below. If they're
+              separate bets, remove the extra legs and log them one at a time.
+            </p>
+          ) : null}
+          {extraLegs.map((leg, i) => (
+            <fieldset key={i} className="extra-leg">
+              <legend>Leg {i + 2}</legend>
+              <button
+                type="button"
+                className="btn btn-ghost btn-small extra-leg-remove"
+                onClick={() => setExtraLegs((legs) => legs.filter((_, idx) => idx !== i))}
+                aria-label={`Remove leg ${i + 2}`}
+              >
+                Remove
+              </button>
+              <label className="field">
+                <span>Event</span>
+                <input value={leg.event} onChange={(e) => updateLeg(i, 'event', e.target.value)} placeholder="Arsenal v Chelsea" maxLength={120} />
+              </label>
+              <div className="field-row">
+                <label className="field">
+                  <span>Market</span>
+                  <input value={leg.market} onChange={(e) => updateLeg(i, 'market', e.target.value)} placeholder="Match Result" maxLength={80} />
+                </label>
+                <label className="field">
+                  <span>Selection</span>
+                  <input value={leg.selection} onChange={(e) => updateLeg(i, 'selection', e.target.value)} placeholder="Arsenal to win" maxLength={120} />
+                </label>
+              </div>
+            </fieldset>
+          ))}
+          <button type="button" className="btn btn-ghost btn-small add-leg" onClick={() => setExtraLegs((legs) => [...legs, { event: '', market: '', selection: '' }])}>
+            + Add another leg (accumulator)
+          </button>
           <div className="field-row">
             <label className="field">
-              <span>Odds</span>
+              <span>{extraLegs.length ? 'Total odds (whole bet)' : 'Odds'}</span>
               <input value={oddsInput} onChange={(e) => setOddsInput(e.target.value)} placeholder="2.50 or 5/2" />
             </label>
             <label className="field">

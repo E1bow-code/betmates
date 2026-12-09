@@ -523,7 +523,7 @@ export default function TrackerPage() {
               <Fragment key={entry.id}>
               <div className={`tracker-row status-${entry.status}`}>
                 <div className="tracker-row-main">
-                  {selections.length > 1 && <div className="bet-card-leg-count">{selections.length}-leg bet builder</div>}
+                  {selections.length > 1 && <div className="bet-card-leg-count">{selections.length}-leg {selections.some((s) => s.totalOnly) ? 'accumulator' : 'bet builder'}</div>}
                   {selections.map((selection, i) => {
                     const live = entry.status === 'open' ? liveByEvent.get(selection.event) : null
                     const badge = participantBadge(selection, entry.sport)
@@ -540,7 +540,8 @@ export default function TrackerPage() {
                           {live && <LiveScoreTag game={live} />}
                         </div>
                         <div className="race-card-meta">
-                          {selection.market}: {selection.selection} @ {formatOdds(selection.odds, format)} ({selection.bookmaker})
+                          {selection.market}: {selection.selection}
+                          {selection.totalOnly ? '' : ` @ ${formatOdds(selection.odds, format)}`} ({selection.bookmaker})
                         </div>
                       </div>
                     )

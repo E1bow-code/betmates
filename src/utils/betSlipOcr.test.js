@@ -38,8 +38,8 @@ test('parseSlipText skips an each-way term instead of reading it as odds', () =>
 })
 
 test('parseSlipText is safe on empty or unrecognisable input', () => {
-  assert.deepEqual(parseSlipText(''), { odds: null, stake: null, selection: null, market: null, event: null, sport: null, lines: [] })
-  assert.deepEqual(parseSlipText(null), { odds: null, stake: null, selection: null, market: null, event: null, sport: null, lines: [] })
+  assert.deepEqual(parseSlipText(''), { odds: null, stake: null, selection: null, market: null, event: null, sport: null, legs: [], lines: [] })
+  assert.deepEqual(parseSlipText(null), { odds: null, stake: null, selection: null, market: null, event: null, sport: null, legs: [], lines: [] })
   const result = parseSlipText('just some random text with no numbers')
   assert.equal(result.odds, null)
   assert.equal(result.stake, null)
@@ -98,4 +98,46 @@ test('an accumulator uses the labelled total odds, not the first leg', () => {
   const out = parseSlipText('Arsenal to win 1/2\nChelsea to win 3/1\nSpurs to win 2/1\nTotal Odds 13/1\nStake £5.00')
   assert.equal(out.odds, 14)
   assert.equal(out.stake, 5)
+})
+
+// A Paddy Power "My Bets" list, as read from a real screenshot: no odds or stake
+// anywhere on it, just the account balance up top and the selections.
+const PP_LIST = [
+  '18:48', 'PP.', '£3.00', 'Money Back: 1', 'Open', 'Settled', 'Need help?',
+  'Lincoln v Stoke', 'Starting in 56 minutes', 'Yes', 'Both Teams To Score',
+  'Barrow v Tamworth FC', 'Starting in 56 minutes', 'Yes', 'Both Teams To Score',
+  'Yeovil v Wealdstone', 'Starting in 56 minutes', 'Yes', 'Both Teams To Score',
+  'Liverpool v Porto', '20:00 Today', 'Yes', 'Both Teams To Score', 'Liverpool', 'Match Odds',
+  'Southampton v Burnley', '20:00 Today', 'Yes', 'Both Teams To Score',
+  'Find', 'My Bets 5', 'Blackjack', 'Roulette', 'Gaming'
+].join('\n')
+
+test('parseSlipText reads every selection from a bookmaker "My Bets" list', () => {
+  const { legs } = parseSlipText(PP_LIST)
+  assert.equal(legs.length, 6)
+  assert.deepEqual(legs[0], { event: 'Lincoln v Stoke', selection: 'Yes', market: 'Both Teams To Score' })
+  // A bet builder: two selections under the one event.
+  assert.deepEqual(legs[3], { event: 'Liverpool v Porto', selection: 'Yes', market: 'Both Teams To Score' })
+  assert.deepEqual(legs[4], { event: 'Liverpool v Porto', selection: 'Liverpool', market: 'Match Odds' })
+  assert.equal(legs[5].event, 'Southampton v Burnley')
+})
+
+test('parseSlipText does not read page furniture as selections', () => {
+  const { legs } = parseSlipText(PP_LIST)
+  assert.ok(!legs.some((l) => /find|blackjack|roulette|gaming|my bets/i.test(`${l.selection} ${l.market}`)))
+})
+
+test('parseSlipText never takes an account balance as the stake on a list screen', () => {
+  const result = parseSlipText(PP_LIST)
+  assert.equal(result.stake, null)
+  assert.equal(result.odds, null)
+})
+
+test('parseSlipText ignores a balance line but still finds a labelled stake', () => {
+  assert.equal(parseSlipText('Balance £3.00\nSome selection\nStake £5.00').stake, 5)
+  assert.equal(parseSlipText('Balance £3.00\nSome selection\n11/4').stake, null)
+})
+
+test('parseSlipText gives no legs for a single-selection slip', () => {
+  assert.deepEqual(parseSlipText('Bruno Silva by KO/TKO   9/2\nMethod of Victory - Bruno Silva v Jafel Filho\nStake £5.00').legs, [])
 })

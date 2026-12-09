@@ -15,6 +15,41 @@ const DECIMAL_ODDS_RE = /(?<!£)(?<!£\s)\b([1-9]\d{0,2}\.\d{1,2})\b/
 const STAKE_RE = /(?:stake[^\d\n£]{0,6}£?|bet\s+amount[^\d\n£]{0,6}£?|bet[^\d\n£]{0,6}£)\s*(\d+(?:\.\d{1,2})?)/i
 const CURRENCY_RE = /£\s*(\d+(?:\.\d{1,2})?)/
 
+// Words that mark a line as a betting MARKET ("Both Teams To Score", "Match Odds"...),
+// which is how a selection line is told apart from page furniture ("Find", "My Bets").
+const MARKET_WORDS =
+  /both teams to score|btts|match (odds|result|betting)|to win|win or draw|double chance|draw no bet|over\/under|total goals|goals?\b|handicap|spread|moneyline|correct score|first goal|anytime|scorer|corners|cards|booking|clean sheet|to qualify|half time|first half|second half|method of victory|round betting/i
+// "Starting in 56 minutes", "20:00 Today", "Sat 14:00" - kick-off lines, not selections.
+const TIMING_LINE = /^starting in\b|^\d{1,2}:\d{2}\b|\b(today|tomorrow|tonight)$|^(mon|tue|wed|thu|fri|sat|sun)[a-z]*\b/i
+// "Lincoln v Stoke". Not "Method of Victory - A v B" (a market-dash-event line) and not a priced line.
+const EVENT_LINE = /^(?!.*\s[-–—]\s)(.{2,50}?)\s+v(?:s)?\.?\s+(.{2,50})$/i
+const PRICE_END = /\s(\d{1,3}\s*\/\s*\d{1,3}|\d{1,3}\.\d{1,2})$/
+
+// Multi-selection layout used by bookmakers' "My Bets" lists (Paddy Power and
+// similar): an event line, a kick-off line, then selection / market line pairs,
+// repeated per event:
+//   Lincoln v Stoke
+//   Starting in 56 minutes
+//   Yes
+//   Both Teams To Score
+// Returns [{ event, selection, market }]. Only ever returns 2+ legs - one leg is
+// better handled by the single-selection guess in parseSlipText.
+export function parseLegs(lines) {
+  const legs = []
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(EVENT_LINE)
+    if (!m || PRICE_END.test(lines[i]) || TIMING_LINE.test(lines[i])) continue
+    const event = lines[i].trim()
+    let j = i + 1
+    while (j < lines.length && TIMING_LINE.test(lines[j])) j++
+    while (j + 1 < lines.length && !EVENT_LINE.test(lines[j]) && MARKET_WORDS.test(lines[j + 1]) && !MARKET_WORDS.test(lines[j])) {
+      legs.push({ event, selection: lines[j], market: lines[j + 1] })
+      j += 2
+    }
+  }
+  return legs.length >= 2 ? legs : []
+}
+
 export function parseSlipText(rawText) {
   const text = String(rawText ?? '')
   const lines = text
@@ -83,9 +118,18 @@ export function parseSlipText(rawText) {
     if (returnsAmount != null) returns = returnsAmount
     break
   }
-  if (stake === null) {
-    const plainLine = lines.find((l) => /£\s*\d/.test(l) && !/cash\s*out|return|winnings/i.test(l))
-    const currencyMatch = plainLine?.match(CURRENCY_RE)
+  // Last resort: a lone "£10.00" somewhere. Never trust it on a multi-bet LIST screen
+  // (a bookmaker's "My Bets" page prints the account balance up top - the stake isn't on
+  // it at all), on a line about balances/bonuses, or in the header area of a long screen.
+  const legs = parseLegs(lines)
+  if (stake === null && legs.length < 2) {
+    const plainIdx = lines.findIndex(
+      (l, i) =>
+        /£\s*\d/.test(l) &&
+        !/cash\s*out|return|winnings|balance|money\s*back|free\s*bet|bonus|credit|deposit/i.test(l) &&
+        !(i < 3 && lines.length >= 8)
+    )
+    const currencyMatch = plainIdx >= 0 ? lines[plainIdx].match(CURRENCY_RE) : null
     if (currencyMatch) stake = Number(currencyMatch[1])
   }
   // A price we couldn't read can often be recovered from stake + returns.
@@ -124,5 +168,5 @@ export function parseSlipText(rawText) {
   if (/method of victory|ko\s*\/\s*tko|round betting|fight result|\bufc\b|\bmma\b/i.test(text)) sport = 'ufc'
   else if (/each[\s-]?way|\be\/w\b/i.test(text)) sport = 'racing'
 
-  return { odds, stake, selection, market, event, sport, lines }
+  return { odds, stake, selection, market, event, sport, legs, lines }
 }
