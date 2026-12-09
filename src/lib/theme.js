@@ -1,19 +1,18 @@
-// Light is the app's default look - clean & bright (a data-theme='light'
-// attribute on <html>, matching :root[data-theme='light'] in style.css). Dark
-// is the explicit, saved opt-in (the bare :root palette). Not a
-// prefers-color-scheme follow - it's a deliberate choice in Account, not OS
-// tracking. index.html sets the attribute inline before first paint so the
-// default/light user never flashes the dark base palette on load.
+// Dark is the app's default look (the bare :root palette in style.css). Light is
+// the explicit, saved opt-in: a data-theme='light' attribute on <html>, matching
+// :root[data-theme='light']. Not a prefers-color-scheme follow - it's a
+// deliberate choice in Account, not OS tracking. index.html sets the attribute
+// inline before first paint so a light user never flashes the dark palette.
 const KEY = 'betmates:theme'
 
 export function getStoredTheme() {
   return localStorage.getItem(KEY)
 }
 
-// Anything that isn't an explicit 'dark' resolves to light, so a brand-new
-// user (nothing stored) opens on the bright default.
+// Anything that isn't an explicit 'light' resolves to dark, so a brand-new
+// user (nothing stored) opens on the dark default.
 function resolve(theme) {
-  return theme === 'dark' ? 'dark' : 'light'
+  return theme === 'light' ? 'light' : 'dark'
 }
 
 export function applyTheme(theme) {
@@ -26,7 +25,7 @@ export function applyTheme(theme) {
 
 export function setTheme(theme) {
   const resolved = resolve(theme)
-  if (resolved === 'dark') localStorage.setItem(KEY, 'dark')
+  if (resolved === 'light') localStorage.setItem(KEY, 'light')
   else localStorage.removeItem(KEY)
   applyTheme(resolved)
 }
