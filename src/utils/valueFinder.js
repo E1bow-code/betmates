@@ -9,6 +9,16 @@
 // the list free of the longshot-exotic noise scanning every market would add.
 import { computeBestValue } from './bestValue.js'
 
+// A "value" list that leads with 15.00 longshots isn't value, it's noise. Two
+// things cause it: betting exchanges (Betfair, Smarkets, Matchbook) show thin,
+// pre-commission back prices on outsiders that tower over the average, and
+// relative edge naturally explodes at long odds. So: leave exchanges out of
+// the comparison, ignore outcomes whose best price is above MAX_BEST_PRICE, and
+// need MIN_BOOKIES real bookmakers so the "average" means something.
+const EXCHANGES = /betfair|smarkets|matchbook|betdaq/i
+const MAX_BEST_PRICE = 6
+const MIN_BOOKIES = 4
+
 function matchup(item, sportKey) {
   if (sportKey === 'football') return `${item.homeTeam} v ${item.awayTeam}`
   if (sportKey === 'ufc') return `${item.fighterA} v ${item.fighterB}`
@@ -30,10 +40,12 @@ export function findBoardValue(items, sportKey, { limit = 5 } = {}) {
     const h2h = item.markets?.find((m) => m.key === 'h2h')
     if (!h2h) continue
     for (const outcome of h2h.outcomes) {
-      const value = computeBestValue(outcome.allOdds)
-      if (!value) continue
+      const bookies = (outcome.allOdds ?? []).filter((o) => !EXCHANGES.test(o.bookmaker ?? ''))
+      if (bookies.length < MIN_BOOKIES) continue
+      const value = computeBestValue(bookies)
+      if (!value || value.best > MAX_BEST_PRICE) continue
       // The best price is the max decimal; find who's offering it.
-      const bookmaker = outcome.allOdds.find((o) => o.decimal === value.best)?.bookmaker ?? null
+      const bookmaker = bookies.find((o) => o.decimal === value.best)?.bookmaker ?? null
       found.push({
         id: item.id,
         sportKey,

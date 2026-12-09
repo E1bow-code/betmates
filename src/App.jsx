@@ -349,8 +349,11 @@ function Shell() {
         <RouteTitle />
         <ScatteredSportPhotos />
         {SHOW_EXTRAS && <NewsTickerBar headlines={newsHeadlines} />}
+        {/* Outside .app-shell on purpose: at the desktop breakpoint the shell is
+            a flex row (sidebar | content), so a banner inside it becomes its own
+            full-height column and leaves a big empty block beside the page. */}
+        <DemoBanner />
         <div className="app-shell">
-          <DemoBanner />
           <div className="app-content">
             <AppHeader />
             <InstallGuideBanner />
