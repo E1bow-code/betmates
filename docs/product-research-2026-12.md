@@ -28,6 +28,8 @@ separate commits you can keep or drop - nothing here is on master:**
 3. Empty group: "Log the first slip" opens the log form (not the Odds tab).
 4. Landing page leads with "Who's the best bettor in your group?".
 5. Home: "Your mates' latest" bets across your groups (no stakes shown).
+6. Database lock so a bet can't be deleted, restaked or have its stake hidden after
+   kick-off (SQL for you to apply by hand; tested; see section 6).
 All 577 tests pass, and a two-friend flow (create group -> log -> friend taps invite
 -> signs up -> joins -> logs -> winner of the week; Home shows mates' bets) passes in
 a browser. To ship: merge that branch to master (one publish).
@@ -232,7 +234,7 @@ apply by hand in Supabase.
 | **Ship `claude/log-to-group`**: let "Log a bet" post to a group (built and tested; see headline) | Without it the scanner never feeds the leaderboard | Done - needs your "ship it" |
 | **Home = your mates' latest bets** (merge recent posts across my groups; rank card stays on top) instead of an empty public feed | Home is the daily-open screen; right now it shows strangers' (empty) feed | Built on side branch |
 | **Personalised invite landing** ("You're invited to *Sunday League* - 5 mates are in") via the existing edge function | The friend's first 10 seconds decide activation | M |
-| **Trust lock**: block delete/stake-edit once the event has kicked off, or after a 10-minute grace window if there's no kickoff time; show "logged before kickoff" when known | Cherry-picking is the main way friend boards die | M-L (migration + trigger) |
+| **Trust lock**: block delete/stake-edit/hide-stake once the event has kicked off, or 10 minutes after logging if there's no kickoff time (marking results and settlement payouts still work) | Cherry-picking is the main way friend boards die | **Built and tested** (18 cases on real Postgres 16) on the side branch; **not live until you run the SQL block at the end of `supabase/schema.sql` in the Supabase SQL editor** (undo line included). A "logged before kickoff" badge is still open (S) |
 | **Organiser toolkit**: weekly "who hasn't logged" nudge for the group admin, easy co-admin | The organiser burns out first | M |
 | **One event competition**: a Boxing Day pick'em now (existing stakeless "Post a prediction" + the "Pick'em this week" board; zero build); later Six Nations (5 Feb-13 Mar 2027), Cheltenham (16-19 Mar), Grand National (Sat 10 Apr), Premier League final day (Sun 30 May) | Betting clusters around events; gives a deadline and a reason to open the app | S now, L for a free sweepstake draw |
 | **Share a screenshot straight into Slipmates** (PWA Web Share Target) - Android/Chrome only, iOS unsupported | Logging friction is the main drop-off; works for the A53 | M |
