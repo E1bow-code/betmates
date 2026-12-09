@@ -107,16 +107,24 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
     // eslint-disable-next-line react-hooks/exhaustive-deps -- preferredGroupId is only read when the sheet opens (it's fixed for the life of the sheet)
   }, [userId])
 
-  // Saves one bet: into the chosen group (feed + leaderboard) or, with no group, the private
-  // Tracker exactly as before. Returns the group id it landed in, if any.
-  async function saveEntry({ sport, marketType, selections, stake, potentialReturn }, { notify = true } = {}) {
+  // Remember where the user last chose to put a bet (a group id, or 'none' for private) so the global +
+  // button opens on it next time. Only from the global + sheet: the Tracker's button (always private)
+  // and an empty group's button (that group) are one-off entry points and shouldn't overwrite it.
+  function rememberChoice() {
+    if (preferredGroupId !== undefined) return
     try {
-      localStorage.setItem(LAST_GROUP_KEY, groupId || 'none') // remember private too
+      localStorage.setItem(LAST_GROUP_KEY, groupId || 'none')
     } catch {
       /* ignore */
     }
+  }
+
+  // Saves one bet: into the chosen group (feed + leaderboard) or, with no group, the private
+  // Tracker exactly as before. Returns the group id it landed in, if any.
+  async function saveEntry({ sport, marketType, selections, stake, potentialReturn }, { notify = true } = {}) {
     if (!groupId) {
       await dataStore.addManualEntry({ userId, sport, marketType, selections, stake, potentialReturn })
+      rememberChoice()
       return null
     }
     await dataStore.createBetPost({
@@ -134,6 +142,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
       videoUrl: null,
       tag: null
     })
+    rememberChoice()
     if (!notify) return groupId
     const groupName = groups.find((g) => g.id === groupId)?.name ?? 'your group'
     const first = selections[0]
@@ -287,8 +296,25 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
           savedCount += 1
         }
       } catch (err) {
-        // Drop the bets that did save, so tapping Save again doesn't post them a second time.
-        if (savedCount) setBets((list) => list.slice(savedCount))
+        // Drop the bets that did save, so tapping Save again doesn't post them a second time - and
+        // tell the group about those, since they ARE posted.
+        if (savedCount) {
+          setBets((list) => list.slice(savedCount))
+          announceBetsChanged()
+          if (postedTo) {
+            const groupName = groups.find((g) => g.id === postedTo)?.name ?? 'your group'
+            notifyGroup(
+              postedTo,
+              {
+                title: `${user.displayName} posted ${savedCount === 1 ? 'a bet' : `${savedCount} bets`} in ${groupName}`,
+                body: parsed.slice(0, savedCount).map((b) => b.event).slice(0, 3).join(', '),
+                url: `/groups/${postedTo}`
+              },
+              userId,
+              'betPosted'
+            )
+          }
+        }
         throw err
       }
       if (postedTo) {
@@ -452,7 +478,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
                 <div key={i} className="separate-bet">
                   <div className="separate-bet-head">
                     <strong>{b.event}</strong>
-                    <button type="button" className="btn btn-ghost btn-small" onClick={() => setBets((list) => list.filter((_, idx) => idx !== i))} aria-label={`Remove ${b.event}`}>
+                    <button type="button" className="btn btn-ghost btn-small" disabled={saving} onClick={() => setBets((list) => list.filter((_, idx) => idx !== i))} aria-label={`Remove ${b.event}`}>
                       Remove
                     </button>
                   </div>
@@ -464,13 +490,13 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
                   <div className="field-row">
                     <label className="field">
                       <span>{b.legs.length > 1 ? 'Total odds' : 'Odds'}</span>
-                      <input value={b.odds} onChange={(e) => updateBet(i, 'odds', e.target.value)} placeholder="2.50 or 5/2" />
+                      <input value={b.odds} disabled={saving} onChange={(e) => updateBet(i, 'odds', e.target.value)} placeholder="2.50 or 5/2" />
                     </label>
                     <label className="field">
                       <span>Stake (optional)</span>
                       <span className="input-money">
                         <span className="input-money-prefix" aria-hidden="true">£</span>
-                        <input type="number" min="0" step="0.5" placeholder="0.00" value={b.stake} onChange={(e) => updateBet(i, 'stake', e.target.value)} />
+                        <input type="number" min="0" step="0.5" placeholder="0.00" value={b.stake} disabled={saving} onChange={(e) => updateBet(i, 'stake', e.target.value)} />
                       </span>
                     </label>
                   </div>
