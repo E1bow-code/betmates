@@ -467,7 +467,12 @@ export default function TrackerPage() {
         <EmptyState
           icon={<ChartBarIcon width={26} height={26} />}
           title="Nothing logged yet"
-          subtitle="Post a bet to a group, save one privately from the Odds tab, or log a bet from elsewhere with the button above."
+          subtitle="Post a bet to a group, save one privately from the Odds tab, or log a bet from elsewhere - you can even scan a slip."
+          action={
+            <button className="btn btn-primary" type="button" onClick={() => setShowAddEntry(true)}>
+              Log your first bet
+            </button>
+          }
         />
       )}
 

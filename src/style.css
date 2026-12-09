@@ -4069,7 +4069,25 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
 .topbar-actions { display: flex; align-items: center; gap: var(--space-8); }
 .group-chat-actions { justify-content: flex-end; }
 
-.group-invite-tag { font-size: 0.78rem; color: var(--text-dim); margin: var(--space-2) 0 var(--space-4); }
+.group-invite-tag { font-size: 0.78rem; color: var(--text-dim); margin: var(--space-2) 0 var(--space-4); display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-8); }
+.group-invite-tag .btn { margin-left: auto; }
+
+/* Winner of the week - a trophy strip at the top of the group feed. */
+.winner-week {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin: var(--space-8) 0 var(--space-12);
+  padding: var(--space-10) var(--space-12);
+  background: var(--surface);
+  border: 1px solid var(--accent-dim);
+  border-radius: var(--radius-lg);
+}
+.winner-week-icon { color: var(--accent); display: flex; flex: none; }
+.winner-week-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.winner-week-label { font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); }
+.winner-week-name { font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.winner-week-sub { font-size: 0.78rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .group-invite-code {
   font-family: var(--font-mono);
   font-weight: 700;

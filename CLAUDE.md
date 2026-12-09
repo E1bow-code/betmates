@@ -34,6 +34,8 @@ src/pages/      one per route (all lazy-loaded - see App.jsx)
 src/utils/      pure helpers: odds maths, each-way terms, stats, formatting
 src/data/       mock fixtures used whenever an API key is unset
 netlify/functions/  API proxies (keep keys server-side) + scheduled jobs
+netlify/edge-functions/  join-preview.js: gives /join/CODE its own link preview for
+                    chat-app crawlers only (logic in src/lib/joinPreview.js); real visitors untouched
 supabase/schema.sql tables, RLS policies, the admin-flag trigger
 ```
 

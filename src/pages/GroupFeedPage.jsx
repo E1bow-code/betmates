@@ -17,6 +17,7 @@ import SportChips from '../components/SportChips.jsx'
 import ReferralTierBadge from '../components/ReferralTierBadge.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import GroupColdStart from '../components/GroupColdStart.jsx'
+import WinnerOfTheWeek from '../components/WinnerOfTheWeek.jsx'
 import GroupConsensusCard from '../components/GroupConsensusCard.jsx'
 import { computeGroupConsensus } from '../utils/groupConsensus.js'
 import { shareOrCopy, groupInviteUrl } from '../lib/share.js'
@@ -228,7 +229,7 @@ export default function GroupFeedPage() {
     const ok = await runAsync(async () => {
       result = await shareOrCopy({
         title: `Join "${group.name}" on Slipmates`,
-        text: `Join my group "${group.name}" on Slipmates`,
+        text: `Join my group "${group.name}" on Slipmates - see who's the best bettor in our group.`,
         url: groupInviteUrl(group.inviteCode)
       })
     }, "Couldn't share that - try again")
@@ -305,7 +306,14 @@ export default function GroupFeedPage() {
         <h1>{group?.name ?? 'Group'}</h1>
         {group && (
           <div className="group-invite-tag">
-            Invite code<span className="group-invite-code">{group.inviteCode}</span>
+            <span>
+              Invite code<span className="group-invite-code">{group.inviteCode}</span>
+            </span>
+            {/* Always one tap away - this used to live only in the Members tab,
+                which nobody opens when they're trying to pull mates in. */}
+            <button className="btn btn-primary btn-small" type="button" onClick={handleShareInvite}>
+              Invite mates
+            </button>
           </div>
         )}
         <div className="mode-switcher">
@@ -333,6 +341,8 @@ export default function GroupFeedPage() {
         <>
           {error && <div className="error">Hmm, couldn't load this group: {error}</div>}
           {!error && items === null && <div className="loading">Catching up on the feed…</div>}
+
+          {posts && posts.length > 0 && <WinnerOfTheWeek posts={posts} memberNames={memberNames} currentUserId={user.id} />}
 
           {posts && (
             <CollapsibleSection title="Recap, leaderboard & more" open={extrasOpen} onToggle={toggleExtras}>

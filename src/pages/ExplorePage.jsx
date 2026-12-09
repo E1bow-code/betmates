@@ -245,8 +245,24 @@ export default function ExplorePage() {
               title="Nothing settled yet"
               subtitle={
                 leaderboardWindow === 'all'
-                  ? 'Once bets start getting marked won or lost, the table fills in here.'
+                  ? 'Once bets start getting marked won or lost, the table fills in here. Get your mates in and log a few.'
                   : 'Nothing settled in this window - try All-time.'
+              }
+              action={
+                leaderboardWindow === 'all' ? (
+                  <>
+                    <Link className="btn btn-primary" to="/groups">
+                      Start a group
+                    </Link>
+                    <Link className="btn btn-ghost" to="/odds">
+                      Find a bet to log
+                    </Link>
+                  </>
+                ) : (
+                  <button className="btn btn-secondary" type="button" onClick={() => setLeaderboardWindow('all')}>
+                    Show all-time
+                  </button>
+                )
               }
             />
           )}
