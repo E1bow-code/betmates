@@ -409,9 +409,9 @@ function Shell() {
             <ManualEntrySheet
               userId={user.id}
               onClose={closeQuickAdd}
-              onSaved={() => {
+              onSaved={(result) => {
                 closeQuickAdd()
-                navigate('/tracker')
+                navigate(result?.groupId ? `/groups/${result.groupId}` : '/tracker')
               }}
             />
           )}

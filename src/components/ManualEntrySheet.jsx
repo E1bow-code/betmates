@@ -3,6 +3,7 @@ import { analytics } from '../lib/analyticsClient.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import * as dataStore from '../lib/dataStore.js'
+import { notifyGroup } from '../lib/notify.js'
 import { BOOKMAKERS } from '../lib/bookmakers.js'
 import { SPORT_LABEL } from '../lib/sportsConfig.js'
 import { parseOddsInput } from '../utils/oddsFormat.js'
@@ -28,6 +29,8 @@ const SPORT_OPTIONS = Object.entries(SPORT_LABEL).filter(([key]) => key !== 'mul
 // another's, so event/market/selection always stay free text for the user
 // to type from what they can see in the photo or the raw recognised text
 // shown below the scan control.
+const LAST_GROUP_KEY = 'betmates:lastLogGroup'
+
 export default function ManualEntrySheet({ userId, onClose, onSaved }) {
   const { user, refreshUser } = useAuth()
   const { showToast } = useToast()
@@ -52,6 +55,13 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
   const [rawText, setRawText] = useState('')
   const [scanEmptyGuess, setScanEmptyGuess] = useState(false)
   const [saving, setSaving] = useState(false)
+  // Where this bet goes. '' = just my private Tracker; otherwise a group id, so the bet shows
+  // up in that group's feed and counts on its leaderboard. Without this a bet you placed at
+  // a bookmaker and scanned in never reached your mates - only bets picked from our own
+  // Odds tab could be posted to a group.
+  const [groups, setGroups] = useState([])
+  const [groupId, setGroupId] = useState('')
+  const [hideStake, setHideStake] = useState(false)
   const [error, setError] = useState(null)
   const [entries, setEntries] = useState(null)
   const runAsync = useAsyncAction()
@@ -63,6 +73,71 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
       setEntries([...posted, ...manual])
     })
   }, [userId])
+
+  // Offer the user's groups, defaulting to the one they posted to last (or their only group).
+  useEffect(() => {
+    let cancelled = false
+    dataStore
+      .listMyGroups(userId)
+      .then((list) => {
+        if (cancelled) return
+        setGroups(list)
+        let last = null
+        try {
+          last = localStorage.getItem(LAST_GROUP_KEY)
+        } catch {
+          /* private mode - fall back to the first group */
+        }
+        const pick = list.find((g) => g.id === last) ?? list[0]
+        if (pick) setGroupId(pick.id)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [userId])
+
+  // Saves one bet: into the chosen group (feed + leaderboard) or, with no group, the private
+  // Tracker exactly as before. Returns the group id it landed in, if any.
+  async function saveEntry({ sport, marketType, selections, stake, potentialReturn }) {
+    if (!groupId) {
+      await dataStore.addManualEntry({ userId, sport, marketType, selections, stake, potentialReturn })
+      return null
+    }
+    await dataStore.createBetPost({
+      groupId,
+      userId,
+      sport,
+      marketType,
+      selections,
+      stake,
+      stakeHidden: hideStake && stake != null,
+      potentialReturn,
+      visibility: 'group',
+      caption: null,
+      photoUrl: null,
+      videoUrl: null,
+      tag: null
+    })
+    try {
+      localStorage.setItem(LAST_GROUP_KEY, groupId)
+    } catch {
+      /* ignore */
+    }
+    const groupName = groups.find((g) => g.id === groupId)?.name ?? 'your group'
+    const first = selections[0]
+    notifyGroup(
+      groupId,
+      {
+        title: `${user.displayName} posted a bet in ${groupName}`,
+        body: `${first.event} - ${first.market}: ${first.selection}${selections.length > 1 ? ` +${selections.length - 1} more` : ''}`,
+        url: `/groups/${groupId}`
+      },
+      userId,
+      'betPosted'
+    )
+    return groupId
+  }
 
   const odds = parseOddsInput(oddsInput)
   const stakeNum = stake ? Number(stake) : null
@@ -174,10 +249,10 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
     setSaving(true)
     setError(null)
     try {
+      let postedTo = null
       for (const b of parsed) {
         const multi = b.legs.length > 1
-        await dataStore.addManualEntry({
-          userId,
+        postedTo = await saveEntry({
           sport,
           marketType: multi ? 'Bet builder' : b.legs[0].market,
           // Same convention as the accumulator: a multi-selection bet keeps its TOTAL price on
@@ -196,8 +271,8 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
       }
       analytics.capture('bet_logged', { sport, bookmaker, legs: 1, count: parsed.length })
       refreshUser()
-      showToast(`Saved ${parsed.length} bets to Tracker`)
-      onSaved?.()
+      showToast(postedTo ? `Posted ${parsed.length} bets to ${groups.find((g) => g.id === postedTo)?.name ?? 'your group'}` : `Saved ${parsed.length} bets to Tracker`)
+      onSaved?.({ groupId: postedTo })
       onClose()
     } catch (err) {
       setError(err.message)
@@ -234,8 +309,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
     setSaving(true)
     setError(null)
     try {
-      await dataStore.addManualEntry({
-        userId,
+      const postedTo = await saveEntry({
         sport,
         marketType: filledExtras.length ? 'Accumulator' : market.trim(),
         // One leg: unchanged. A multi stores the TOTAL price on the first leg and 1.00 on the
@@ -252,8 +326,8 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
       })
       analytics.capture('bet_logged', { sport, bookmaker, legs: 1 + filledExtras.length })
       refreshUser()
-      showToast('Saved to Tracker')
-      onSaved?.()
+      showToast(postedTo ? `Posted to ${groups.find((g) => g.id === postedTo)?.name ?? 'your group'}` : 'Saved to Tracker')
+      onSaved?.({ groupId: postedTo })
       onClose()
     } catch (err) {
       setError(err.message)
@@ -479,10 +553,31 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
             )}
           </>
           )}
+          {groups.length > 0 && (
+            <div className="share-with">
+              <label className="field">
+                <span>Share with</span>
+                <select value={groupId} onChange={(e) => setGroupId(e.target.value)}>
+                  <option value="">Just me (private Tracker)</option>
+                  {groups.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {groupId ? (
+                <label className="field-check">
+                  <input type="checkbox" checked={hideStake} onChange={(e) => setHideStake(e.target.checked)} />
+                  <span>Keep my stake private (mates see the bet, not the amount)</span>
+                </label>
+              ) : null}
+            </div>
+          )}
           {error && <div className="auth-error">{error}</div>}
           <div className="sheet-actions">
             <button className="btn btn-primary" type="submit" disabled={saving || scanning}>
-              {saving ? 'Saving…' : bets ? `Save ${bets.length} ${bets.length === 1 ? 'bet' : 'bets'}` : 'Save to Tracker'}
+              {saving ? 'Saving…' : bets ? `${groupId ? 'Post' : 'Save'} ${bets.length} ${bets.length === 1 ? 'bet' : 'bets'}` : groupId ? 'Post to group' : 'Save to Tracker'}
             </button>
             <button className="btn btn-ghost" type="button" onClick={requestClose} disabled={saving}>
               Cancel

@@ -484,7 +484,7 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
                   </span>
                 </div>
                 <div className="selection-odds-row">
-                  <span className="selection-odds">{formatOdds(selection.odds, format)}</span>
+                  {selection.totalOnly ? null : <span className="selection-odds">{formatOdds(selection.odds, format)}</span>}
                   <span className="selection-bookmaker">{selection.bookmaker}</span>
                 </div>
               </div>
