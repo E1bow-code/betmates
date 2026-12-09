@@ -6,6 +6,17 @@ and remove. Written for the owner (and anyone picking up the repo).
 
 ## 0. TL;DR
 
+**Headline finding (first-hand, tested in a browser): the core loop was broken for
+the main use case.** A bet you placed at a bookmaker and scanned or typed into
+"Log a bet" only ever went to your *private* Tracker. Group feeds and group
+leaderboards only count bets posted from the **Odds-tab bet slip**, which needs
+you to pick the selection from our own odds board. So friends who scanned their
+real slips never appeared on the leaderboard. **Fixed and tested on a side branch,
+`claude/log-to-group` (commit 741c219) - not shipped.** The form now has a
+"Share with" control (defaults to your last-used or only group; "Just me" is one
+tap away; optional private stake), works for single bets, accumulators and
+scanned My Bets lists, and lands you in the group.
+
 1. **The real competitor is the WhatsApp group**, not another app. Friend betting
    already lives in group chats (Sporting Life, SBC News, Gambling Commission
    research). Slipmates has to be *where the group chat's best moments get kept
@@ -104,6 +115,32 @@ trust-and-banter product with no incentive to stake more.
 **Where it cannot win:** real-money group bets, odds boosts, prize jackpots,
 free-bet referral budgets, one-tap place-the-bet.
 
+## 5a. First-hand walkthrough of a new friend's first session (phone-sized, tested)
+
+1. **Tapping an invite link while logged out shows the generic homepage** - "Odds
+   are, you talk a big game. Slipmates compares odds across the major UK
+   bookmakers..." - with no mention of who invited you or which group. The invite
+   code *is* remembered through sign-up (it lands on the join page after), so
+   the plumbing works; the first impression doesn't. The WhatsApp preview now
+   says "Join *Sunday League* on Slipmates" but the page you land on doesn't
+   continue that thought. **Fix (M):** show "You're invited to *Sunday League* - 5
+   mates are in" above sign-up. No database migration needed: extend the
+   existing `join-preview` edge function to hand the group name/size to the page
+   for everyone, not just crawlers.
+2. **Landing copy is off-message.** The headline and first paragraph still lead
+   with *odds comparison*; the product (and the link preview) is "Who's the best
+   bettor in your group?". Lead with the friends/leaderboard promise; odds
+   comparison is a supporting feature.
+3. **The leaderboard is collapsed by default** on the group page behind
+   "Recap, leaderboard & more" (it only stays open if you've opened it before).
+   For an app whose promise is a leaderboard, show at least the top 3 inline.
+4. **An empty group's "Log the first slip" button goes to the Odds tab**, not to
+   the log-a-bet form. For someone who has already placed a bet elsewhere it's
+   the wrong door; open the log sheet.
+5. **Logging by hand:** + button -> "Log a bet you've placed" -> form is 2 taps;
+   scanning adds one. That is acceptable - the problem was where the bet went
+   (see headline finding), not the number of taps.
+
 ## 5. Our own app: what's already good, and real problems found
 
 **Already strong:** group invite links with per-group WhatsApp previews; winner
@@ -152,6 +189,7 @@ apply by hand in Supabase.
 | WhatsApp-first sharing: a `wa.me` button with pre-filled text beside the share sheet (text-only fallback; images still via Web Share) | WhatsApp is where the group lives | S |
 | Ask for push at a good moment (after joining a group / first logged bet), route iOS users via the install guide first; heal stale subscriptions app-wide | Push is only useful if it's on | M |
 | Leaderboard: add an ROI tab with a minimum of 3 decided bets (pure JS; keep £ profit as default for now) | Fairer when stakes differ; `tipsters.js` already has the pattern | M |
+| Align the landing page with the real pitch ("Who's the best bettor in your group?"); show the group leaderboard's top 3 by default; make the empty-group "Log the first slip" open the log sheet | First-session clarity (section 5a) | S |
 | Re-word composer to "Share a bet you've placed"; hide "Bet again" on lost bets | Don't frame the app as a tipping/betting prompt | S |
 | Notification defaults: keep settle + weekly winner on, everything else opt-in, add "pause all for 24h/7d" | Fatigue + safer gambling | M |
 | Fix: streak milestone marked-before-subscription, void-only board rows, pick'em UTC week | Real bugs | S |
@@ -159,6 +197,8 @@ apply by hand in Supabase.
 ### Add (in value-for-effort order)
 | Add | Why | Effort |
 |---|---|---|
+| **Ship `claude/log-to-group`**: let "Log a bet" post to a group (built and tested; see headline) | Without it the scanner never feeds the leaderboard | Done - needs your "ship it" |
+| **Personalised invite landing** ("You're invited to *Sunday League* - 5 mates are in") via the existing edge function | The friend's first 10 seconds decide activation | M |
 | **Trust lock**: block delete/stake-edit once the event has kicked off, or after a 10-minute grace window if there's no kickoff time; show "logged before kickoff" when known | Cherry-picking is the main way friend boards die | M-L (migration + trigger) |
 | **Organiser toolkit**: weekly "who hasn't logged" nudge for the group admin, easy co-admin | The organiser burns out first | M |
 | **One event competition**: a Boxing Day predictor now (existing Predictor, zero build); later Six Nations (5 Feb-13 Mar 2027), Cheltenham (16-19 Mar), Grand National (Sat 10 Apr), Premier League final day (Sun 30 May) | Betting clusters around events; gives a deadline and a reason to open the app | S now, L for a free sweepstake draw |
@@ -180,7 +220,7 @@ apply by hand in Supabase.
 
 ## 7. Suggested order
 
-**This week (small, mostly no migration):** streak copy + flag split; `wa.me`
+**This week (small, mostly no migration):** ship the log-to-group fix; landing-page/leaderboard/cold-start tweaks; streak copy + flag split; `wa.me`
 button; `SHOW_PUBLIC` flag; the three bug fixes; composer wording; run the
 weekend test; run a Boxing Day predictor with the existing feature.
 **Next 2-4 weeks:** trust lock (migration); contextual push + iOS install route;
@@ -210,6 +250,21 @@ tell a mate to join?
 Measure: % of members logging >=1 bet in two consecutive weeks; bets per active
 member; same-day vs batch logging; unprompted invites; **week-3/4 group
 survival** (the headline - ">=3 members, 1 bet each" is too easy to hit once).
+
+### Ready-to-paste WhatsApp messages for the weekend test
+
+**Kick-off (Friday):**
+> Lads - quick experiment this weekend. Screenshot every bet you place Sat/Sun and drop it in here. I'll keep score and post a winner on Sunday night. No money changes hands, it's just bragging rights. In?
+
+**Sunday night:**
+> Weekend scoreboard 🏆 [name] takes it with +£X. Next best: [name]. Biggest hit: [name] landed [bet] at [odds]. Same again next weekend?
+
+**Two weeks later (one question each):**
+> Be honest - would you miss this if it stopped? And what annoyed you most about it?
+
+**If it works,** the Slipmates version of the same thing: send the group's join link
+(the link preview now shows the group name) and ask everyone to log the same
+bets there instead of the chat.
 
 ## 9. Things not to do
 
