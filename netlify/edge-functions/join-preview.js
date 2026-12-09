@@ -1,3 +1,4 @@
+/* global Netlify -- provided by Netlify's edge runtime */
 // Gives group invite links (/join/CODE) their own link preview in WhatsApp,
 // iMessage, Telegram and friends. Those apps read the raw HTML's <meta> tags and
 // never run the app, so without this every invite shows the same generic
