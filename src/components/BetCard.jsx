@@ -235,11 +235,19 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
       const terms = { fraction: leg.eachWayFraction, places: leg.eachWayPlaces }
       const placeReturn = Math.round(computeEachWayReturn(post.stake, leg.odds, terms, 'place') * 100) / 100
       const ok = await runAsync(() => dataStore.updateBetStatus(post.id, 'won', placeReturn), "Couldn't save that result - try again")
-      if (ok) setStatus('won')
+      if (ok) {
+        setStatus('won')
+        onChanged?.() // the page's board/recap/winner card are computed from the posts list, not this card
+      }
       return
     }
     const ok = await runAsync(() => dataStore.updateBetStatus(post.id, nextStatus), "Couldn't save that result - try again")
-    if (ok) setStatus(nextStatus)
+    if (ok) {
+      setStatus(nextStatus)
+      // Without this the group's leaderboard, recap and winner of the week kept their old
+      // numbers until a reload: marking a result only ever updated this one card.
+      onChanged?.()
+    }
   }
 
   async function handleAddComment(e) {

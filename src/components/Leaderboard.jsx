@@ -6,7 +6,6 @@ import { leaderboardGap } from '../utils/leaderboardGap.js'
 import { LEADERBOARD_WINDOWS, formatPeriod } from '../utils/dateWindows.js'
 import SportChips from './SportChips.jsx'
 import { hasPlus } from '../lib/features.js'
-import { isDemoMode } from '../lib/supabaseClient.js'
 import * as dataStore from '../lib/dataStore.js'
 import Avatar from './Avatar.jsx'
 import UserLink from './UserLink.jsx'
@@ -34,7 +33,9 @@ export default function Leaderboard({ posts, memberNames, currentUserId, closes 
   const { user } = useAuth()
   const { showToast } = useToast()
   // Open by default in demo mode so a first-time visitor sees the board straight away
-  const [expanded, setExpanded] = useState(isDemoMode)
+  // Open by default: the board is the point of the group. (It used to start closed for everyone
+  // except demo mode, so a real member needed two taps - the outer section, then this - to see it.)
+  const [expanded, setExpanded] = useState(true)
   const [timeWindow, setTimeWindow] = useState('all')
   const [metric, setMetric] = useState('profit')
   // 'all' or a sport key - narrows the profit board to e.g. just football bets
