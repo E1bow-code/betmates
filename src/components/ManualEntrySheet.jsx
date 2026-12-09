@@ -104,6 +104,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
     return () => {
       cancelled = true
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- preferredGroupId is only read when the sheet opens (it's fixed for the life of the sheet)
   }, [userId])
 
   // Saves one bet: into the chosen group (feed + leaderboard) or, with no group, the private
