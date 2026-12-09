@@ -21,6 +21,17 @@ joins, sees it, logs their own; winner of the week appears) passes end to end. I
 also caught a second bug, fixed in 0fe2fc2: posting from the + sheet while already
 viewing that group left the feed stale until a manual refresh.
 
+**Built and tested on that side branch (`claude/log-to-group`, head a9acb29), as
+separate commits you can keep or drop - nothing here is on master:**
+1. "Log a bet" can post to a group (the headline fix) + feed refresh fix.
+2. Group page: leaderboard section open by default.
+3. Empty group: "Log the first slip" opens the log form (not the Odds tab).
+4. Landing page leads with "Who's the best bettor in your group?".
+5. Home: "Your mates' latest" bets across your groups (no stakes shown).
+All 577 tests pass, and a two-friend flow (create group -> log -> friend taps invite
+-> signs up -> joins -> logs -> winner of the week; Home shows mates' bets) passes in
+a browser. To ship: merge that branch to master (one publish).
+
 1. **The real competitor is the WhatsApp group**, not another app. Friend betting
    already lives in group chats (Sporting Life, SBC News, Gambling Commission
    research). Slipmates has to be *where the group chat's best moments get kept
@@ -208,7 +219,7 @@ apply by hand in Supabase.
 | WhatsApp-first sharing: a `wa.me` button with pre-filled text beside the share sheet (text-only fallback; images still via Web Share) | WhatsApp is where the group lives | S |
 | Ask for push at a good moment (after joining a group / first logged bet), route iOS users via the install guide first; heal stale subscriptions app-wide | Push is only useful if it's on | M |
 | Leaderboard: add an ROI tab with a minimum of 3 decided bets (pure JS; keep £ profit as default for now) | Fairer when stakes differ; `tipsters.js` already has the pattern | M |
-| Align the landing page with the real pitch ("Who's the best bettor in your group?"); show the group leaderboard's top 3 by default; make the empty-group "Log the first slip" open the log sheet | First-session clarity (section 5a) | S |
+| Align the landing page with the real pitch ("Who's the best bettor in your group?"); show the group leaderboard by default; make the empty-group "Log the first slip" open the log sheet | First-session clarity (section 5a) | Built on side branch |
 | Re-word composer to "Share a bet you've placed"; hide "Bet again" on lost bets | Don't frame the app as a tipping/betting prompt | S |
 | Notification defaults: keep settle + weekly winner on, everything else opt-in, add "pause all for 24h/7d" | Fatigue + safer gambling | M |
 | Fix: streak milestone marked-before-subscription, void-only board rows, pick'em UTC week | Real bugs | S |
@@ -217,7 +228,7 @@ apply by hand in Supabase.
 | Add | Why | Effort |
 |---|---|---|
 | **Ship `claude/log-to-group`**: let "Log a bet" post to a group (built and tested; see headline) | Without it the scanner never feeds the leaderboard | Done - needs your "ship it" |
-| **Home = your mates' latest bets** (merge recent posts across my groups; rank card stays on top) instead of an empty public feed | Home is the daily-open screen; right now it shows strangers' (empty) feed | M |
+| **Home = your mates' latest bets** (merge recent posts across my groups; rank card stays on top) instead of an empty public feed | Home is the daily-open screen; right now it shows strangers' (empty) feed | Built on side branch |
 | **Personalised invite landing** ("You're invited to *Sunday League* - 5 mates are in") via the existing edge function | The friend's first 10 seconds decide activation | M |
 | **Trust lock**: block delete/stake-edit once the event has kicked off, or after a 10-minute grace window if there's no kickoff time; show "logged before kickoff" when known | Cherry-picking is the main way friend boards die | M-L (migration + trigger) |
 | **Organiser toolkit**: weekly "who hasn't logged" nudge for the group admin, easy co-admin | The organiser burns out first | M |
