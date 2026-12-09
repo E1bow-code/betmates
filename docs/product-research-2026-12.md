@@ -28,7 +28,12 @@ separate commits you can keep or drop - nothing here is on master:**
 3. Empty group: "Log the first slip" opens the log form (not the Odds tab).
 4. Landing page leads with "Who's the best bettor in your group?".
 5. Home: "Your mates' latest" bets across your groups (no stakes shown).
-6. Database lock so a bet can't be deleted, restaked or have its stake hidden after
+6. Two more core-loop bugs found and fixed while testing per-sport leaderboards end to
+   end: the real Leaderboard was collapsed for everyone but demo mode (two taps to see
+   it), and marking a bet won/lost didn't refresh the group's leaderboard/recap/winner
+   card until you reloaded. Also fixed: streak pushes marking unreachable users as
+   notified, and void-only members showing on boards.
+7. Database lock so a bet can't be deleted, restaked or have its stake hidden after
    kick-off (SQL for you to apply by hand; tested; see section 6).
 All 577 tests pass, and a two-friend flow (create group -> log -> friend taps invite
 -> signs up -> joins -> logs -> winner of the week; Home shows mates' bets) passes in
