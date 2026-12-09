@@ -48,8 +48,11 @@ viewing that group left the feed stale until a manual refresh.
    (section 8). If they won't do it in WhatsApp where it's easy, an app won't fix it.
 9. **Do first (small)**: kill streak nudges, WhatsApp-first sharing, hide the
    public/stranger surfaces, fix the trust bugs, ask for push at a sensible moment.
-10. **One event competition**, not a template system: a Boxing Day predictor
-    can be run today with the existing Predictor.
+10. **One event competition**, not a template system: a Boxing Day **pick'em**
+    can be run today with no build (members post stakeless predictions via
+    + -> "Post a prediction"; the group's "Pick'em this week" board scores wins
+    and losses). Note the group's "Predictor" tab is a different thing - it predicts
+    a league's final table.
 
 ## 1. How this was done, and how far to trust it
 
@@ -150,7 +153,10 @@ free-bet referral budgets, one-tap place-the-bet.
    groups on Home; this is also the natural home for the weekly winner. The
    "Follow a mate / Browse people" onboarding step is stranger-oriented and can go
    once the public surfaces are parked.
-6. **Logging by hand:** + button -> "Log a bet you've placed" -> form is 2 taps;
+6. **Speed is fine:** the invite page transfers ~190-220 KB and shows its first
+   heading in ~1.1s (fast 4G) / ~1.7s (slow 4G, 4x CPU throttle), measured locally -
+   no need to optimise before launch.
+7. **Logging by hand:** + button -> "Log a bet you've placed" -> form is 2 taps;
    scanning adds one. That is acceptable - the problem was where the bet went
    (see headline finding), not the number of taps.
 
@@ -215,7 +221,7 @@ apply by hand in Supabase.
 | **Personalised invite landing** ("You're invited to *Sunday League* - 5 mates are in") via the existing edge function | The friend's first 10 seconds decide activation | M |
 | **Trust lock**: block delete/stake-edit once the event has kicked off, or after a 10-minute grace window if there's no kickoff time; show "logged before kickoff" when known | Cherry-picking is the main way friend boards die | M-L (migration + trigger) |
 | **Organiser toolkit**: weekly "who hasn't logged" nudge for the group admin, easy co-admin | The organiser burns out first | M |
-| **One event competition**: a Boxing Day predictor now (existing Predictor, zero build); later Six Nations (5 Feb-13 Mar 2027), Cheltenham (16-19 Mar), Grand National (Sat 10 Apr), Premier League final day (Sun 30 May) | Betting clusters around events; gives a deadline and a reason to open the app | S now, L for a free sweepstake draw |
+| **One event competition**: a Boxing Day pick'em now (existing stakeless "Post a prediction" + the "Pick'em this week" board; zero build); later Six Nations (5 Feb-13 Mar 2027), Cheltenham (16-19 Mar), Grand National (Sat 10 Apr), Premier League final day (Sun 30 May) | Betting clusters around events; gives a deadline and a reason to open the app | S now, L for a free sweepstake draw |
 | **Share a screenshot straight into Slipmates** (PWA Web Share Target) - Android/Chrome only, iOS unsupported | Logging friction is the main drop-off; works for the A53 | M |
 | **More slip layouts** from real screenshots (William Hill, Betfred, Sky Bet, Ladbrokes/Coral) | Differentiator vs typing; no UK sync exists | S each |
 | **Free-bet (stake-not-returned) flag** | Cited tracker complaint; needs one central `betProfit()` helper first | M-L |
@@ -236,7 +242,7 @@ apply by hand in Supabase.
 
 **This week (small, mostly no migration):** ship the log-to-group fix; landing-page/leaderboard/cold-start tweaks; streak copy + flag split; `wa.me`
 button; `SHOW_PUBLIC` flag; the three bug fixes; composer wording; run the
-weekend test; run a Boxing Day predictor with the existing feature.
+weekend test; run a Boxing Day pick'em with the existing feature.
 **Next 2-4 weeks:** trust lock (migration); contextual push + iOS install route;
 ROI tab; activation metric; organiser nudge; more slip layouts as screenshots arrive.
 **Later (only if the weekend test says the loop works):** one free event
