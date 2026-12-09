@@ -2170,3 +2170,89 @@ alter table agent_settings enable row level security;
 create policy "admins read agent settings" on agent_settings for select using (
   exists (select 1 from profiles p where p.id = auth.uid() and p.is_admin)
 );
+
+-- ===== Bets lock at kick-off (Dec 2026) =====
+-- NOT LIVE UNTIL YOU RUN THIS BLOCK in the Supabase SQL editor (editing this file does nothing).
+-- Tested on Postgres 16 with simulated auth: supabase/tests/lock-started-bets.test.sql (18 cases).
+-- To undo:  drop trigger if exists guard_started_bets_trigger on bet_posts;
+-- Bets lock at kick-off.
+--
+-- Until now an author could delete an OPEN bet, or change its stake / stake visibility, at any
+-- point up to settlement (RLS only checks status = 'open', and a bet stays open for up to ~3h
+-- after the final whistle). So a losing bet could be binned, restaked or have its stake hidden
+-- (hidden-stake bets are excluded from the profit boards) once the result was known.
+--
+-- A bet "starts" at its earliest leg kick-off (selections[].kickoff, set when a leg is picked
+-- from the odds board); a bet with no kick-off time (typed or scanned in) starts 10 minutes
+-- after it was logged, which leaves a window to fix a typo. After that, a signed-in user
+-- can't delete it or change its stake / stake_hidden. Marking the result and the settlement
+-- payout correction (potential_return) are untouched - the client settlement path needs them.
+--
+-- Not applied to: the service role (cron, delete-account), admins (reported-post removal), or
+-- deletes cascading from a parent row (pg_trigger_depth() > 1) such as removing a group.
+create or replace function bet_starts_at(_selections jsonb, _created_at timestamptz)
+returns timestamptz
+language plpgsql
+stable
+as $$
+declare
+  leg jsonb;
+  k timestamptz;
+  earliest timestamptz;
+begin
+  if jsonb_typeof(_selections) = 'array' then
+    for leg in select * from jsonb_array_elements(_selections) loop
+      begin
+        k := (leg->>'kickoff')::timestamptz;
+      exception when others then
+        k := null; -- a malformed time on one leg must never block (or crash) anything
+      end;
+      if k is not null and (earliest is null or k < earliest) then
+        earliest := k;
+      end if;
+    end loop;
+  end if;
+  return coalesce(earliest, _created_at + interval '10 minutes');
+end;
+$$;
+
+create or replace function guard_started_bets()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  passthrough record;
+begin
+  passthrough := case tg_op when 'DELETE' then old else new end;
+
+  if pg_trigger_depth() > 1 then
+    return passthrough; -- cascaded from a parent delete, not a user binning a bet
+  end if;
+  if auth.role() is null or auth.role() not in ('anon', 'authenticated') then
+    return passthrough; -- service role / direct SQL
+  end if;
+  if exists (select 1 from profiles where id = auth.uid() and is_admin) then
+    return passthrough;
+  end if;
+  if old.status <> 'open' or now() < bet_starts_at(old.selections, old.created_at) then
+    return passthrough; -- settled bets are protected by RLS; unstarted bets are still editable
+  end if;
+
+  if tg_op = 'DELETE' then
+    raise exception 'This bet has already started, so it can''t be deleted. Bets lock at kick-off (or 10 minutes after you log one with no kick-off time).'
+      using errcode = 'P0001';
+  end if;
+  if new.stake is distinct from old.stake or new.stake_hidden is distinct from old.stake_hidden then
+    raise exception 'This bet has already started, so its stake can''t be changed. Bets lock at kick-off (or 10 minutes after you log one with no kick-off time).'
+      using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists guard_started_bets_trigger on bet_posts;
+create trigger guard_started_bets_trigger
+  before update or delete on bet_posts
+  for each row execute function guard_started_bets();
