@@ -21,7 +21,7 @@ joins, sees it, logs their own; winner of the week appears) passes end to end. I
 also caught a second bug, fixed in 0fe2fc2: posting from the + sheet while already
 viewing that group left the feed stale until a manual refresh.
 
-**Built and tested on that side branch (`claude/log-to-group`, head a9acb29), as
+**Built and tested on that side branch (`claude/log-to-group`, head ffef3df), as
 separate commits you can keep or drop - nothing here is on master:**
 1. "Log a bet" can post to a group (the headline fix) + feed refresh fix.
 2. Group page: leaderboard section open by default.
@@ -48,7 +48,7 @@ separate commits you can keep or drop - nothing here is on master:**
    re-price (pre-existing behaviour for manual accumulators).
 8. Database lock so a bet can't be deleted, restaked or have its stake hidden after
    kick-off (SQL for you to apply by hand; tested - 24 checks on real Postgres; see section 6).
-All 577 tests pass, and a two-friend flow (create group -> log -> friend taps invite
+All 580 tests, the linter and the type-check pass, and a two-friend flow (create group -> log -> friend taps invite
 -> signs up -> joins -> logs -> winner of the week; Home shows mates' bets) passes in
 a browser. To ship: merge that branch to master (one publish).
 
