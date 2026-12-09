@@ -628,7 +628,7 @@ export default function TrackerPage() {
       )}
 
       {showAddEntry && (
-        <ManualEntrySheet userId={user.id} onClose={() => setShowAddEntry(false)} onSaved={refresh} />
+        <ManualEntrySheet userId={user.id} preferredGroupId="" onClose={() => setShowAddEntry(false)} onSaved={refresh} />
       )}
     </PullToRefresh>
   )

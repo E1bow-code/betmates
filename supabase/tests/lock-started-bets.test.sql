@@ -1,6 +1,6 @@
 -- Test for the 'bets lock at kick-off' trigger in schema.sql. Run against a THROWAWAY Postgres, never prod:
 --   1. create a scratch DB; load a stub schema (auth.role()/auth.uid() reading current_setting('test.role'/'test.uid'),
---      tables profiles(id,is_admin), groups(id), bet_posts(id,group_id references groups on delete cascade,user_id,status,
+--      tables profiles(id,is_admin), groups(id), bet_posts(id,group_id references groups on delete cascade,user_id,status,visibility default 'group',
 --      stake,stake_hidden,potential_return,selections jsonb,created_at,caption)); insert profile ...0a (author) and ...ad (admin)
 --      and group ...0001;
 --   2. load the 'Bets lock at kick-off' block from schema.sql;
@@ -47,6 +47,19 @@ select try('author: settlement payout correction after kick-off (must keep worki
 select try('author: edit caption after kick-off', false, $$update bet_posts set caption='nice' where id=9$$);
 select try('author: change stake before kick-off', false, 'update bet_posts set stake=25 where id=3');
 select try('author: trigger does not interfere with an already-settled bet (RLS handles those)', false, 'delete from bet_posts where id=7');
+
+-- tamper attempts (added after code review)
+insert into bet_posts (id, group_id, user_id, status, stake, selections, created_at) values
+ (31,'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-00000000000a','open',10,'[{"event":"x"}]', now() - interval '2 hours'),
+ (32,'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-00000000000a','open',10,'[{"event":"x"}]', now() - interval '2 hours'),
+ (33,'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-00000000000a','open',10,'[{"event":"x"}]', now() - interval '2 hours'),
+ (34,'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-00000000000a','open',10,'[{"event":"x"}]', now());
+select try('author: moving created_at forward does not un-lock a started bet', true, $$update bet_posts set created_at = now() + interval '1 day', caption='x' where id=31; delete from bet_posts where id=31$$);
+select try('author: created_at is pinned on update', false, $$update bet_posts set created_at = now() + interval '1 day' where id=34$$);
+select case when (select created_at from bet_posts where id=34) > now() + interval '1 minute' then 'FAIL  created_at was moved by the author' else 'PASS  author: created_at is unchanged after the attempt' end;
+select try('author: take a started bet out of its group (group_id -> null)', true, 'update bet_posts set group_id = null where id=32');
+select try('author: change visibility of a started bet', true, $$update bet_posts set visibility = 'private' where id=33$$);
+select try('author: move an UNSTARTED bet to another visibility (still allowed)', false, $$update bet_posts set visibility = 'public' where id=34$$);
 
 -- other roles
 insert into bet_posts (id, group_id, user_id, status, stake, selections, created_at) values

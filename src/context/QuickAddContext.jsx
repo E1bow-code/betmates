@@ -8,9 +8,22 @@ const QuickAddContext = createContext(null)
 // rather than a nav button passed a callback prop.
 export function QuickAddProvider({ children }) {
   const [showQuickAdd, setShowQuickAdd] = useState(false)
+  // Which group the sheet should pre-select when opened from a specific place (an empty group's
+  // "Log the first slip" -> that group; the Tracker -> private). undefined = no preference, so
+  // the sheet falls back to the user's last choice.
+  const [preferredGroupId, setPreferredGroupId] = useState(undefined)
   return (
     <QuickAddContext.Provider
-      value={{ showQuickAdd, openQuickAdd: () => setShowQuickAdd(true), closeQuickAdd: () => setShowQuickAdd(false) }}
+      value={{
+        showQuickAdd,
+        preferredGroupId,
+        // Takes an optional group id; anything else (e.g. a click event) is ignored.
+        openQuickAdd: (groupId) => {
+          setPreferredGroupId(typeof groupId === 'string' ? groupId : undefined)
+          setShowQuickAdd(true)
+        },
+        closeQuickAdd: () => setShowQuickAdd(false)
+      }}
     >
       {children}
     </QuickAddContext.Provider>

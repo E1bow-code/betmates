@@ -51,3 +51,15 @@ test('buildMatesActivity respects the limit and tolerates empty input', () => {
   assert.deepEqual(buildMatesActivity(undefined, 'me'), [])
   assert.deepEqual(buildMatesActivity([{ group, posts: [{ id: 'x', userId: 'u', selections: [] }], names: {} }], 'me'), [])
 })
+
+test('buildMatesActivity multiplies the legs of an ordinary multi too', () => {
+  const multi = post('m2', 'u1', 1, {
+    selections: [
+      { event: 'A v B', selection: 'A', odds: 2 },
+      { event: 'C v D', selection: 'C', odds: 3 },
+      { event: 'E v F', selection: 'E', odds: 1.5 }
+    ]
+  })
+  const [row] = buildMatesActivity([{ group, posts: [multi], names: {} }], 'me')
+  assert.equal(row.odds, 9)
+})

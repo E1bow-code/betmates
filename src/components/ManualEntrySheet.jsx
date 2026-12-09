@@ -32,7 +32,7 @@ const SPORT_OPTIONS = Object.entries(SPORT_LABEL).filter(([key]) => key !== 'mul
 // shown below the scan control.
 const LAST_GROUP_KEY = 'betmates:lastLogGroup'
 
-export default function ManualEntrySheet({ userId, onClose, onSaved }) {
+export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGroupId }) {
   const { user, refreshUser } = useAuth()
   const { showToast } = useToast()
   const [sport, setSport] = useState('football')
@@ -83,14 +83,22 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
       .then((list) => {
         if (cancelled) return
         setGroups(list)
-        let last = null
+        let stored = null
         try {
-          last = localStorage.getItem(LAST_GROUP_KEY)
+          stored = localStorage.getItem(LAST_GROUP_KEY)
         } catch {
-          /* private mode - fall back to the first group */
+          /* private mode - no remembered choice */
         }
-        const pick = list.find((g) => g.id === last) ?? list[0]
-        if (pick) setGroupId(pick.id)
+        // Private unless there's a clear reason to share. Order: where the sheet was opened from
+        // ('' = private, an id = that group) -> the user's last choice ('none' = private) -> their
+        // only group -> private. Never an arbitrary group: a bet shared by accident is shown to
+        // mates, notified, and (after kick-off) can't be taken back.
+        let pick = ''
+        if (preferredGroupId !== undefined) pick = list.some((g) => g.id === preferredGroupId) ? preferredGroupId : ''
+        else if (stored === 'none') pick = ''
+        else if (stored && list.some((g) => g.id === stored)) pick = stored
+        else if (list.length === 1) pick = list[0].id
+        setGroupId(pick)
       })
       .catch(() => {})
     return () => {
@@ -100,7 +108,12 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
 
   // Saves one bet: into the chosen group (feed + leaderboard) or, with no group, the private
   // Tracker exactly as before. Returns the group id it landed in, if any.
-  async function saveEntry({ sport, marketType, selections, stake, potentialReturn }) {
+  async function saveEntry({ sport, marketType, selections, stake, potentialReturn }, { notify = true } = {}) {
+    try {
+      localStorage.setItem(LAST_GROUP_KEY, groupId || 'none') // remember private too
+    } catch {
+      /* ignore */
+    }
     if (!groupId) {
       await dataStore.addManualEntry({ userId, sport, marketType, selections, stake, potentialReturn })
       return null
@@ -120,11 +133,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
       videoUrl: null,
       tag: null
     })
-    try {
-      localStorage.setItem(LAST_GROUP_KEY, groupId)
-    } catch {
-      /* ignore */
-    }
+    if (!notify) return groupId
     const groupName = groups.find((g) => g.id === groupId)?.name ?? 'your group'
     const first = selections[0]
     notifyGroup(
@@ -251,24 +260,48 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
     setError(null)
     try {
       let postedTo = null
-      for (const b of parsed) {
-        const multi = b.legs.length > 1
-        postedTo = await saveEntry({
-          sport,
-          marketType: multi ? 'Bet builder' : b.legs[0].market,
-          // Same convention as the accumulator: a multi-selection bet keeps its TOTAL price on
-          // the first leg and 1.00 on the rest, flagged totalOnly.
-          selections: b.legs.map((l, i) => ({
-            event: b.event,
-            market: l.market,
-            selection: l.selection,
-            odds: i === 0 ? b.price : 1,
-            bookmaker,
-            ...(multi ? { totalOnly: true } : {})
-          })),
-          stake: b.stakeN,
-          potentialReturn: b.stakeN ? Math.round(b.stakeN * b.price * 100) / 100 : null
-        })
+      let savedCount = 0
+      try {
+        for (const b of parsed) {
+          const multi = b.legs.length > 1
+          postedTo = await saveEntry(
+            {
+              sport,
+              marketType: multi ? 'Bet builder' : b.legs[0].market,
+              // Same convention as the accumulator: a multi-selection bet keeps its TOTAL price on
+              // the first leg and 1.00 on the rest, flagged totalOnly.
+              selections: b.legs.map((l, i) => ({
+                event: b.event,
+                market: l.market,
+                selection: l.selection,
+                odds: i === 0 ? b.price : 1,
+                bookmaker,
+                ...(multi ? { totalOnly: true } : {})
+              })),
+              stake: b.stakeN,
+              potentialReturn: b.stakeN ? Math.round(b.stakeN * b.price * 100) / 100 : null
+            },
+            { notify: false } // one summary push below, not one per bet
+          )
+          savedCount += 1
+        }
+      } catch (err) {
+        // Drop the bets that did save, so tapping Save again doesn't post them a second time.
+        if (savedCount) setBets((list) => list.slice(savedCount))
+        throw err
+      }
+      if (postedTo) {
+        const groupName = groups.find((g) => g.id === postedTo)?.name ?? 'your group'
+        notifyGroup(
+          postedTo,
+          {
+            title: `${user.displayName} posted ${parsed.length === 1 ? 'a bet' : `${parsed.length} bets`} in ${groupName}`,
+            body: parsed.map((b) => b.event).slice(0, 3).join(', ') + (parsed.length > 3 ? ` +${parsed.length - 3} more` : ''),
+            url: `/groups/${postedTo}`
+          },
+          userId,
+          'betPosted'
+        )
       }
       analytics.capture('bet_logged', { sport, bookmaker, legs: 1, count: parsed.length })
       refreshUser()

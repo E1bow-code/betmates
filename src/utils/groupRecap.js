@@ -18,7 +18,9 @@ function betProfit(post) {
 export function computeGroupRecap(posts, memberNames = {}, now = Date.now()) {
   const since = now - WEEK_MS
   const settled = (posts ?? []).filter(
-    (p) => p.stake && ['won', 'lost', 'void'].includes(p.status) && p.settledAt && new Date(p.settledAt).getTime() >= since
+    // stakeHidden posts are excluded, like the leaderboard: the recap prints profit figures, and a
+    // profit next to visible odds gives the hidden stake away ("Sam +£100" at 3.0 -> £50 staked).
+    (p) => p.stake && !p.stakeHidden && ['won', 'lost', 'void'].includes(p.status) && p.settledAt && new Date(p.settledAt).getTime() >= since
   )
   if (!settled.length) return null
 

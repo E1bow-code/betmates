@@ -500,7 +500,9 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
             })}
 
             {post.stakeHidden ? (
-              <div className="bet-card-stake bet-card-stake-hidden">Stake kept private</div>
+              <div className="bet-card-stake bet-card-stake-hidden">
+                Stake kept private{selections.some((s) => s.totalOnly) ? ` · Odds ${formatOdds(combinedOdds ?? selections[0].odds, format)}` : ''}
+              </div>
             ) : (
               <>
                 <div className="chalk-divider chalk-divider--tear bet-card-ticket-divider" />

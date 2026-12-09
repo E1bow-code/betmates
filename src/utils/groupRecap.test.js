@@ -107,3 +107,15 @@ test('an unknown member id falls back to "Someone"', () => {
   const r = computeGroupRecap([bet({ userId: 'ghost' })], {}, NOW)
   assert.equal(r.topTipster.name, 'Someone')
 })
+
+test('computeGroupRecap leaves hidden-stake bets out so their profit cannot reveal the stake', () => {
+  const now = Date.now()
+  const recent = new Date(now - 3600000).toISOString()
+  const posts = [
+    { userId: 'a', stake: 50, stakeHidden: true, status: 'won', potentialReturn: 150, settledAt: recent },
+    { userId: 'b', stake: 10, status: 'won', potentialReturn: 30, settledAt: recent }
+  ]
+  const recap = computeGroupRecap(posts, { a: 'Sam', b: 'Ben' }, now)
+  assert.equal(recap.groupProfit, 20) // only Ben's visible bet
+  assert.notEqual(recap.biggestWin?.profit, 100)
+})

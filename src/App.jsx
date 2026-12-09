@@ -185,7 +185,7 @@ function Shell() {
   // separate "+ Log a bet" trigger) - same self-contained sheet, just a
   // second mount point, open/close state lifted into QuickAddContext so a
   // routed page can trigger it too, not just a prop passed to BottomNav.
-  const { showQuickAdd, openQuickAdd, closeQuickAdd } = useQuickAdd()
+  const { showQuickAdd, openQuickAdd, closeQuickAdd, preferredGroupId } = useQuickAdd()
 
   // Reset scroll to the top on every route change. The page body is the
   // scroller, and remounting .route-page (keyed on pathname below) doesn't move
@@ -408,6 +408,7 @@ function Shell() {
           {showQuickAdd && (
             <ManualEntrySheet
               userId={user.id}
+              preferredGroupId={preferredGroupId}
               onClose={closeQuickAdd}
               onSaved={(result) => {
                 closeQuickAdd()

@@ -20,7 +20,9 @@ export function buildMatesActivity(groupData, currentUserId, limit = 6) {
         event: first.event,
         pick: first.selection,
         extraLegs: Math.max(0, (post.selections?.length ?? 1) - 1),
-        odds: post.selections.length > 1 && first.totalOnly ? post.selections.reduce((acc, s) => acc * s.odds, 1) : first.odds,
+        // Combined price of the whole bet: the product of the leg prices (a total-odds multi stores
+        // the total on leg 1 and 1.00 on the rest, so the product is right for both shapes).
+        odds: post.selections.length > 1 ? post.selections.reduce((acc, s) => acc * s.odds, 1) : first.odds,
         status: post.status,
         createdAt: post.createdAt
       })

@@ -11,7 +11,7 @@ export default function GroupColdStart({ group, memberCount, onInvite, shareStat
   const soloish = (memberCount ?? 0) <= 1
   // The log-a-bet sheet, not the Odds tab: the usual newcomer has already placed a bet
   // somewhere and just wants to put it in the group (scan the slip, share with this group).
-  const logFirst = () => quickAdd?.openQuickAdd()
+  const logFirst = () => quickAdd?.openQuickAdd(group?.id)
   const name = group?.name ?? 'This group'
 
   return (

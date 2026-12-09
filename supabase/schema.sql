@@ -2173,7 +2173,7 @@ create policy "admins read agent settings" on agent_settings for select using (
 
 -- ===== Bets lock at kick-off (Dec 2026) =====
 -- NOT LIVE UNTIL YOU RUN THIS BLOCK in the Supabase SQL editor (editing this file does nothing).
--- Tested on Postgres 16 with simulated auth: supabase/tests/lock-started-bets.test.sql (18 cases).
+-- Tested on Postgres 16 with simulated auth: supabase/tests/lock-started-bets.test.sql (24 checks).
 -- To undo:  drop trigger if exists guard_started_bets_trigger on bet_posts;
 -- Bets lock at kick-off.
 --
@@ -2190,6 +2190,7 @@ create policy "admins read agent settings" on agent_settings for select using (
 --
 -- Not applied to: the service role (cron, delete-account), admins (reported-post removal), or
 -- deletes cascading from a parent row (pg_trigger_depth() > 1) such as removing a group.
+-- Also pins created_at (the 10-minute clock) and, once started, group_id / visibility / user_id.
 create or replace function bet_starts_at(_selections jsonb, _created_at timestamptz)
 returns timestamptz
 language plpgsql
@@ -2222,33 +2223,38 @@ language plpgsql
 security definer
 set search_path = public
 as $$
-declare
-  passthrough record;
 begin
-  passthrough := case tg_op when 'DELETE' then old else new end;
-
-  if pg_trigger_depth() > 1 then
-    return passthrough; -- cascaded from a parent delete, not a user binning a bet
-  end if;
-  if auth.role() is null or auth.role() not in ('anon', 'authenticated') then
-    return passthrough; -- service role / direct SQL
-  end if;
-  if exists (select 1 from profiles where id = auth.uid() and is_admin) then
-    return passthrough;
-  end if;
-  if old.status <> 'open' or now() < bet_starts_at(old.selections, old.created_at) then
-    return passthrough; -- settled bets are protected by RLS; unstarted bets are still editable
+  -- Not applied to: deletes cascading from a parent row (not a user binning a bet), the service
+  -- role / direct SQL, or admins.
+  if pg_trigger_depth() > 1
+     or auth.role() is null or auth.role() not in ('anon', 'authenticated')
+     or exists (select 1 from profiles where id = auth.uid() and is_admin) then
+    if tg_op = 'DELETE' then return old; else return new; end if;
   end if;
 
-  if tg_op = 'DELETE' then
-    raise exception 'This bet has already started, so it can''t be deleted. Bets lock at kick-off (or 10 minutes after you log one with no kick-off time).'
-      using errcode = 'P0001';
+  if tg_op = 'UPDATE' then
+    -- The 10-minute rule counts from created_at, so a client must never be able to move it
+    -- (e.g. PATCH it forward to keep a bet unlocked forever).
+    new.created_at := old.created_at;
   end if;
-  if new.stake is distinct from old.stake or new.stake_hidden is distinct from old.stake_hidden then
-    raise exception 'This bet has already started, so its stake can''t be changed. Bets lock at kick-off (or 10 minutes after you log one with no kick-off time).'
-      using errcode = 'P0001';
+
+  if old.status = 'open' and now() >= bet_starts_at(old.selections, old.created_at) then
+    if tg_op = 'DELETE' then
+      raise exception 'This bet has already started, so it can''t be deleted. Bets lock at kick-off (or 10 minutes after you log one with no kick-off time).'
+        using errcode = 'P0001';
+    end if;
+    if new.stake is distinct from old.stake or new.stake_hidden is distinct from old.stake_hidden then
+      raise exception 'This bet has already started, so its stake can''t be changed. Bets lock at kick-off (or 10 minutes after you log one with no kick-off time).'
+        using errcode = 'P0001';
+    end if;
+    -- Moving it out of the group / hiding it would remove it from the board just like a delete.
+    if new.group_id is distinct from old.group_id or new.visibility is distinct from old.visibility or new.user_id is distinct from old.user_id then
+      raise exception 'This bet has already started, so it can''t be moved or hidden.'
+        using errcode = 'P0001';
+    end if;
   end if;
-  return new;
+
+  if tg_op = 'DELETE' then return old; else return new; end if;
 end;
 $$;
 
