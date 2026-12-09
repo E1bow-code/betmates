@@ -32,6 +32,8 @@ All 577 tests pass, and a two-friend flow (create group -> log -> friend taps in
 -> signs up -> joins -> logs -> winner of the week; Home shows mates' bets) passes in
 a browser. To ship: merge that branch to master (one publish).
 
+### Key takeaways
+
 1. **The real competitor is the WhatsApp group**, not another app. Friend betting
    already lives in group chats (Sporting Life, SBC News, Gambling Commission
    research). Slipmates has to be *where the group chat's best moments get kept
