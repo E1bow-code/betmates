@@ -18,6 +18,7 @@ import ReferralTierBadge from '../components/ReferralTierBadge.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import GroupColdStart from '../components/GroupColdStart.jsx'
 import WinnerOfTheWeek from '../components/WinnerOfTheWeek.jsx'
+import { BETS_CHANGED_EVENT } from '../lib/betEvents.js'
 import GroupConsensusCard from '../components/GroupConsensusCard.jsx'
 import { computeGroupConsensus } from '../utils/groupConsensus.js'
 import { shareOrCopy, groupInviteUrl } from '../lib/share.js'
@@ -114,6 +115,14 @@ export default function GroupFeedPage() {
     setMessages(null)
     refresh()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reset + refetch on a group change (see the reset comment above); refresh is recreated each render
+  }, [id])
+
+  // A bet just posted from the global + sheet while this page is already showing: reload.
+  useEffect(() => {
+    const onChanged = () => refresh()
+    window.addEventListener(BETS_CHANGED_EVENT, onChanged)
+    return () => window.removeEventListener(BETS_CHANGED_EVENT, onChanged)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh is recreated each render; rebinding on group change is enough
   }, [id])
 
   function refreshCurrentTab() {

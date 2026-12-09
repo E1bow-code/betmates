@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import * as dataStore from '../lib/dataStore.js'
 import { notifyGroup } from '../lib/notify.js'
+import { announceBetsChanged } from '../lib/betEvents.js'
 import { BOOKMAKERS } from '../lib/bookmakers.js'
 import { SPORT_LABEL } from '../lib/sportsConfig.js'
 import { parseOddsInput } from '../utils/oddsFormat.js'
@@ -272,6 +273,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
       analytics.capture('bet_logged', { sport, bookmaker, legs: 1, count: parsed.length })
       refreshUser()
       showToast(postedTo ? `Posted ${parsed.length} bets to ${groups.find((g) => g.id === postedTo)?.name ?? 'your group'}` : `Saved ${parsed.length} bets to Tracker`)
+      announceBetsChanged()
       onSaved?.({ groupId: postedTo })
       onClose()
     } catch (err) {
@@ -327,6 +329,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved }) {
       analytics.capture('bet_logged', { sport, bookmaker, legs: 1 + filledExtras.length })
       refreshUser()
       showToast(postedTo ? `Posted to ${groups.find((g) => g.id === postedTo)?.name ?? 'your group'}` : 'Saved to Tracker')
+      announceBetsChanged()
       onSaved?.({ groupId: postedTo })
       onClose()
     } catch (err) {
