@@ -204,3 +204,13 @@ test('leaderboardSports lists only sports with settled visible bets, busiest fir
   ]
   assert.deepEqual(leaderboardSports(posts), ['football', 'ufc'])
 })
+
+test('computeGroupLeaderboard leaves out a member whose only settled bet was void', () => {
+  const now = new Date().toISOString()
+  const posts = [
+    { userId: 'a', stake: 10, status: 'won', potentialReturn: 30, settledAt: now },
+    { userId: 'b', stake: 10, status: 'void', potentialReturn: 10, settledAt: now }
+  ]
+  const rows = computeGroupLeaderboard(posts, { a: 'Alex', b: 'Ben' }, 'all')
+  assert.deepEqual(rows.map((r) => r.name), ['Alex'])
+})

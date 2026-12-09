@@ -67,14 +67,6 @@ export default async (req) => {
       if (milestone) due.push({ userId: profile.id, milestone })
     }
 
-    // Mark every due user up front so a slow send can't cause the next run
-    // to double-fire before the update lands.
-    if (due.length) {
-      await Promise.all(
-        due.map((row) => supabase.from('profiles').update({ streak_milestone_notified: row.milestone }).eq('id', row.userId))
-      )
-    }
-
     // Daily "log a bet" streak - a different signal from the win-streak
     // `due` list above, so it's computed independently rather than folded
     // into it. Only fires once a day (the reminder-sent-date watermark,
@@ -96,12 +88,6 @@ export default async (req) => {
           })
         : []
 
-    if (dueDaily.length) {
-      await Promise.all(
-        dueDaily.map((p) => supabase.from('profiles').update({ streak_reminder_sent_date: today }).eq('id', p.id))
-      )
-    }
-
     if (!due.length && !dueDaily.length) return new Response(JSON.stringify({ sent: 0 }), { status: 200 })
 
     const allTargetIds = [...new Set([...due.map((row) => row.userId), ...dueDaily.map((p) => p.id)])]
@@ -112,7 +98,19 @@ export default async (req) => {
       subsByUser.get(sub.user_id).push(sub)
     }
 
-    const milestoneSends = due.flatMap((row) => {
+    // Only someone who can actually receive a push is marked as notified. These used to be
+    // marked BEFORE the subscription lookup, so a user with no push subscription yet was
+    // recorded as "told about their 5-win streak" and never got it once they turned push on.
+    // Marking still happens before the sends, so a slow send can't make the next run
+    // double-fire before the update lands.
+    const dueReachable = due.filter((row) => subsByUser.has(row.userId))
+    const dailyReachable = dueDaily.filter((p) => subsByUser.has(p.id))
+    await Promise.all([
+      ...dueReachable.map((row) => supabase.from('profiles').update({ streak_milestone_notified: row.milestone }).eq('id', row.userId)),
+      ...dailyReachable.map((p) => supabase.from('profiles').update({ streak_reminder_sent_date: today }).eq('id', p.id))
+    ])
+
+    const milestoneSends = dueReachable.flatMap((row) => {
       const userSubs = subsByUser.get(row.userId) ?? []
       const payload = JSON.stringify({
         title: `🔥 ${row.milestone}-win streak!`,
@@ -126,7 +124,7 @@ export default async (req) => {
       )
     })
 
-    const dailySends = dueDaily.flatMap((p) => {
+    const dailySends = dailyReachable.flatMap((p) => {
       const userSubs = subsByUser.get(p.id) ?? []
       const payload = JSON.stringify({
         title: `📅 ${p.streak_current_count}-day streak at risk`,
@@ -144,8 +142,8 @@ export default async (req) => {
     return new Response(
       JSON.stringify({
         sent: results.filter((r) => r.status === 'fulfilled').length,
-        marked: due.length,
-        dailyMarked: dueDaily.length
+        marked: dueReachable.length,
+        dailyMarked: dailyReachable.length
       }),
       { status: 200, headers: { 'content-type': 'application/json' } }
     )

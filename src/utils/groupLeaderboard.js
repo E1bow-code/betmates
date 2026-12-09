@@ -40,7 +40,10 @@ export function computeGroupLeaderboard(posts, memberNames, window = 'all', spor
         winStreak: streak.type === 'won' ? streak.count : 0
       }
     })
-    .filter((row) => row.settledCount > 0)
+    // decidedCount (won/lost), not settledCount: a void is a non-result, so a member whose only
+    // settled bet was voided isn't a contender yet (it showed them at £0 and counted them toward
+    // "two people settled" for winner of the week).
+    .filter((row) => row.decidedCount > 0)
     .sort((a, b) => b.profit - a.profit)
     .map((row, i) => ({ ...row, rank: i + 1 }))
 }
