@@ -12,10 +12,14 @@ the main use case.** A bet you placed at a bookmaker and scanned or typed into
 leaderboards only count bets posted from the **Odds-tab bet slip**, which needs
 you to pick the selection from our own odds board. So friends who scanned their
 real slips never appeared on the leaderboard. **Fixed and tested on a side branch,
-`claude/log-to-group` (commit 741c219) - not shipped.** The form now has a
+`claude/log-to-group` (commits 741c219 + 0fe2fc2) - not shipped.** The form now has a
 "Share with" control (defaults to your last-used or only group; "Just me" is one
 tap away; optional private stake), works for single bets, accumulators and
-scanned My Bets lists, and lands you in the group.
+scanned My Bets lists, and lands you in the group. A two-friend walkthrough
+(organiser creates a group and logs a bet; a friend taps the invite link, signs up,
+joins, sees it, logs their own; winner of the week appears) passes end to end. It
+also caught a second bug, fixed in 0fe2fc2: posting from the + sheet while already
+viewing that group left the feed stale until a manual refresh.
 
 1. **The real competitor is the WhatsApp group**, not another app. Friend betting
    already lives in group chats (Sporting Life, SBC News, Gambling Commission
