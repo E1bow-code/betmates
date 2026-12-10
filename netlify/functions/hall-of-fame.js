@@ -9,6 +9,7 @@ import { createClient } from '@supabase/supabase-js'
 import { cacheGet, cacheSet } from '../../src/lib/apiCache.js'
 import { computeLongestWinStreak, computeStats } from '../../src/utils/trackerStats.js'
 import { tipsterBadge } from '../../src/utils/tipsterBadge.js'
+import { betProfit } from '../../src/utils/betMoney.js'
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -72,9 +73,7 @@ export default async (_req) => {
     let sharpestTipster = null
     for (const { info, entries } of byUser.values()) {
       const profit = entries.reduce((sum, e) => {
-        if (e.status === 'won') return sum + (Number(e.potentialReturn) - Number(e.stake))
-        if (e.status === 'lost') return sum - Number(e.stake)
-        return sum
+        return sum + betProfit(e)
       }, 0)
       if (!topProfit || profit > topProfit.profit) topProfit = { ...info, profit }
 
@@ -84,9 +83,7 @@ export default async (_req) => {
       const monthEntries = entries.filter((e) => e.settledAt && new Date(e.settledAt) >= monthStart)
       if (monthEntries.length) {
         const monthProfit = monthEntries.reduce((sum, e) => {
-          if (e.status === 'won') return sum + (Number(e.potentialReturn) - Number(e.stake))
-          if (e.status === 'lost') return sum - Number(e.stake)
-          return sum
+          return sum + betProfit(e)
         }, 0)
         if (!monthTopProfit || monthProfit > monthTopProfit.profit) monthTopProfit = { ...info, profit: monthProfit }
       }

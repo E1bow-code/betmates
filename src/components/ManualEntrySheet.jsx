@@ -63,6 +63,8 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   const [groups, setGroups] = useState([])
   const [groupId, setGroupId] = useState('')
   const [hideStake, setHideStake] = useState(false)
+  // A bookmaker free bet / credit: stake isn't your money and isn't returned (see utils/betMoney.js).
+  const [freeBet, setFreeBet] = useState(false)
   const [error, setError] = useState(null)
   const [entries, setEntries] = useState(null)
   const runAsync = useAsyncAction()
@@ -161,15 +163,19 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
 
   const odds = parseOddsInput(oddsInput)
   const stakeNum = stake ? Number(stake) : null
+  // What this bet takes out of the user's own pocket - a free bet takes nothing, so it must not trip
+  // the spend limit or the "big stake" nudges.
+  const spendNum = freeBet ? 0 : stakeNum
+  const freeFlag = freeBet ? { freeBet: true } : {}
   const potentialReturn = stakeNum && odds ? Math.round(stakeNum * odds * 100) / 100 : null
   const periodSpend = useMemo(() => {
     if (!entries || !user.stakeLimitAmount) return null
     return sumStakesSince(entries, periodStart(user.stakeLimitPeriod))
   }, [entries, user.stakeLimitAmount, user.stakeLimitPeriod])
   const sanityCheckOn = user.notificationPrefs?.preBetSanityCheck ?? false
-  const lossChasing = sanityCheckOn ? detectLossChasing(entries, stakeNum) : null
-  const stakingWarning = sanityCheckOn ? stakingPlanWarning(user, stakeNum) : null
-  const bigStake = sanityCheckOn ? detectBigStake(entries, stakeNum) : null
+  const lossChasing = sanityCheckOn ? detectLossChasing(entries, spendNum) : null
+  const stakingWarning = sanityCheckOn ? stakingPlanWarning(user, spendNum) : null
+  const bigStake = sanityCheckOn ? detectBigStake(entries, spendNum) : null
 
   async function scanImage(file) {
     setScanning(true)
@@ -268,7 +274,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
       return
     }
     const totalStake = parsed.reduce((sum, b) => sum + (b.stakeN || 0), 0)
-    if (user.notificationPrefs?.stakeLimitHard && wouldExceedLimit({ periodSpend, stake: totalStake, amount: user.stakeLimitAmount })) {
+    if (user.notificationPrefs?.stakeLimitHard && wouldExceedLimit({ periodSpend, stake: freeBet ? 0 : totalStake, amount: user.stakeLimitAmount })) {
       setError(`These would take you over your £${Number(user.stakeLimitAmount).toFixed(2)} limit, which you've set as a hard limit.`)
       return
     }
@@ -292,7 +298,8 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
                 selection: l.selection,
                 odds: i === 0 ? b.price : 1,
                 bookmaker,
-                ...(multi ? { totalOnly: true } : {})
+                ...(multi ? { totalOnly: true } : {}),
+                ...(i === 0 ? freeFlag : {})
               })),
               stake: b.stakeN,
               potentialReturn: b.stakeN ? Math.round(b.stakeN * b.price * 100) / 100 : null
@@ -368,7 +375,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
     // Hard spend limit (opt-in): actually block the log once the period's over
     // the cap, rather than only warning. The soft warning above still shows for
     // everyone; this is the binding version.
-    if (user.notificationPrefs?.stakeLimitHard && wouldExceedLimit({ periodSpend, stake: stakeNum, amount: user.stakeLimitAmount })) {
+    if (user.notificationPrefs?.stakeLimitHard && wouldExceedLimit({ periodSpend, stake: spendNum, amount: user.stakeLimitAmount })) {
       setError(
         `This would take you over your £${Number(user.stakeLimitAmount).toFixed(2)} ${user.stakeLimitPeriod === 'monthly' ? 'monthly' : 'weekly'} limit. You've set that as a hard limit, so it's blocked until the ${user.stakeLimitPeriod === 'monthly' ? 'month' : 'week'} resets.`
       )
@@ -385,10 +392,10 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
         // right), flagged totalOnly so it doesn't print a made-up per-leg price.
         selections: filledExtras.length
           ? [
-              { event: event.trim(), market: market.trim(), selection: selection.trim(), odds, bookmaker, totalOnly: true },
+              { event: event.trim(), market: market.trim(), selection: selection.trim(), odds, bookmaker, totalOnly: true, ...freeFlag },
               ...filledExtras.map((l) => ({ event: l.event.trim(), market: l.market.trim(), selection: l.selection.trim(), odds: 1, bookmaker, totalOnly: true }))
             ]
-          : [{ event: event.trim(), market: market.trim(), selection: selection.trim(), odds, bookmaker }],
+          : [{ event: event.trim(), market: market.trim(), selection: selection.trim(), odds, bookmaker, ...freeFlag }],
         stake: stakeNum,
         potentialReturn
       })
@@ -589,12 +596,12 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
             (bigStake ||
               lossChasing ||
               stakingWarning ||
-              (user.stakeLimitAmount && periodSpend !== null && stakeNum > 0 && periodSpend + stakeNum > user.stakeLimitAmount)) && (
+              (user.stakeLimitAmount && periodSpend !== null && spendNum > 0 && periodSpend + spendNum > user.stakeLimitAmount)) && (
               <div className="sanity-check">
                 <p className="sanity-check-title icon-row">
                   <SparkIcon width={15} height={15} /> Heads-up
                 </p>
-                {user.stakeLimitAmount && periodSpend !== null && stakeNum > 0 && periodSpend + stakeNum > user.stakeLimitAmount && (
+                {user.stakeLimitAmount && periodSpend !== null && spendNum > 0 && periodSpend + spendNum > user.stakeLimitAmount && (
                   <div className="sanity-check-row">
                     <WarningIcon className="icon-lead" /> This would take you to £{(periodSpend + stakeNum).toFixed(2)} of your £
                     {Number(user.stakeLimitAmount).toFixed(2)} {user.stakeLimitPeriod === 'monthly' ? 'monthly' : 'weekly'} limit.
@@ -622,6 +629,10 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
             )}
           </>
           )}
+          <label className="field-check free-bet-toggle">
+            <input type="checkbox" checked={freeBet} onChange={(e) => setFreeBet(e.target.checked)} />
+            <span>This is a free bet (stake isn't returned, a loss costs nothing)</span>
+          </label>
           {groups.length > 0 && (
             <div className="share-with">
               <label className="field">

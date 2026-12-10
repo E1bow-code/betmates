@@ -42,6 +42,7 @@ import {
 } from './icons/Icons.jsx'
 import { summariseReactions } from '../utils/reactions.js'
 import { MoreIcon } from './icons/NavIcons.jsx'
+import { isFreeBet } from '../utils/betMoney.js'
 
 const POST_TAG_ICON = {
   horse: HorseIcon,
@@ -309,6 +310,7 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
   }
 
   const selections = post.selections
+  const freeBet = isFreeBet(post) // stake isn't returned: show winnings, not stake + winnings
   const combinedOdds = selections.length > 1 ? selections.reduce((acc, s) => acc * s.odds, 1) : null
   // A single-leg bet with a resolvable two-sided matchup (a fight/team game) gets
   // the MatchupBanner face-off + an accent event strip up top; anything else keeps
@@ -515,7 +517,7 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
                 <div className={`bet-card-stats${matchup ? ' bet-card-stats--framed' : ''}`}>
                   {post.stake ? (
                     <div className="bet-card-stat">
-                      <span className="bet-card-stat-label">Stake</span>
+                      <span className="bet-card-stat-label">{freeBet ? 'Free bet' : 'Stake'}</span>
                       <span className="bet-card-stat-value">{formatGBP(post.stake)}</span>
                     </div>
                   ) : null}
@@ -525,8 +527,8 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
                   </div>
                   {post.stake && post.potentialReturn ? (
                     <div className="bet-card-stat bet-card-stat--returns">
-                      <span className="bet-card-stat-label">Returns</span>
-                      <span className="bet-card-stat-value accent">{formatGBP(post.potentialReturn)}</span>
+                      <span className="bet-card-stat-label">{freeBet ? 'Winnings' : 'Returns'}</span>
+                      <span className="bet-card-stat-value accent">{formatGBP(freeBet ? post.potentialReturn - post.stake : post.potentialReturn)}</span>
                     </div>
                   ) : null}
                 </div>

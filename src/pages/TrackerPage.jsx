@@ -65,6 +65,7 @@ import {
 import { pendingSettlement } from '../utils/pendingSettlement.js'
 import { computeMonthlyPnl } from '../utils/monthlyPnl.js'
 import { MoreIcon } from '../components/icons/NavIcons.jsx'
+import { isFreeBet, withoutFreeBet } from '../utils/betMoney.js'
 
 const BADGE_ICON = {
   flame: FlameIcon,
@@ -219,7 +220,7 @@ export default function TrackerPage() {
         userId: user.id,
         sport: entry.sport,
         marketType: entry.marketType,
-        selections: entry.selections,
+        selections: withoutFreeBet(entry.selections), // a free bet can't be re-used
         stake: entry.stake,
         potentialReturn: entry.potentialReturn
       })
@@ -553,7 +554,7 @@ export default function TrackerPage() {
                   )}
                   {entry.stake ? (
                     <div className="race-card-meta">
-                      {formatGBP(entry.stake)} staked{entry.potentialReturn ? ` · returns ${formatGBP(entry.potentialReturn)}` : ''}
+                      {isFreeBet(entry) ? `${formatGBP(entry.stake)} free bet` : `${formatGBP(entry.stake)} staked`}{entry.potentialReturn ? ` · ${isFreeBet(entry) ? 'winnings' : 'returns'} ${formatGBP(isFreeBet(entry) ? entry.potentialReturn - entry.stake : entry.potentialReturn)}` : ''}
                     </div>
                   ) : null}
                   {clv ? <ClvTag clv={clv} /> : lineValue ? <LineValueTag lv={lineValue} /> : null}

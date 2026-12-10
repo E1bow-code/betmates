@@ -1,11 +1,9 @@
+import { atRisk, betProfit } from './betMoney.js'
+
 export function computeStats(entries) {
   const settled = entries.filter((e) => e.stake && ['won', 'lost', 'void'].includes(e.status))
-  const staked = settled.reduce((sum, e) => sum + Number(e.stake), 0)
-  const profit = settled.reduce((sum, e) => {
-    if (e.status === 'won') return sum + (Number(e.potentialReturn) - Number(e.stake))
-    if (e.status === 'lost') return sum - Number(e.stake)
-    return sum
-  }, 0)
+  const staked = settled.reduce((sum, e) => sum + atRisk(e), 0)
+  const profit = settled.reduce((sum, e) => sum + betProfit(e), 0)
   const decided = settled.filter((e) => e.status === 'won' || e.status === 'lost')
   const won = decided.filter((e) => e.status === 'won').length
   const winRate = decided.length ? Math.round((won / decided.length) * 100) : null
@@ -59,7 +57,7 @@ export function computeBestWeek(entries) {
   const byWeek = new Map()
   for (const e of settled) {
     const key = utcWeekStartIso(e.settledAt)
-    const profit = e.status === 'won' ? Number(e.potentialReturn) - Number(e.stake) : e.status === 'lost' ? -Number(e.stake) : 0
+    const profit = betProfit(e)
     byWeek.set(key, (byWeek.get(key) ?? 0) + profit)
   }
   let best = null

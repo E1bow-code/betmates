@@ -4,16 +4,10 @@
 // and side-effect-free; returns null when there's nothing settled this week
 // so the card can just not render.
 import { computeStats } from './trackerStats.js'
+import { betProfit } from './betMoney.js'
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
 
-// Net profit on a single settled bet, same rules computeStats uses: a win
-// pays the return minus the stake, a loss costs the stake, a void is neutral.
-function betProfit(post) {
-  if (post.status === 'won') return Number(post.potentialReturn) - Number(post.stake)
-  if (post.status === 'lost') return -Number(post.stake)
-  return 0
-}
 
 export function computeGroupRecap(posts, memberNames = {}, now = Date.now()) {
   const since = now - WEEK_MS

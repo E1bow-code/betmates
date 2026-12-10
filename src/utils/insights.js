@@ -1,6 +1,7 @@
 import { SPORT_LABEL } from '../lib/sportsConfig.js'
 import { moneyLeftOnTable } from './lineValue.js'
 import { clvSummary } from './clv.js'
+import { betProfit } from './betMoney.js'
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
@@ -16,7 +17,7 @@ export function computeBettingStyle(entries) {
   const decided = entries.filter((e) => e.stake && e.settledAt && (e.status === 'won' || e.status === 'lost'))
   if (decided.length < 4) return null
 
-  const profitOf = (e) => (e.status === 'won' ? Number(e.potentialReturn) - Number(e.stake) : -Number(e.stake))
+  const profitOf = betProfit
   const profits = decided.map(profitOf)
   const avgProfit = profits.reduce((sum, p) => sum + p, 0) / profits.length
   const variance = profits.reduce((sum, p) => sum + (p - avgProfit) ** 2, 0) / profits.length
@@ -42,7 +43,7 @@ export function computeInsights(entries, closes = {}) {
 
   const settled = entries.filter((e) => e.stake && e.settledAt && ['won', 'lost', 'void'].includes(e.status))
   const decided = settled.filter((e) => e.status === 'won' || e.status === 'lost')
-  const profitOf = (e) => (e.status === 'won' ? Number(e.potentialReturn) - Number(e.stake) : e.status === 'lost' ? -Number(e.stake) : 0)
+  const profitOf = betProfit
 
   // Best day to bet - grouped by the day the bet was PLACED (createdAt),
   // not settled, since this is about a betting habit, not a settlement

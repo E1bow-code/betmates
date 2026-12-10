@@ -4,6 +4,8 @@
 // rather than P&L alone. Opt-in: renders nothing without a bankroll figure
 // set (see AccountPage.jsx's "Bankroll & staking plan" section), same
 // silent-absence contract PnlChart already uses for <2 settled bets.
+import { betProfit } from '../utils/betMoney.js'
+
 
 export default function BankrollChart({ entries, bankrollAmount }) {
   if (!bankrollAmount) return null
@@ -19,8 +21,7 @@ export default function BankrollChart({ entries, bankrollAmount }) {
   const points = [
     start,
     ...settled.map((e) => {
-      if (e.status === 'won') running += Number(e.potentialReturn) - Number(e.stake)
-      else if (e.status === 'lost') running -= Number(e.stake)
+      running += betProfit(e)
       return running
     })
   ]

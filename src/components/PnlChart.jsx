@@ -1,6 +1,8 @@
 // Cumulative P&L over time as a plain inline SVG line - no charting
 // library, just enough to show the shape of a run (streaks, drawdowns)
 // that the four stat tiles above it can't convey on their own.
+import { betProfit } from '../utils/betMoney.js'
+
 
 export default function PnlChart({ entries }) {
   const settled = entries
@@ -11,8 +13,7 @@ export default function PnlChart({ entries }) {
 
   let running = 0
   const points = settled.map((e) => {
-    if (e.status === 'won') running += Number(e.potentialReturn) - Number(e.stake)
-    else if (e.status === 'lost') running -= Number(e.stake)
+    running += betProfit(e)
     return running
   })
 
