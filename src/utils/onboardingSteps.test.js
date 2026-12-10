@@ -34,3 +34,13 @@ test('missing argument object is treated as nothing done', () => {
   assert.equal(out.doneCount, 0)
   assert.equal(out.complete, false)
 })
+
+test('computeOnboardingSteps drops the follow step when stranger surfaces are parked', () => {
+  const all = computeOnboardingSteps({ hasBet: true, inGroup: true })
+  assert.equal(all.total, 3)
+  assert.equal(all.complete, false)
+  const friendsOnly = computeOnboardingSteps({ hasBet: true, inGroup: true, includeFollow: false })
+  assert.equal(friendsOnly.total, 2)
+  assert.deepEqual(friendsOnly.steps.map((s) => s.key), ['group', 'bet'])
+  assert.equal(friendsOnly.complete, true)
+})

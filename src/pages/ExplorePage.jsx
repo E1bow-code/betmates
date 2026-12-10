@@ -8,7 +8,7 @@ import { formatRelativeTime } from '../utils/format.js'
 import { LEADERBOARD_WINDOWS, isWithinWindow } from '../utils/dateWindows.js'
 import { computeTipsterRankings } from '../utils/tipsters.js'
 import { leaderboardSports } from '../utils/groupLeaderboard.js'
-import { SHOW_EXTRAS } from '../lib/features.js'
+import { SHOW_EXTRAS, SHOW_PUBLIC } from '../lib/features.js'
 import SportChips from '../components/SportChips.jsx'
 import { computeBookmakerScoreboard } from '../utils/bookmakerScoreboard.js'
 import { computeTrendingPicks } from '../utils/trending.js'
@@ -148,6 +148,8 @@ export default function ExplorePage() {
         <div className="topbar-row">
           <h1>Leaderboards</h1>
         </div>
+        {/* One tab left when the stranger-facing ones are parked - a lone pill filters nothing. */}
+        {(SHOW_PUBLIC || SHOW_EXTRAS) && (
         <div className="sport-switcher">
           <button
             className={(tab === 'leaderboard' ? CHIP_PILL_ACTIVE + ' sport-pill active' : CHIP_PILL + ' sport-pill') + ' icon-row'}
@@ -155,6 +157,8 @@ export default function ExplorePage() {
           >
             <TrophyIcon width={14} height={14} /> Leaderboard
           </button>
+          {SHOW_PUBLIC && (
+            <>
           <button
             className={(tab === 'tipsters' ? CHIP_PILL_ACTIVE + ' sport-pill active' : CHIP_PILL + ' sport-pill') + ' icon-row'}
             onClick={() => setTab('tipsters')}
@@ -167,6 +171,8 @@ export default function ExplorePage() {
           >
             <BankIcon width={14} height={14} /> Bookmakers
           </button>
+            </>
+          )}
           {SHOW_EXTRAS && (
             <>
           <button
@@ -181,6 +187,7 @@ export default function ExplorePage() {
             </>
           )}
         </div>
+        )}
       </div>
 
       {tab === 'leaderboard' && (

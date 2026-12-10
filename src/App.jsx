@@ -9,7 +9,7 @@ import { QuickAddProvider, useQuickAdd } from './context/QuickAddContext.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import BottomNav from './components/BottomNav.jsx'
 import DemoBanner from './components/DemoBanner.jsx'
-import { SHOW_EXTRAS } from './lib/features.js'
+import { SHOW_EXTRAS, SHOW_PUBLIC } from './lib/features.js'
 import MoreMenu from './components/MoreMenu.jsx'
 import AppHeader from './components/AppHeader.jsx'
 import RouteTitle from './components/RouteTitle.jsx'
@@ -376,7 +376,7 @@ function Shell() {
                   <Route path="/coach" element={<Navigate to="/dashboard" replace />} />
                   <Route path="/groups" element={<GroupsHomePage />} />
                   <Route path="/groups/:id" element={<GroupFeedPage />} />
-                  <Route path="/groups/discover" element={<GroupsDiscoverPage />} />
+                  <Route path="/groups/discover" element={SHOW_PUBLIC ? <GroupsDiscoverPage /> : <Navigate to="/groups" replace />} />
                   <Route path="/friends" element={<FriendsPage />} />
                   <Route path="/join/:code" element={<JoinGroupPage />} />
                   <Route path="/challenge/:code" element={<ChallengePage />} />

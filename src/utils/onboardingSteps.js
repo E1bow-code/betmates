@@ -7,7 +7,7 @@
 // no leaderboard to look at), then the zero-friction first bet, and following is
 // the lightest-touch step people skip if it's asked too early. This card is the
 // ONE onboarding path - the old modal tour was removed.
-export function computeOnboardingSteps({ hasBet, inGroup, followsSomeone } = {}) {
+export function computeOnboardingSteps({ hasBet, inGroup, followsSomeone, includeFollow = true } = {}) {
   const steps = [
     {
       key: 'group',
@@ -30,7 +30,7 @@ export function computeOnboardingSteps({ hasBet, inGroup, followsSomeone } = {})
       body: 'Fill your feed with the picks of people you actually bet against.',
       cta: 'Browse people'
     }
-  ]
+  ].filter((step) => includeFollow || step.key !== 'follow') // 'follow' only exists with the public surfaces (SHOW_PUBLIC)
   const doneCount = steps.filter((s) => s.done).length
   return {
     steps,

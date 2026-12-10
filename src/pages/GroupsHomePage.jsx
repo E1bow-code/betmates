@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { SHOW_PUBLIC } from '../lib/features.js'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useActivity } from '../context/ActivityContext.jsx'
@@ -64,9 +65,11 @@ export default function GroupsHomePage() {
       </div>
 
       <div className="group-actions">
-        <Link to="/groups/discover" className="btn btn-ghost btn-small icon-row">
-          <SearchIcon width={14} height={14} /> Find a group
-        </Link>
+        {SHOW_PUBLIC && (
+          <Link to="/groups/discover" className="btn btn-ghost btn-small icon-row">
+            <SearchIcon width={14} height={14} /> Find a group
+          </Link>
+        )}
         {groups && groups.length > 1 && (
           <button className="btn btn-ghost btn-small icon-row" onClick={() => setShowGroupCompare(true)}>
             <SwordsIcon width={15} height={15} /> Compare groups

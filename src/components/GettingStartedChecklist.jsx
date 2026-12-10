@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useBetSlip } from '../context/BetSlipContext.jsx'
 import * as dataStore from '../lib/dataStore.js'
+import { SHOW_PUBLIC } from '../lib/features.js'
 import { computeOnboardingSteps } from '../utils/onboardingSteps.js'
 import { CheckIcon, ArrowUpRightIcon } from './icons/Icons.jsx'
 
@@ -40,7 +41,7 @@ export default function GettingStartedChecklist({ user, entries }) {
   // Hold space until we know all three signals, then only render while the
   // user is new, undismissed, and has something left to do.
   if (dismissed || !isNew || signals === null) return null
-  const { steps, doneCount, total, complete } = computeOnboardingSteps({ hasBet, ...signals })
+  const { steps, doneCount, total, complete } = computeOnboardingSteps({ hasBet, ...signals, includeFollow: SHOW_PUBLIC })
   if (complete) return null
 
   function dismiss() {

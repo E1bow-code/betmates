@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useQuickAdd } from '../context/QuickAddContext.jsx'
-import { SHOW_EXTRAS } from '../lib/features.js'
+import { SHOW_EXTRAS, SHOW_PUBLIC } from '../lib/features.js'
 import * as dataStore from '../lib/dataStore.js'
 import { computeStreak } from '../utils/trackerStats.js'
 import { computeGroupLeaderboard, computeGroupClvLeaderboard } from '../utils/groupLeaderboard.js'
@@ -127,11 +127,15 @@ export default function HomePage() {
           <Avatar name={user.displayName} photoUrl={user.avatarUrl} size={36} />
           <span className="home-composer-placeholder">Log a bet you've placed…</span>
         </button>
-        <button type="button" className="home-record-tip-btn" onClick={() => setShowRecorder(true)} aria-label="Record a tip">
-          <VideoIcon />
-        </button>
+        {SHOW_PUBLIC && (
+          <button type="button" className="home-record-tip-btn" onClick={() => setShowRecorder(true)} aria-label="Record a tip">
+            <VideoIcon />
+          </button>
+        )}
       </div>
 
+      {SHOW_PUBLIC && (
+        <>
       <div className="mode-switcher">
         <button className={feedFilter === 'all' ? 'mode-tab active' : 'mode-tab'} onClick={() => setFeedFilter('all')}>
           All
@@ -142,8 +146,10 @@ export default function HomePage() {
       </div>
 
       <PublicFeedView ref={publicFeedViewRef} filter={feedFilter} />
+        </>
+      )}
 
-      {showRecorder && (
+      {SHOW_PUBLIC && showRecorder && (
         <VideoRecorder
           onClose={() => setShowRecorder(false)}
           onPosted={() => {

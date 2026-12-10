@@ -19,6 +19,14 @@ export function hasPlus(user) {
   return !MONETISATION_ENABLED || Boolean(user?.isPremium)
 }
 
+// Stranger-facing surfaces are PARKED for the friends-only launch: the public "Everyone's picks" feed
+// on Home (+ the record-a-tip video button), Explore's Tipsters and Bookmakers tabs, Discover groups,
+// and the "follow a mate" onboarding step. A friends' leaderboard doesn't need them, an empty public
+// feed looks dead, and tipster-style content is treated as advertising by the ASA. UI only - the
+// database still allows reading public posts (see supabase/schema.sql). Build with
+// VITE_SHOW_PUBLIC=true to bring them all back.
+export const SHOW_PUBLIC = import.meta.env?.VITE_SHOW_PUBLIC === 'true'
+
 // "Continue with Google" needs the Google provider enabled in Supabase first
 // (docs/google-sign-in.md) - until then the button would just show an error, so
 // it stays hidden. Build with VITE_GOOGLE_SIGNIN=true once that's done.
