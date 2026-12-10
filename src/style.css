@@ -171,6 +171,13 @@ html, body {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   line-height: 1.4;
+  /* iPhone: stop the text-size bump on rotate, and never let the page pan sideways. `clip` (iOS 16+)
+     rather than `hidden` because hidden turns body into a scroll container and breaks the sticky header. */
+  -webkit-text-size-adjust: 100%;
+  overflow-x: hidden;
+}
+@supports (overflow: clip) {
+  html, body { overflow-x: clip; }
 }
 
 /* Chip/badge system - Phase 2 of the token migration. Before this, ~10
@@ -375,8 +382,11 @@ body.slip-bar-open .app-content {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 0 -12px var(--space-10);
-  padding: var(--space-10) var(--space-14);
+  /* The pinned header slides under the iPhone status bar (black-translucent) unless it covers the
+     safe area itself: pull it up into .app-content's top padding and pad it back down by the same
+     amount. Net layout when not pinned is unchanged. */
+  margin: calc(-1 * env(safe-area-inset-top, 0px)) -12px var(--space-10);
+  padding: calc(env(safe-area-inset-top, 0px) + var(--space-10)) var(--space-14) var(--space-10);
   position: sticky;
   top: 0;
   z-index: 15;
@@ -5381,3 +5391,17 @@ a.btn,
 
 /* Members tab: how recently each person has logged a bet. */
 .member-activity { margin-left: var(--space-8); font-size: 0.72rem; color: var(--text-dim); }
+
+/* iPhone Safari zooms the whole page when you focus a text field under 16px, and in the installed app
+   that zoom sticks - the screen ends up wider than the phone and has to be panned. 16px stops it.
+   Touch devices only, so desktop keeps the denser size. */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea,
+  .field input,
+  .field select,
+  .field textarea {
+    font-size: 16px;
+  }
+}
