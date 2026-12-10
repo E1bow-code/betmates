@@ -5434,3 +5434,5 @@ a.btn,
 /* "Paste a bet link" under the scanner, and the Open bet link on a bet card. */
 .bet-link-paste { margin-top: var(--space-10); }
 .selection-bet-link { color: var(--accent); font-size: var(--text-sm); font-weight: 600; text-decoration: underline; margin-left: var(--space-8); }
+
+.scan-cta-paste { margin-bottom: var(--space-6); }

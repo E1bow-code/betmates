@@ -247,6 +247,41 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
     )
   }
 
+  // The phone's Share sheet (Bet365's Share button, a screenshot's Share, anything) has a "Copy" action.
+  // A web app can't appear in the iPhone share sheet, but it can read what was copied - on a tap, which
+  // is what makes iOS show its own "Paste" confirmation. An image goes to the slip scanner; a link goes
+  // to the bet-link box.
+  async function pasteFromClipboard() {
+    if (!navigator.clipboard?.read) {
+      showToast("This browser can't paste images - use Choose a photo")
+      return
+    }
+    try {
+      const items = await navigator.clipboard.read()
+      for (const item of items) {
+        const imageType = item.types.find((t) => t.startsWith('image/'))
+        if (imageType) {
+          const blob = await item.getType(imageType)
+          await scanImage([new File([blob], 'pasted-slip', { type: imageType })])
+          return
+        }
+      }
+      for (const item of items) {
+        if (item.types.includes('text/plain')) {
+          const text = await (await item.getType('text/plain')).text()
+          if (text.trim()) {
+            handleBetLink(text)
+            return
+          }
+        }
+      }
+      showToast('Nothing to paste - copy the bet image from the Share menu first')
+    } catch {
+      // Permission refused / dismissed the Paste prompt - not an error worth a scary message.
+      showToast("Couldn't paste - copy the bet image from the Share menu, then tap again")
+    }
+  }
+
   async function scanImage(fileOrFiles) {
     const files = (Array.isArray(fileOrFiles) ? fileOrFiles : [fileOrFiles]).filter(Boolean)
     setScanning(true)
@@ -526,6 +561,9 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
               : 'Choose a photo'}
             <input type="file" accept="image/*" multiple onChange={handleScan} disabled={scanning} className="scan-cta-input" />
           </label>
+          <button type="button" className="btn btn-ghost scan-cta-paste" onClick={pasteFromClipboard} disabled={scanning}>
+            Paste a copied screenshot
+          </button>
           {rawText && (
             <details className="ocr-raw-text" open={scanEmptyGuess}>
               <summary>Recognised text - odds/stake below are a guess, copy the rest in yourself</summary>
