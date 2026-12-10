@@ -20,6 +20,7 @@ import GroupColdStart from '../components/GroupColdStart.jsx'
 import WinnerOfTheWeek from '../components/WinnerOfTheWeek.jsx'
 import PushPrompt from '../components/PushPrompt.jsx'
 import { BETS_CHANGED_EVENT } from '../lib/betEvents.js'
+import { memberActivity, activityLabel, quietMembers, nudgeText } from '../utils/memberActivity.js'
 import GroupConsensusCard from '../components/GroupConsensusCard.jsx'
 import { computeGroupConsensus } from '../utils/groupConsensus.js'
 import { shareOrCopy, groupInviteUrl, whatsappUrl } from '../lib/share.js'
@@ -233,6 +234,11 @@ export default function GroupFeedPage() {
       setRemovingId(null)
     }
   }
+
+  // Who's been logging (Members tab): per-person label, plus who to nudge. Cheap - one pass over this group's posts.
+  const activityRows = memberActivity(posts ?? [], members)
+  const activityByMember = Object.fromEntries(activityRows.map((r) => [r.id, r]))
+  const quiet = quietMembers(activityRows, user.id)
 
   async function handleShareInvite() {
     let result
@@ -484,6 +490,7 @@ export default function GroupFeedPage() {
                       </span>
                     </UserLink>
                   )}
+                  {activityByMember[m.id] && <span className="member-activity">{activityLabel(activityByMember[m.id])}</span>}
                 </span>
                 {isCreator && m.id !== user.id && (
                   <button
@@ -497,6 +504,19 @@ export default function GroupFeedPage() {
               </div>
             ))}
           </div>
+
+          {isCreator && quiet.length > 0 && (
+            <div className="group-actions">
+              <a
+                className="btn btn-secondary btn-small"
+                href={whatsappUrl(nudgeText(group?.name ?? 'Our group', quiet, group ? groupInviteUrl(group.inviteCode) : ''))}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Nudge {quiet.length === 1 ? quiet[0].name : `${quiet.length} quiet mates`} on WhatsApp
+              </a>
+            </div>
+          )}
 
           <div className="group-actions">
             <button className="btn btn-secondary btn-small" onClick={handleShareInvite}>

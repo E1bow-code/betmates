@@ -5378,3 +5378,6 @@ a.btn,
 
 /* Account -> Pause all notifications. */
 .pause-notifications-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
+
+/* Members tab: how recently each person has logged a bet. */
+.member-activity { margin-left: var(--space-8); font-size: 0.72rem; color: var(--text-dim); }
