@@ -5,10 +5,10 @@ import { useBetSlip } from '../context/BetSlipContext.jsx'
 import { useEscapeKey } from '../lib/useEscapeKey.js'
 import { useDelayedClose } from '../lib/useDelayedClose.js'
 import { HomeIcon, SocialIcon, TrackerIcon, AccountIcon, PlusIcon } from './icons/NavIcons.jsx'
-import { FlameIcon } from './icons/Icons.jsx'
+import { FlameIcon, TrophyIcon } from './icons/Icons.jsx'
 import { backdropDismissProps } from '../lib/sheetDismiss.js'
 
-// Home / Mates / + / Tracker / You - Alerts moved to the notification bell
+// Home / Mates / + / Ranks / Tracker / You - Alerts moved to the notification bell
 // in AppHeader.jsx. Tracker used to have no nav slot at all (only a teaser
 // link buried in Account) despite being the app's core "how am I doing"
 // view, so it takes the slot Discover previously held; Discover moved to
@@ -17,7 +17,10 @@ const LEFT_TABS = [
   { to: '/dashboard', label: 'Home', Icon: HomeIcon },
   { to: '/groups', label: 'Mates', Icon: SocialIcon }
 ]
+// Leaderboards ("Ranks") is a main tab, not a More-menu item: who's the best bettor, per sport, is
+// half the reason to open the app. Short label because six slots share a phone-width bar.
 const RIGHT_TABS = [
+  { to: '/explore', label: 'Ranks', Icon: TrophyIcon },
   { to: '/tracker', label: 'Tracker', Icon: TrackerIcon },
   { to: '/account', label: 'You', Icon: AccountIcon }
 ]

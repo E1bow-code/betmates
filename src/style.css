@@ -5425,3 +5425,8 @@ a.btn,
 
 /* A leaderboard category nobody has results in yet: still tappable, just quieter. */
 .mode-tab.is-empty:not(.active) { opacity: 0.6; }
+
+/* Five tabs plus the + button share a phone-width bar: tighten the per-tab side padding so labels fit. */
+@media (max-width: 480px) {
+  .bottom-nav-item { padding-left: var(--space-6); padding-right: var(--space-6); }
+}
