@@ -171,3 +171,68 @@ test('detectBookmaker leaves the dropdown alone when unsure or ambiguous', () =>
   assert.equal(detectBookmaker(undefined), null)
   assert.equal(detectBookmaker('Money Back special offer'), null) // no ": 1" counter
 })
+
+// Real OCR output from two Paddy Power screenshots of the same bet-builder (3 legs, boosted).
+const PP_BUILDER_CARD = `Bet Builder (3 legs) 1634+ 1.28/1
+AC Milan v Sunderland
+20:00 Today
+AC Milan And Draw
+Double Chance
+Under 3.5 Goals
+Over/Under 3.5 Goals
+Over 3.5 Corners
+Home Total Corners 3.5
+Stake Potential Returns
+£10.00 £22.85
+Power up Boosted £2.57
+Cash Out £10.00 B
+© Add to betslip Bet ID: 0/16812467/0000462
+`
+const PP_BUILDER_RECEIPT = `14:28 wl Teo
+« PP 1 ®
+° © Money Back: 1
+® Nice one! Your bet’s on
+Total stake: £10.00
+Promotion used: ‘Power Up
+Boosted £2.57
+VV Hide the bet receipt
+BET BUILDER
+Bet Builder (3 legs) 1.28/1
+AC Milan v Sunderland
+AC Milan And Draw - Double Chance
+Under 3.5 Goals - Over/Under 3.5 Goals
+Over 3.5 Corners - Home Total Corners 3.5
+Stake: £10.00
+Potential returns: £22.85
+Boosted £2.57
+FEE D Fancy your bet?
+b Post it to The Feed and see who backs it too.
+Reuse these bets
+Close Bet Receipt
+`
+
+for (const [name, text] of [['bet card', PP_BUILDER_CARD], ['bet receipt', PP_BUILDER_RECEIPT]]) {
+  test(`Paddy Power bet builder ${name}: one bet, three legs, real price and stake`, () => {
+    const g = parseSlipText(text)
+    // "1.28/1" is 2.28 (not "28/1" = 29); the slip's £22.85 return on £10 pins it to 2.285.
+    assert.equal(g.odds, 2.285)
+    assert.equal(g.stake, 10)
+    assert.equal(g.legs.length, 3)
+    assert.deepEqual(g.legs[0], { event: 'AC Milan v Sunderland', selection: 'AC Milan And Draw', market: 'Double Chance' })
+    assert.deepEqual(g.legs[1], { event: 'AC Milan v Sunderland', selection: 'Under 3.5 Goals', market: 'Over/Under 3.5 Goals' })
+    assert.deepEqual(g.legs[2], { event: 'AC Milan v Sunderland', selection: 'Over 3.5 Corners', market: 'Home Total Corners 3.5' })
+    const bets = groupLegsByEvent(g.legs)
+    assert.equal(bets.length, 1) // one bet builder, not three bets
+    assert.equal(bets[0].legs.length, 3)
+  })
+}
+
+test('the bet id is not mistaken for a price, and a decimal-numerator price is not read from its tail', () => {
+  assert.equal(parseSlipText('Bet Builder 1.28/1\nBet ID: 0/16812467/0000462').odds, 2.28)
+  assert.equal(parseSlipText('Selection 3.5/1').odds, 4.5)
+})
+
+test('receipt furniture after a leg is not swallowed as a leg', () => {
+  const g = parseSlipText('Lincoln v Stoke\nLincoln to win - Match Result\nDraw - Double Chance\nStake: £5.00\nPotential returns: £12.00')
+  assert.equal(g.legs.length, 2)
+})

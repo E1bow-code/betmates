@@ -205,7 +205,9 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
         // A bookmaker's My Bets list is one card per bet, so separate bets is the usual case;
         // the user can flip to "one accumulator" with a tap if that's what it is.
         setScannedLegs(guess.legs)
-        setBets(groupLegsByEvent(guess.legs).map((b) => ({ ...b, odds: '', stake: '' })))
+        // One event = one bet (a bet builder): the slip's own price and stake belong to it.
+        const grouped = groupLegsByEvent(guess.legs)
+        setBets(grouped.map((b) => ({ ...b, odds: grouped.length === 1 && guess.odds ? String(guess.odds) : '', stake: grouped.length === 1 && guess.stake ? String(guess.stake) : '' })))
       }
       // A racing slip's small, busy print reads far worse than a clean
       // football fixture line, so an empty guess here is common, not rare -
@@ -481,8 +483,9 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
           {bets ? (
             <div className="separate-bets">
               <p className="hint legs-note">
-                Found {bets.length} {bets.length === 1 ? 'bet' : 'separate bets'} on that screen. Paddy Power's list doesn't show
-                prices or stakes, so add each bet's odds (and stake) from the bet itself.{' '}
+                {bets.length === 1 && bets[0].odds
+                  ? `Found one bet with ${bets[0].legs.length} selections. Check the price and stake below.`
+                  : `Found ${bets.length} ${bets.length === 1 ? 'bet' : 'separate bets'} on that screen. A bookmaker's list often doesn't show prices or stakes, so add each bet's odds (and stake) from the bet itself.`}{' '}
                 <button type="button" className="link-button" onClick={() => setBets(null)}>
                   Actually it's one accumulator
                 </button>

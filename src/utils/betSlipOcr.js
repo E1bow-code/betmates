@@ -6,7 +6,9 @@
 // worst case every guess is null and the form just starts blank, same as
 // opening it directly.
 
-const FRACTION_RE = /\b(\d{1,3})\s*\/\s*(\d{1,3})\b/g
+// Paddy Power prints bet-builder prices with a DECIMAL numerator ("1.28/1" = 2.28). The lookbehind
+// stops "28/1" being read out of the middle of it (that gave odds of 29), or a slice of a bet id.
+const FRACTION_RE = /(?<![\d./])(\d{1,3}(?:\.\d{1,2})?)\s*\/\s*(\d{1,3})\b/g
 // Excludes a number immediately preceded by "£" so a stake like "£10.00"
 // isn't also guessed as the odds.
 const DECIMAL_ODDS_RE = /(?<!£)(?<!£\s)\b([1-9]\d{0,2}\.\d{1,2})\b/
@@ -34,6 +36,13 @@ const PRICE_END = /\s(\d{1,3}\s*\/\s*\d{1,3}|\d{1,3}\.\d{1,2})$/
 //   Both Teams To Score
 // Returns [{ event, selection, market }]. Only ever returns 2+ legs - one leg is
 // better handled by the single-selection guess in parseSlipText.
+const DASH_LEG = /^(.{2,}?)\s+[-–—]\s+(.{2,})$/
+// A line that could be part of a leg, as opposed to the receipt furniture around it.
+const NOT_A_LEG = /£|^(stake|potential|returns?|total|cash\s*out|boosted|power\s*up|promotion|bet\s*id|add\s+to|hide|close|reuse|fancy)\b|\d{1,3}\s*\/\s*\d{1,3}$/i
+function isLegLine(line) {
+  return !NOT_A_LEG.test(line) && !TIMING_LINE.test(line)
+}
+
 export function parseLegs(lines) {
   const legs = []
   for (let i = 0; i < lines.length; i++) {
@@ -42,7 +51,16 @@ export function parseLegs(lines) {
     const event = lines[i].trim()
     let j = i + 1
     while (j < lines.length && TIMING_LINE.test(lines[j])) j++
-    while (j + 1 < lines.length && !EVENT_LINE.test(lines[j]) && MARKET_WORDS.test(lines[j + 1]) && !MARKET_WORDS.test(lines[j])) {
+    // "Selection - Market" on one line (a bet receipt: "Under 3.5 Goals - Over/Under 3.5 Goals").
+    while (j < lines.length && isLegLine(lines[j]) && DASH_LEG.test(lines[j])) {
+      const [, selection, market] = lines[j].match(DASH_LEG)
+      legs.push({ event, selection: selection.trim(), market: market.trim() })
+      j++
+    }
+    // Selection on one line, market on the next. The selection may itself contain market words
+    // ("Under 3.5 Goals" over "Over/Under 3.5 Goals"), so rather than demanding it doesn't, stop at
+    // anything that is clearly furniture (stake/returns/cash out/prices/£).
+    while (j + 1 < lines.length && isLegLine(lines[j]) && !EVENT_LINE.test(lines[j]) && isLegLine(lines[j + 1]) && MARKET_WORDS.test(lines[j + 1]) && lines[j] !== lines[j + 1]) {
       legs.push({ event, selection: lines[j], market: lines[j + 1] })
       j += 2
     }
@@ -58,7 +76,7 @@ export function parseLegs(lines) {
 const BOOKMAKER_CUES = [
   ['Bet365', /bet\s*365/i],
   ['William Hill', /william\s*hill/i],
-  ['Paddy Power', /paddy\s*power|money\s*back\s*:\s*\d/i],
+  ['Paddy Power', /paddy\s*power|money\s*back\s*:\s*\d|\bpower\s*up\b/i],
   ['Sky Bet', /sky\s*bet/i],
   ['Betfair', /betfair/i],
   ['Ladbrokes', /ladbrokes/i],
@@ -141,6 +159,11 @@ export function parseSlipText(rawText) {
     if (returnsAmount != null) returns = returnsAmount
     break
   }
+  // Receipts put it on one line: "Potential returns: £22.85".
+  if (returns === null) {
+    const r = text.match(/(?:potential\s+returns?|to\s+return|possible\s+winnings)[^\d\n£]{0,6}£\s*(\d+(?:\.\d{1,2})?)/i)
+    if (r) returns = Number(r[1])
+  }
   // Last resort: a lone "£10.00" somewhere. Never trust it on a multi-bet LIST screen
   // (a bookmaker's "My Bets" page prints the account balance up top - the stake isn't on
   // it at all), on a line about balances/bonuses, or in the header area of a long screen.
@@ -157,6 +180,12 @@ export function parseSlipText(rawText) {
   }
   // A price we couldn't read can often be recovered from stake + returns.
   if (odds === null && stake && returns && returns > stake) odds = Math.round((returns / stake) * 100) / 100
+  // A printed price is rounded (and a boosted one more so): "1.28/1" on a £10 stake returns £22.85, not
+  // £22.80. When the slip's own stake and returns agree with the price to within 2%, trust the money.
+  else if (odds !== null && stake && returns && returns > stake && !/each[\s-]?way|\be\/w\b/i.test(text)) {
+    const implied = returns / stake
+    if (Math.abs(implied - odds) / odds <= 0.02) odds = Math.round(implied * 1000) / 1000
+  }
 
   // Selection / market / event, for the common "selection line with its price
   // at the end, then 'Market - Event' underneath" layout:
