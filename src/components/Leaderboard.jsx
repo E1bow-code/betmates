@@ -4,7 +4,8 @@ import { computeGroupLeaderboard, computeGroupClvLeaderboard, leaderboardSports,
 import { rankDeltas } from '../utils/rankMovement.js'
 import { leaderboardGap } from '../utils/leaderboardGap.js'
 import { LEADERBOARD_WINDOWS, formatPeriod } from '../utils/dateWindows.js'
-import SportChips, { categoryName } from './SportChips.jsx'
+import BoardFilters from './BoardFilters.jsx'
+import { categoryName } from './SportChips.jsx'
 import { hasPlus } from '../lib/features.js'
 import * as dataStore from '../lib/dataStore.js'
 import Avatar from './Avatar.jsx'
@@ -149,18 +150,7 @@ export default function Leaderboard({ posts, memberNames, currentUserId, closes 
               <TargetIcon width={14} height={14} /> CLV
             </button>
           </div>
-          <div className="mode-switcher">
-            {LEADERBOARD_WINDOWS.map((w) => (
-              <button
-                key={w.key}
-                className={timeWindow === w.key ? 'mode-tab active' : 'mode-tab'}
-                onClick={() => setTimeWindow(w.key)}
-              >
-                {w.label}
-              </button>
-            ))}
-          </div>
-          {metric !== 'clv' && <SportChips sports={sports} value={sport} onChange={setSport} />}
+          <BoardFilters sport={sport} onSport={setSport} sports={sports} timeWindow={timeWindow} onWindow={setTimeWindow} showSport={metric !== 'clv'} />
           {metric === 'roi' && (
             <p className="hint">
               Return per £ staked, so a £2 bettor and a £200 bettor compare fairly. Needs {MIN_DECIDED_FOR_ROI}+ won/lost bets to rank.

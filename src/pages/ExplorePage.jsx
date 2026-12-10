@@ -11,11 +11,11 @@ import { computeTipsterRankings } from '../utils/tipsters.js'
 import { leaderboardSports } from '../utils/groupLeaderboard.js'
 import { SHOW_EXTRAS, SHOW_PUBLIC } from '../lib/features.js'
 import UserLink from '../components/UserLink.jsx'
+import BoardFilters from '../components/BoardFilters.jsx'
 import SportChips, { categoryName } from '../components/SportChips.jsx'
 import { computeBookmakerScoreboard } from '../utils/bookmakerScoreboard.js'
 import { computeTrendingPicks } from '../utils/trending.js'
 import TipsterLeaderboard from '../components/TipsterLeaderboard.jsx'
-import LeaderboardPodium from '../components/LeaderboardPodium.jsx'
 import BookmakerScoreboard from '../components/BookmakerScoreboard.jsx'
 import FplPanel from '../components/FplPanel.jsx'
 import EmptyState from '../components/EmptyState.jsx'
@@ -237,29 +237,7 @@ export default function ExplorePage() {
             {SHOW_EXTRAS && <Link to="/hall-of-fame">See the all-time Hall of Fame →</Link>}
           </p>
 
-          {leaderboardRows && leaderboardRows.length > 0 && (
-            <LeaderboardPodium
-              entries={leaderboardRows.slice(0, 3).map((row) => ({
-                userId: row.userId,
-                name: row.name,
-                value: `${row.profit >= 0 ? '+' : ''}£${row.profit.toFixed(2)}`,
-                tone: row.profit >= 0 ? 'good' : 'bad'
-              }))}
-            />
-          )}
-
-          <SportChips sports={boardSports} value={sport} onChange={setSport} />
-          <div className="mode-switcher">
-            {LEADERBOARD_WINDOWS.map((w) => (
-              <button
-                key={w.key}
-                className={leaderboardWindow === w.key ? 'mode-tab active' : 'mode-tab'}
-                onClick={() => setLeaderboardWindow(w.key)}
-              >
-                {w.label}
-              </button>
-            ))}
-          </div>
+          <BoardFilters sport={sport} onSport={setSport} sports={boardSports} timeWindow={leaderboardWindow} onWindow={setLeaderboardWindow} />
 
           {leaderboardRows === null && <div className="loading">Adding it all up…</div>}
           {leaderboardRows && !leaderboardRows.length && (

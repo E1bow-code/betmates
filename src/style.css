@@ -5436,3 +5436,22 @@ a.btn,
 .selection-bet-link { color: var(--accent); font-size: var(--text-sm); font-weight: 600; text-decoration: underline; margin-left: var(--space-8); }
 
 .scan-cta-paste { margin-bottom: var(--space-6); }
+
+/* Leaderboard filters: sport + period as two drop-downs on one line. */
+.board-filters { display: flex; gap: var(--space-8); margin: var(--space-8) 0 var(--space-10); }
+.board-filter { flex: 1; min-width: 0; }
+.board-filter select {
+  width: 100%;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-10) var(--space-12);
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+/* Members tab: rarely-used actions are quiet text, not boxed buttons. */
+.members-nudge { margin: var(--space-10) 0; }
+.members-nudge a, .members-remove, .members-leave { color: var(--text-dim); font-size: var(--text-base); text-decoration: underline; }
+.members-leave { display: block; margin: var(--space-16) 0 var(--space-8); }

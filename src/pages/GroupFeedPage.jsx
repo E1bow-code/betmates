@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { MONETISATION_ENABLED } from '../lib/features.js'
+import { MONETISATION_ENABLED, SHOW_EXTRAS } from '../lib/features.js'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import * as dataStore from '../lib/dataStore.js'
@@ -342,9 +342,11 @@ export default function GroupFeedPage() {
           <button className={tab === 'members' ? 'mode-tab active' : 'mode-tab'} onClick={() => setTab('members')}>
             Members
           </button>
-          <button className={tab === 'predictor' ? 'mode-tab active' : 'mode-tab'} onClick={() => setTab('predictor')}>
-            Predictor
-          </button>
+          {SHOW_EXTRAS && (
+            <button className={tab === 'predictor' ? 'mode-tab active' : 'mode-tab'} onClick={() => setTab('predictor')}>
+              Predictor
+            </button>
+          )}
           {isCreator && (
             <button className={tab === 'settings' ? 'mode-tab active' : 'mode-tab'} onClick={() => setTab('settings')}>
               Settings
@@ -362,7 +364,7 @@ export default function GroupFeedPage() {
 
           {posts && posts.length > 0 && <WinnerOfTheWeek posts={posts} memberNames={memberNames} currentUserId={user.id} />}
 
-          {posts && (
+          {posts && posts.length > 0 && (
             <CollapsibleSection title="Recap, leaderboard & more" open={extrasOpen} onToggle={toggleExtras}>
               {posts.length > 0 && (
                 <>
@@ -494,7 +496,7 @@ export default function GroupFeedPage() {
                 </span>
                 {isCreator && m.id !== user.id && (
                   <button
-                    className="btn btn-ghost btn-small"
+                    className="link-button members-remove"
                     onClick={() => handleRemoveMember(m.id, m.displayName)}
                     disabled={removingId === m.id}
                   >
@@ -506,34 +508,19 @@ export default function GroupFeedPage() {
           </div>
 
           {isCreator && quiet.length > 0 && (
-            <div className="group-actions">
+            <p className="members-nudge">
               <a
-                className="btn btn-secondary btn-small"
                 href={whatsappUrl(nudgeText(group?.name ?? 'Our group', quiet, group ? groupInviteUrl(group.inviteCode) : ''))}
                 target="_blank"
                 rel="noreferrer"
               >
                 Nudge {quiet.length === 1 ? quiet[0].name : `${quiet.length} quiet mates`} on WhatsApp
               </a>
-            </div>
+            </p>
           )}
 
-          <div className="group-actions">
-            <button className="btn btn-secondary btn-small" onClick={handleShareInvite}>
-              Share invite
-            </button>
-            <a
-              className="btn btn-ghost btn-small"
-              href={whatsappUrl(`Join my group "${group?.name}" on Slipmates - ${group ? groupInviteUrl(group.inviteCode) : ''}`)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              WhatsApp
-            </a>
-          </div>
-          {shareStatus && <div className="hint">{shareStatus}</div>}
-
-          <button className="btn btn-ghost" onClick={handleLeave} disabled={leaving}>
+          {/* Inviting lives in one place: the "Invite mates" button at the top of the group. */}
+          <button className="link-button members-leave" onClick={handleLeave} disabled={leaving}>
             {leaving ? 'Leaving…' : 'Leave group'}
           </button>
         </div>
