@@ -4,7 +4,7 @@ import { computeGroupLeaderboard, computeGroupClvLeaderboard, leaderboardSports,
 import { rankDeltas } from '../utils/rankMovement.js'
 import { leaderboardGap } from '../utils/leaderboardGap.js'
 import { LEADERBOARD_WINDOWS, formatPeriod } from '../utils/dateWindows.js'
-import SportChips from './SportChips.jsx'
+import SportChips, { categoryName } from './SportChips.jsx'
 import { hasPlus } from '../lib/features.js'
 import * as dataStore from '../lib/dataStore.js'
 import Avatar from './Avatar.jsx'
@@ -172,7 +172,9 @@ export default function Leaderboard({ posts, memberNames, currentUserId, closes 
                 ? 'Not enough single-leg bets with a recorded closing line yet.'
                 : metric === 'roi'
                   ? `Nobody has ${MIN_DECIDED_FOR_ROI}+ settled bets in this window yet - try All-time, or check the Profit tab.`
-                  : 'Nothing settled in this window.'}
+                  : sport !== 'all'
+                    ? `Nobody in this group has a settled ${categoryName(sport)} bet${timeWindow === 'all' ? ' yet' : ' in this window'}. Log one and you'll be first on the board.`
+                    : 'Nothing settled in this window.'}
             </p>
           )}
           {rows.length > 0 && metric !== 'clv' && (

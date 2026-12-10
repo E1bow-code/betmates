@@ -5422,3 +5422,6 @@ a.btn,
   font-weight: 600;
   text-decoration: none;
 }
+
+/* A leaderboard category nobody has results in yet: still tappable, just quieter. */
+.mode-tab.is-empty:not(.active) { opacity: 0.6; }

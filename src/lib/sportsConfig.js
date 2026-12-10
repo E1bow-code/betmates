@@ -62,6 +62,13 @@ export const GENERIC_SPORTS = {
 // place for anything that needs a sport's display label (OddsListPage's
 // tabs, TrackerPage's per-sport breakdown) instead of three copies drifting.
 // Icons live in src/components/icons/SportIcons.jsx, not here.
+// Every sport gets its own leaderboard category, whether or not anyone has bet on it yet - so
+// "who's the best NBA bettor?" is a tap you can always find, not a chip that appears only once
+// someone happens to have a settled NBA bet. Order = how prominent the sport is for our users.
+export const LEADERBOARD_CATEGORIES = ['football', 'basketball', 'ufc', 'boxing', 'tennis', 'racing', 'nfl', 'rugbyUnion', 'rugbyLeague', 'cricket', 'hockey', 'baseball']
+// Chip text where the plain label isn't what people call it.
+export const CATEGORY_LABEL = { basketball: 'NBA / Basketball', hockey: 'NHL / Ice Hockey', baseball: 'MLB / Baseball' }
+
 export const SPORT_LABEL = {
   football: 'Football',
   racing: 'Horse Racing',

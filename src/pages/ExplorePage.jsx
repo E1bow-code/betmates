@@ -9,7 +9,8 @@ import { LEADERBOARD_WINDOWS, isWithinWindow } from '../utils/dateWindows.js'
 import { computeTipsterRankings } from '../utils/tipsters.js'
 import { leaderboardSports } from '../utils/groupLeaderboard.js'
 import { SHOW_EXTRAS, SHOW_PUBLIC } from '../lib/features.js'
-import SportChips from '../components/SportChips.jsx'
+import UserLink from '../components/UserLink.jsx'
+import SportChips, { categoryName } from '../components/SportChips.jsx'
 import { computeBookmakerScoreboard } from '../utils/bookmakerScoreboard.js'
 import { computeTrendingPicks } from '../utils/trending.js'
 import TipsterLeaderboard from '../components/TipsterLeaderboard.jsx'
@@ -249,9 +250,11 @@ export default function ExplorePage() {
           {leaderboardRows && !leaderboardRows.length && (
             <EmptyState
               icon={<TrophyIcon width={26} height={26} />}
-              title="Nothing settled yet"
+              title={sport !== 'all' ? `No ${categoryName(sport)} results yet` : 'Nothing settled yet'}
               subtitle={
-                leaderboardWindow === 'all'
+                sport !== 'all'
+                  ? `Nobody you can see has a settled ${categoryName(sport)} bet${leaderboardWindow === 'all' ? '' : ' in this window'}. Log one to take the top spot.`
+                  : leaderboardWindow === 'all'
                   ? 'Once bets start getting marked won or lost, the table fills in here. Get your mates in and log a few.'
                   : 'Nothing settled in this window - try All-time.'
               }
@@ -280,7 +283,9 @@ export default function ExplorePage() {
                 <div key={row.userId} className={i === 0 ? 'leaderboard-row leaderboard-row-top' : 'leaderboard-row'}>
                   <span className="leaderboard-rank">#{i + 1}</span>
                   <Avatar name={row.name} size={24} />
-                  <span className="leaderboard-name">{row.name}</span>
+                  <UserLink id={row.userId} className="leaderboard-name">
+                    {row.name}
+                  </UserLink>
                   <span className={`leaderboard-pnl ${row.profit >= 0 ? 'tone-good' : 'tone-bad'}`}>
                     {row.profit >= 0 ? '+' : ''}£{row.profit.toFixed(2)}
                   </span>
