@@ -14,15 +14,19 @@ export function QuickAddProvider({ children }) {
   const [preferredGroupId, setPreferredGroupId] = useState(undefined)
   // A screenshot shared in from the OS share sheet; the sheet scans it on open.
   const [initialImage, setInitialImage] = useState(null)
+  // ...and/or a bookmaker share link that came in the same way.
+  const [initialLink, setInitialLink] = useState(null)
   return (
     <QuickAddContext.Provider
       value={{
         showQuickAdd,
         preferredGroupId,
         initialImage,
-        openWithImage: (file) => {
+        initialLink,
+        openWithShared: ({ file = null, link = null }) => {
           setPreferredGroupId(undefined)
           setInitialImage(file)
+          setInitialLink(link)
           setShowQuickAdd(true)
         },
         // Takes an optional group id; anything else (e.g. a click event) is ignored.
@@ -33,6 +37,7 @@ export function QuickAddProvider({ children }) {
         closeQuickAdd: () => {
           setShowQuickAdd(false)
           setInitialImage(null)
+          setInitialLink(null)
         }
       }}
     >

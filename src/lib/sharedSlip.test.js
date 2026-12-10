@@ -43,3 +43,23 @@ test('non-images, empty files and a missing Cache API are ignored', async () => 
   assert.equal(await takeSharedSlip(undefined), null)
   assert.equal(await saveSharedSlip(png(), undefined), false)
 })
+
+import { saveSharedLink, takeSharedLink } from './sharedSlip.js'
+
+test('a shared link comes back once, trimmed, and goes stale after an hour', async () => {
+  const c = fakeCaches()
+  assert.equal(await saveSharedLink('  Look https://www.bet365.com/share/abc  ', c, 1000), true)
+  assert.equal(await takeSharedLink(c, 2000), 'Look https://www.bet365.com/share/abc')
+  assert.equal(await takeSharedLink(c, 2000), null)
+  await saveSharedLink('https://www.bet365.com/x', c, 1000)
+  assert.equal(await takeSharedLink(c, 1000 + SHARE_MAX_AGE_MS + 1), null)
+})
+
+test('empty text and a missing Cache API are ignored; huge text is capped', async () => {
+  const c = fakeCaches()
+  assert.equal(await saveSharedLink('   ', c), false)
+  assert.equal(await saveSharedLink('x', undefined), false)
+  assert.equal(await takeSharedLink(undefined), null)
+  await saveSharedLink('a'.repeat(5000), c, 1)
+  assert.equal((await takeSharedLink(c, 2)).length, 2000)
+})

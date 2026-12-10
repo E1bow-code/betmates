@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { analytics } from '../lib/analyticsClient.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useToast } from '../context/ToastContext.jsx'
@@ -38,7 +38,7 @@ const PUBLIC = 'public'
 // A bet posted to a real group has a group id; a public one has none.
 const groupOf = (dest) => (dest && dest !== PUBLIC ? dest : null)
 
-export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGroupId, initialImage }) {
+export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGroupId, initialImage, initialLink }) {
   const { user, refreshUser } = useAuth()
   const { showToast } = useToast()
   const [sport, setSport] = useState('football')
@@ -379,6 +379,16 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
     if (initialImage) scanImage(initialImage)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once for the image the sheet was opened with
   }, [initialImage])
+
+  // A bookmaker share link handed in from the phone's share sheet. Waits for the user's existing bets to load
+  // so a link they've already logged is caught as a duplicate, and runs once.
+  const linkHandled = useRef(false)
+  useEffect(() => {
+    if (!initialLink || linkHandled.current || entries === null) return
+    linkHandled.current = true
+    handleBetLink(initialLink)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- handleBetLink is recreated each render; this runs once when the entries arrive
+  }, [initialLink, entries])
 
   function updateBet(i, field, value) {
     setBets((list) => list.map((b, idx) => (idx === i ? { ...b, [field]: value } : b)))

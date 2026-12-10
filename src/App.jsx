@@ -5,7 +5,7 @@ import { AuthProvider, useAuth } from './context/AuthContext.jsx'
 import { BetSlipProvider } from './context/BetSlipContext.jsx'
 import { ActivityProvider } from './context/ActivityContext.jsx'
 import { OddsFormatProvider } from './context/OddsFormatContext.jsx'
-import { ToastProvider } from './context/ToastContext.jsx'
+import { ToastProvider, useToast } from './context/ToastContext.jsx'
 import { QuickAddProvider, useQuickAdd } from './context/QuickAddContext.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import BottomNav from './components/BottomNav.jsx'
@@ -21,7 +21,8 @@ import BetSlipBar from './components/BetSlipBar.jsx'
 import SlipBarSpacer from './components/SlipBarSpacer.jsx'
 import BetBuilderSheet from './components/BetBuilderSheet.jsx'
 import ManualEntrySheet from './components/ManualEntrySheet.jsx'
-import { takeSharedSlip } from './lib/sharedSlip.js'
+import { takeSharedSlip, takeSharedLink } from './lib/sharedSlip.js'
+import { parseBetLink } from './lib/betLinks.js'
 import CookieConsent from './components/CookieConsent.jsx'
 // AuthPage is the one page kept as a regular (non-lazy) import - it's the
 // very first thing a logged-out visitor sees, so splitting it would add a
@@ -188,15 +189,21 @@ function Shell() {
   // separate "+ Log a bet" trigger) - same self-contained sheet, just a
   // second mount point, open/close state lifted into QuickAddContext so a
   // routed page can trigger it too, not just a prop passed to BottomNav.
-  const { showQuickAdd, openQuickAdd, closeQuickAdd, preferredGroupId, initialImage, openWithImage } = useQuickAdd()
+  const { showQuickAdd, openQuickAdd, closeQuickAdd, preferredGroupId, initialImage, initialLink, openWithShared } = useQuickAdd()
+  const { showToast } = useToast()
 
   // A screenshot shared to the app from the phone's share sheet is waiting in the cache: open the log
   // sheet and scan it. Checked on every sign-in, not just on the redirect, so a slip shared while signed
   // out still shows up once they're in (takeSharedSlip drops anything over an hour old).
   useEffect(() => {
     if (!user?.id) return
-    takeSharedSlip().then((file) => file && openWithImage(file))
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per signed-in user; openWithImage is recreated each render
+    Promise.all([takeSharedSlip(), takeSharedLink()]).then(([file, linkText]) => {
+      const link = linkText && parseBetLink(linkText).ok ? linkText : null
+      if (file || link) openWithShared({ file, link })
+      // Slipmates is offered for any shared text, so say why nothing opened rather than going quiet.
+      else if (linkText) showToast("That isn't a bet link from a supported bookmaker - screenshot the bet instead")
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per signed-in user; the handlers are recreated each render
   }, [user?.id])
 
   // A rotated VAPID key silently kills every existing push subscription. Self-heal on app open (it used to
@@ -432,6 +439,7 @@ function Shell() {
               userId={user.id}
               preferredGroupId={preferredGroupId}
               initialImage={initialImage}
+              initialLink={initialLink}
               onClose={closeQuickAdd}
               onSaved={(result) => {
                 closeQuickAdd()

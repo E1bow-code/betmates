@@ -10,7 +10,7 @@ import { registerRoute } from 'workbox-routing'
 import { CacheFirst } from 'workbox-strategies'
 import { CacheableResponsePlugin } from 'workbox-cacheable-response'
 import { ExpirationPlugin } from 'workbox-expiration'
-import { SHARE_PATH, saveSharedSlip } from './lib/sharedSlip.js'
+import { SHARE_PATH, saveSharedSlip, saveSharedLink } from './lib/sharedSlip.js'
 
 self.skipWaiting()
 clientsClaim()
@@ -67,6 +67,9 @@ registerRoute(
     try {
       const form = await event.request.formData()
       await saveSharedSlip(form.get('slip'))
+      // A shared link / text arrives as title, text and url fields; keep whichever the other app filled in.
+      const text = ['url', 'text', 'title'].map((k) => form.get(k)).filter((v) => typeof v === 'string' && v).join(' ')
+      if (text) await saveSharedLink(text)
     } catch {
       // fall through to the redirect
     }

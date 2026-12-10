@@ -49,13 +49,13 @@ export default defineConfig({
         display: 'standalone',
         start_url: '/',
         categories: ['sports', 'social', 'lifestyle'],
-        // Android/Chrome: appears in the share sheet for images, so a bookmaker screenshot can be sent
-        // straight to the slip scanner. Handled in src/sw.js; iOS ignores share_target.
+        // Android/Chrome: appears in the share sheet for images AND text/links, so a bookmaker screenshot or
+        // Bet Share link can be sent straight in. Handled in src/sw.js; iOS ignores share_target.
         share_target: {
           action: '/share-target',
           method: 'POST',
           enctype: 'multipart/form-data',
-          params: { files: [{ name: 'slip', accept: ['image/*'] }] }
+          params: { title: 'title', text: 'text', url: 'url', files: [{ name: 'slip', accept: ['image/*'] }] }
         },
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
