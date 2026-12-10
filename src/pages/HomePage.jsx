@@ -85,7 +85,6 @@ export default function HomePage() {
   // The daily "log a bet" streak (src/utils/dailyStreak.js) - different
   // from `streak` above, which counts consecutive WINS. today's date as a
   // UTC string matches the 'date' column streak_last_logged_date holds.
-  const hasStatsStrip = streak.count >= 2 || (SHOW_EXTRAS && user.streakCurrentCount >= 1) || rankTeaser || highlights.length > 0
 
   return (
     <div className="home-page">
@@ -93,37 +92,22 @@ export default function HomePage() {
         {greeting}, {firstName}
       </h1>
 
-      {hasStatsStrip && (
-        <>
-          {(streak.count >= 2 || user.streakCurrentCount >= 1) && (
-            <div className="home-stat-chips">
-              {streak.count >= 2 && (
-                <span className="chip chip--pill chip--md chip--filled-accent home-stat-chip">
-                  {streak.type === 'won' ? <FlameIcon /> : <SnowflakeIcon />} {streak.count}-{streak.type === 'won' ? 'win' : 'loss'} streak
-                </span>
-              )}
-              {SHOW_EXTRAS && user.streakCurrentCount >= 1 && (
-                <span className="chip chip--pill chip--md chip--filled-accent home-stat-chip">
-                  <CalendarIcon /> {user.streakCurrentCount}-day streak
-                </span>
-              )}
-            </div>
+      {(streak.count >= 2 || (SHOW_EXTRAS && user.streakCurrentCount >= 1)) && (
+        <div className="home-stat-chips">
+          {streak.count >= 2 && (
+            <span className="chip chip--pill chip--md chip--filled-accent home-stat-chip">
+              {streak.type === 'won' ? <FlameIcon /> : <SnowflakeIcon />} {streak.count}-{streak.type === 'won' ? 'win' : 'loss'} streak
+            </span>
           )}
-          {(rankTeaser || highlights.length > 0) && (
-            <div className="home-bento">
-              {rankTeaser && <RankTeaser {...rankTeaser} />}
-              <HomeHighlights highlights={highlights} />
-            </div>
+          {SHOW_EXTRAS && user.streakCurrentCount >= 1 && (
+            <span className="chip chip--pill chip--md chip--filled-accent home-stat-chip">
+              <CalendarIcon /> {user.streakCurrentCount}-day streak
+            </span>
           )}
-        </>
+        </div>
       )}
 
-      <MatesActivity userId={user.id} />
-      <PushPrompt hasActivity={Boolean(rankTeaser) || (entries?.length ?? 0) > 0} />
-
-      {entries && <GettingStartedChecklist user={user} entries={entries} />}
-      {entries && <HomeInviteNudge user={user} entryCount={entries.length} />}
-
+      {/* The one thing Home is for, first: logging a bet. It used to sit under five other blocks. */}
       <div className="home-composer-row">
         <button type="button" className="home-composer" onClick={() => quickAdd?.openQuickAdd()}>
           <Avatar name={user.displayName} photoUrl={user.avatarUrl} size={36} />
@@ -135,6 +119,30 @@ export default function HomePage() {
           </button>
         )}
       </div>
+
+      {/* One suggestion at a time, in priority order. Each of these hides itself when it has nothing to say,
+          and CSS shows only the first one that rendered - they used to stack three-deep for a new user. */}
+      <div className="home-nudge-slot">
+        {entries && <GettingStartedChecklist user={user} entries={entries} />}
+        {entries && <HomeInviteNudge user={user} entryCount={entries.length} />}
+        <PushPrompt hasActivity={Boolean(rankTeaser) || (entries?.length ?? 0) > 0} />
+      </div>
+
+      {rankTeaser && (
+        <div className="home-bento">
+          <RankTeaser {...rankTeaser} />
+        </div>
+      )}
+
+      <MatesActivity userId={user.id} />
+
+      {/* Wrapped-style stat cards: nice, but a third thing to read on the screen people open daily.
+          They live on in Tracker -> Your insights; Home shows them only with the extras switch on. */}
+      {SHOW_EXTRAS && highlights.length > 0 && (
+        <div className="home-bento">
+          <HomeHighlights highlights={highlights} />
+        </div>
+      )}
 
       {SHOW_PUBLIC && (
         <>

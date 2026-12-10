@@ -5367,9 +5367,9 @@ a.btn,
 .mates-activity-row { display: flex; align-items: center; gap: var(--space-10); padding: var(--space-10) var(--space-12); color: inherit; text-decoration: none; border-top: 1px solid var(--border); }
 .mates-activity-row:first-child { border-top: none; }
 .mates-activity-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.mates-activity-who { font-size: 0.75rem; color: var(--text-dim); }
+.mates-activity-who { font-size: 0.8rem; color: var(--text-dim); }
 .mates-activity-what { font-size: var(--text-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mates-activity-status { flex: none; font-size: 0.7rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-dim); }
+.mates-activity-status { flex: none; font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-dim); }
 .mates-activity-status.status-won { color: var(--good); }
 .mates-activity-status.status-lost { color: var(--bad); }
 
@@ -5406,4 +5406,19 @@ a.btn,
   .field textarea {
     font-size: 16px;
   }
+}
+
+/* Home: only the first suggestion that actually rendered (checklist > invite nudge > push prompt). */
+.home-nudge-slot > * + * { display: none; }
+.home-nudge-slot { margin: 0 0 var(--space-12); }
+.home-nudge-slot > * { margin-top: 0; margin-bottom: 0; }
+/* The log-a-bet bar is the main action: bigger target, clear affordance. */
+.home-composer { min-height: 56px; }
+.home-composer-placeholder { font-size: var(--text-md); }
+.mates-activity-more {
+  display: block;
+  padding: var(--space-12) var(--space-4) var(--space-4);
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
 }

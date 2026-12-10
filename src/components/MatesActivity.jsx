@@ -13,7 +13,7 @@ const STATUS_LABEL = { open: 'Pending', won: 'Won', lost: 'Lost', void: 'Void', 
 // The point of the app, on the screen people open every day: what your mates just did.
 // Home used to show only the (empty, stranger) public feed, so a member whose group was
 // busy still saw "Nothing here yet". Renders nothing until there's something to show.
-export default function MatesActivity({ userId }) {
+export default function MatesActivity({ userId, limit = 3 }) {
   const { format } = useOddsFormat()
   const [rows, setRows] = useState(null)
 
@@ -54,7 +54,7 @@ export default function MatesActivity({ userId }) {
     <section className="mates-activity" aria-label="Your mates' latest bets">
       <h2 className="mates-activity-title">Your mates' latest</h2>
       <div className="mates-activity-list">
-        {rows.map((r) => (
+        {rows.slice(0, limit).map((r) => (
           <Link key={r.id} to={`/groups/${r.groupId}`} className="mates-activity-row">
             <Avatar name={r.displayName} size={30} />
             <span className="mates-activity-main">
@@ -70,6 +70,11 @@ export default function MatesActivity({ userId }) {
           </Link>
         ))}
       </div>
+      {rows.length > limit && (
+        <Link to="/groups" className="mates-activity-more">
+          See all your mates' bets →
+        </Link>
+      )}
     </section>
   )
 }
