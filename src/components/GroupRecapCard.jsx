@@ -80,6 +80,21 @@ export default function GroupRecapCard({ posts, memberNames }) {
             </span>
           </div>
         )}
+        {recap.longestOdds && recap.longestOdds.odds >= 3 && (
+          <div className="group-recap-line">
+            <span className="group-recap-line-icon">
+              <MoneyIcon width={16} height={16} />
+            </span>
+            <span>
+              Longest odds landed:{' '}
+              <strong>
+                <UserLink id={recap.longestOdds.userId} displayName={recap.longestOdds.name} />
+              </strong>{' '}
+              at {recap.longestOdds.odds.toFixed(2)}
+              {recap.longestOdds.event ? ` on ${recap.longestOdds.legs > 1 ? `a ${recap.longestOdds.legs}-leg bet` : recap.longestOdds.event}` : ''}
+            </span>
+          </div>
+        )}
       </div>
     </div>
   )

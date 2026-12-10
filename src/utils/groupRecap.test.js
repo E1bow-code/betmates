@@ -119,3 +119,23 @@ test('computeGroupRecap leaves hidden-stake bets out so their profit cannot reve
   assert.equal(recap.groupProfit, 20) // only Ben's visible bet
   assert.notEqual(recap.biggestWin?.profit, 100)
 })
+
+test('computeGroupRecap names the longest odds landed this week, regardless of stake', () => {
+  const now = Date.now()
+  const recent = new Date(now - 3600000).toISOString()
+  const old = new Date(now - 20 * 86400000).toISOString()
+  const leg = (odds, event = 'A v B') => ({ event, selection: 'A', odds })
+  const posts = [
+    { userId: 'a', stake: 10, status: 'won', potentialReturn: 30, settledAt: recent, selections: [leg(3)] },
+    // a hidden-stake, stakeless-style long shot still counts for the odds award (odds aren't secret)
+    { userId: 'b', stake: 5, stakeHidden: true, status: 'won', potentialReturn: 105, settledAt: recent, selections: [leg(21, 'X v Y')] },
+    { userId: 'c', stake: 10, status: 'won', potentialReturn: 500, settledAt: old, selections: [leg(50)] }, // last month: ignored
+    { userId: 'a', stake: 10, status: 'lost', potentialReturn: 0, settledAt: recent, selections: [leg(99)] } // a loss doesn't count
+  ]
+  const recap = computeGroupRecap(posts, { a: 'Ann', b: 'Bo', c: 'Cy' }, now)
+  assert.equal(recap.longestOdds.name, 'Bo')
+  assert.equal(recap.longestOdds.odds, 21)
+  assert.equal(recap.longestOdds.event, 'X v Y')
+  // the same hidden-stake bet is still excluded from the money figures
+  assert.equal(recap.groupProfit, 20 - 10)
+})
