@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
+import { useQuickAdd } from '../context/QuickAddContext.jsx'
 import * as dataStore from '../lib/dataStore.js'
 import { fetchSportsNews } from '../api/newsClient.js'
 import { computeStats } from '../utils/trackerStats.js'
@@ -44,6 +45,7 @@ const CHIP_PILL_ACTIVE = 'chip chip--pill chip--md chip--solid-accent'
 // than locked to a single group.
 export default function ExplorePage() {
   const { user } = useAuth()
+  const quickAdd = useQuickAdd()
   const [tab, setTab] = useState('leaderboard')
   const [feed, setFeed] = useState(null)
   const [publicFeed, setPublicFeed] = useState(null)
@@ -58,6 +60,8 @@ export default function ExplorePage() {
   const [leaderboardWindow, setLeaderboardWindow] = useState('all')
   // 'all' or a sport key - the global "best bettor in football / UFC / boxing" filter
   const [sport, setSport] = useState('all')
+  // 'everyone' = bets people posted publicly (anyone on Slipmates); 'mates' = bets posted into groups you're in.
+  const [scope, setScope] = useState('everyone')
 
   useEffect(() => {
     if ((tab === 'leaderboard' || tab === 'bookmakers') && feed === null) refreshOwnFeed()
@@ -70,7 +74,7 @@ export default function ExplorePage() {
     if (feed === null || publicFeed === null) return null
     const names = new Map()
     const byUser = new Map()
-    for (const post of [...feed, ...publicFeed]) {
+    for (const post of scope === 'everyone' ? publicFeed : feed) {
       if (post.stakeHidden) continue
       if (sport !== 'all' && post.sport !== sport) continue
       if (post.settledAt && !isWithinWindow(post.settledAt, leaderboardWindow)) continue
@@ -83,10 +87,10 @@ export default function ExplorePage() {
       .map(([userId, posts]) => ({ userId, name: names.get(userId), ...computeStats(posts) }))
       .filter((row) => row.settledCount > 0)
       .sort((a, b) => b.profit - a.profit)
-  }, [feed, publicFeed, leaderboardWindow, sport])
+  }, [feed, publicFeed, leaderboardWindow, sport, scope])
 
   // Sports that have settled bets anywhere the user can see - drives the chips.
-  const boardSports = useMemo(() => leaderboardSports([...(feed ?? []), ...(publicFeed ?? [])]), [feed, publicFeed])
+  const boardSports = useMemo(() => leaderboardSports((scope === 'everyone' ? publicFeed : feed) ?? []), [feed, publicFeed, scope])
 
   // Once the public feed loads, pull the closing lines for every fixture its
   // posts reference so the tipster board can show each tipster's CLV.
@@ -217,8 +221,19 @@ export default function ExplorePage() {
             </div>
           )}
 
+          <div className="mode-switcher" role="group" aria-label="Who to rank">
+            <button type="button" className={scope === 'everyone' ? 'mode-tab active' : 'mode-tab'} aria-pressed={scope === 'everyone'} onClick={() => setScope('everyone')}>
+              Everyone
+            </button>
+            <button type="button" className={scope === 'mates' ? 'mode-tab active' : 'mode-tab'} aria-pressed={scope === 'mates'} onClick={() => setScope('mates')}>
+              My mates
+            </button>
+          </div>
           <p className="hint">
-            Ranked by profit across every group you're in, plus the public feed - hidden-stake bets don't count.{' '}
+            {scope === 'everyone'
+              ? 'Best bettors on Slipmates, ranked by profit on bets they posted publicly. Tap a name to see their bets.'
+              : "Ranked by profit on bets posted in the groups you're in."}{' '}
+            Hidden-stake bets don't count.{' '}
             {SHOW_EXTRAS && <Link to="/hall-of-fame">See the all-time Hall of Fame →</Link>}
           </p>
 
@@ -252,14 +267,20 @@ export default function ExplorePage() {
               icon={<TrophyIcon width={26} height={26} />}
               title={sport !== 'all' ? `No ${categoryName(sport)} results yet` : 'Nothing settled yet'}
               subtitle={
-                sport !== 'all'
-                  ? `Nobody you can see has a settled ${categoryName(sport)} bet${leaderboardWindow === 'all' ? '' : ' in this window'}. Log one to take the top spot.`
+                scope === 'everyone'
+                  ? `No public ${sport !== 'all' ? categoryName(sport) + ' ' : ''}bets have settled${leaderboardWindow === 'all' ? ' yet' : ' in this window'}. Log one and choose Share with → Everyone to get on the board.`
+                  : sport !== 'all'
+                  ? `Nobody in your groups has a settled ${categoryName(sport)} bet${leaderboardWindow === 'all' ? '' : ' in this window'}. Log one to take the top spot.`
                   : leaderboardWindow === 'all'
                   ? 'Once bets start getting marked won or lost, the table fills in here. Get your mates in and log a few.'
                   : 'Nothing settled in this window - try All-time.'
               }
               action={
-                leaderboardWindow === 'all' ? (
+                scope === 'everyone' ? (
+                  <button className="btn btn-primary" type="button" onClick={() => quickAdd?.openQuickAdd()}>
+                    Log a bet
+                  </button>
+                ) : leaderboardWindow === 'all' ? (
                   <>
                     <Link className="btn btn-primary" to="/groups">
                       Start a group

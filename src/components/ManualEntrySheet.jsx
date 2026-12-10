@@ -31,6 +31,11 @@ const SPORT_OPTIONS = Object.entries(SPORT_LABEL).filter(([key]) => key !== 'mul
 // to type from what they can see in the photo or the raw recognised text
 // shown below the scan control.
 const LAST_GROUP_KEY = 'betmates:lastLogGroup'
+// "Share with: Everyone" - a public post (no group; counts on the public Ranks board and is visible to
+// every signed-in user). Never a remembered default: going public is a deliberate choice, each time.
+const PUBLIC = 'public'
+// A bet posted to a real group has a group id; a public one has none.
+const groupOf = (dest) => (dest && dest !== PUBLIC ? dest : null)
 
 export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGroupId, initialImage }) {
   const { user, refreshUser } = useAuth()
@@ -115,11 +120,13 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   function rememberChoice() {
     if (preferredGroupId !== undefined) return
     try {
-      localStorage.setItem(LAST_GROUP_KEY, groupId || 'none')
+      localStorage.setItem(LAST_GROUP_KEY, groupId && groupId !== PUBLIC ? groupId : 'none')
     } catch {
       /* ignore */
     }
   }
+
+  const destName = (dest) => (dest === PUBLIC ? 'the public leaderboard' : (groups.find((g) => g.id === dest)?.name ?? 'your group'))
 
   // Saves one bet: into the chosen group (feed + leaderboard) or, with no group, the private
   // Tracker exactly as before. Returns the group id it landed in, if any.
@@ -128,6 +135,25 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
       await dataStore.addManualEntry({ userId, sport, marketType, selections, stake, potentialReturn })
       rememberChoice()
       return null
+    }
+    if (groupId === PUBLIC) {
+      await dataStore.createBetPost({
+        groupId: null,
+        userId,
+        sport,
+        marketType,
+        selections,
+        stake,
+        stakeHidden: hideStake && stake != null,
+        potentialReturn,
+        visibility: 'public',
+        caption: null,
+        photoUrl: null,
+        videoUrl: null,
+        tag: null
+      })
+      rememberChoice()
+      return PUBLIC
     }
     await dataStore.createBetPost({
       groupId,
@@ -316,7 +342,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
         if (savedCount) {
           setBets((list) => list.slice(savedCount))
           announceBetsChanged()
-          if (postedTo) {
+          if (groupOf(postedTo)) {
             const groupName = groups.find((g) => g.id === postedTo)?.name ?? 'your group'
             notifyGroup(
               postedTo,
@@ -332,7 +358,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
         }
         throw err
       }
-      if (postedTo) {
+      if (groupOf(postedTo)) {
         const groupName = groups.find((g) => g.id === postedTo)?.name ?? 'your group'
         notifyGroup(
           postedTo,
@@ -347,9 +373,9 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
       }
       analytics.capture('bet_logged', { sport, bookmaker, legs: 1, count: parsed.length })
       refreshUser()
-      showToast(postedTo ? `Posted ${parsed.length} bets to ${groups.find((g) => g.id === postedTo)?.name ?? 'your group'}` : `Saved ${parsed.length} bets to Tracker`)
+      showToast(postedTo ? `Posted ${parsed.length} bets to ${destName(postedTo)}` : `Saved ${parsed.length} bets to Tracker`)
       announceBetsChanged()
-      onSaved?.({ groupId: postedTo })
+      onSaved?.({ groupId: groupOf(postedTo), isPublic: postedTo === PUBLIC })
       onClose()
     } catch (err) {
       setError(err.message)
@@ -403,9 +429,9 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
       })
       analytics.capture('bet_logged', { sport, bookmaker, legs: 1 + filledExtras.length })
       refreshUser()
-      showToast(postedTo ? `Posted to ${groups.find((g) => g.id === postedTo)?.name ?? 'your group'}` : 'Saved to Tracker')
+      showToast(postedTo ? `Posted to ${destName(postedTo)}` : 'Saved to Tracker')
       announceBetsChanged()
-      onSaved?.({ groupId: postedTo })
+      onSaved?.({ groupId: groupOf(postedTo), isPublic: postedTo === PUBLIC })
       onClose()
     } catch (err) {
       setError(err.message)
@@ -636,12 +662,13 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
             <input type="checkbox" checked={freeBet} onChange={(e) => setFreeBet(e.target.checked)} />
             <span>This is a free bet (stake isn't returned, a loss costs nothing)</span>
           </label>
-          {groups.length > 0 && (
+          {(
             <div className="share-with">
               <label className="field">
                 <span>Share with</span>
                 <select value={groupId} onChange={(e) => setGroupId(e.target.value)}>
                   <option value="">Just me (private Tracker)</option>
+                  <option value={PUBLIC}>Everyone (public leaderboard)</option>
                   {groups.map((g) => (
                     <option key={g.id} value={g.id}>
                       {g.name}
@@ -649,10 +676,15 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
                   ))}
                 </select>
               </label>
+              {groupId === PUBLIC ? (
+                <p className="hint">Anyone on Slipmates can see this bet, and it counts on the public leaderboard for its sport. It can't be taken back once the game starts.</p>
+              ) : null}
               {groupId ? (
                 <label className="field-check">
                   <input type="checkbox" checked={hideStake} onChange={(e) => setHideStake(e.target.checked)} />
-                  <span>Keep my stake private (mates see the bet, not the amount)</span>
+                  <span>
+                    {groupId === PUBLIC ? 'Keep my stake private (it then won\'t count on the leaderboard)' : 'Keep my stake private (mates see the bet, not the amount)'}
+                  </span>
                 </label>
               ) : null}
             </div>
@@ -660,7 +692,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
           {error && <div className="auth-error">{error}</div>}
           <div className="sheet-actions">
             <button className="btn btn-primary" type="submit" disabled={saving || scanning}>
-              {saving ? 'Saving…' : bets ? `${groupId ? 'Post' : 'Save'} ${bets.length} ${bets.length === 1 ? 'bet' : 'bets'}` : groupId ? 'Post to group' : 'Save to Tracker'}
+              {saving ? 'Saving…' : bets ? `${groupId ? 'Post' : 'Save'} ${bets.length} ${bets.length === 1 ? 'bet' : 'bets'}` : groupId === PUBLIC ? 'Post publicly' : groupId ? 'Post to group' : 'Save to Tracker'}
             </button>
             <button className="btn btn-ghost" type="button" onClick={requestClose} disabled={saving}>
               Cancel

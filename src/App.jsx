@@ -435,7 +435,7 @@ function Shell() {
               onClose={closeQuickAdd}
               onSaved={(result) => {
                 closeQuickAdd()
-                navigate(result?.groupId ? `/groups/${result.groupId}` : '/tracker')
+                navigate(result?.groupId ? `/groups/${result.groupId}` : result?.isPublic ? '/explore' : '/tracker')
               }}
             />
           )}

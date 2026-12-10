@@ -196,15 +196,24 @@ export default function TrackerPage() {
   // down to just the place-part payout (see eachWay.js). The P&L math
   // already handles any potentialReturn < stake correctly as a net loss;
   // only "win streak"-style badges would (rarely) miscount this as a win.
+  // Bets you posted (to a group or publicly) live in bet_posts, personal ones in manual_entries. A public
+  // bet has no group feed to mark it in, so Tracker has to be able to settle both - otherwise it could
+  // never reach the public leaderboard.
+  function setResult(entry, status, returnAmount) {
+    return entry.source === 'group'
+      ? dataStore.updateBetStatus(entry.id, status, returnAmount)
+      : dataStore.updateManualEntryStatus(entry.id, status, returnAmount)
+  }
+
   async function handleStatusChange(entry, status) {
     const ok = await runAsync(() => {
       if (status === 'placed') {
         const leg = entry.selections[0]
         const terms = { fraction: leg.eachWayFraction, places: leg.eachWayPlaces }
         const placeReturn = Math.round(computeEachWayReturn(entry.stake, leg.odds, terms, 'place') * 100) / 100
-        return dataStore.updateManualEntryStatus(entry.id, 'won', placeReturn)
+        return setResult(entry, 'won', placeReturn)
       }
-      return dataStore.updateManualEntryStatus(entry.id, status)
+      return setResult(entry, status)
     }, "Couldn't save that result - try again")
     if (ok) refresh()
   }
@@ -568,7 +577,7 @@ export default function TrackerPage() {
                   />
                 </div>
                 <div className="tracker-row-status">
-                  {entry.source === 'manual' && entry.status === 'open' ? (
+                  {(entry.source === 'manual' || entry.source === 'group') && entry.status === 'open' ? (
                     <select className="status-select" aria-label="Mark bet result" defaultValue="open" onChange={(e) => handleStatusChange(entry, e.target.value)}>
                       <option value="open">Mark result</option>
                       <option value="won">Won</option>
