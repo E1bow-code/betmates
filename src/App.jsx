@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import * as dataStore from './lib/dataStore.js'
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext.jsx'
 import { BetSlipProvider } from './context/BetSlipContext.jsx'
@@ -10,6 +11,7 @@ import ErrorBoundary from './components/ErrorBoundary.jsx'
 import BottomNav from './components/BottomNav.jsx'
 import DemoBanner from './components/DemoBanner.jsx'
 import { SHOW_EXTRAS, SHOW_PUBLIC } from './lib/features.js'
+import { isPushSupported, refreshStaleSubscription } from './lib/push.js'
 import MoreMenu from './components/MoreMenu.jsx'
 import AppHeader from './components/AppHeader.jsx'
 import RouteTitle from './components/RouteTitle.jsx'
@@ -186,6 +188,16 @@ function Shell() {
   // second mount point, open/close state lifted into QuickAddContext so a
   // routed page can trigger it too, not just a prop passed to BottomNav.
   const { showQuickAdd, openQuickAdd, closeQuickAdd, preferredGroupId } = useQuickAdd()
+
+  // A rotated VAPID key silently kills every existing push subscription. Self-heal on app open (it used to
+  // happen only if someone visited the Account page) so a device that already said yes keeps working.
+  const signedInUserId = user?.id // this component also renders for logged-out visitors (user is null)
+  useEffect(() => {
+    if (!signedInUserId || !isPushSupported() || typeof Notification === 'undefined' || Notification.permission !== 'granted') return
+    refreshStaleSubscription()
+      .then((fresh) => fresh && dataStore.savePushSubscription(signedInUserId, fresh))
+      .catch(() => {}) // best-effort
+  }, [signedInUserId])
 
   // Reset scroll to the top on every route change. The page body is the
   // scroller, and remounting .route-page (keyed on pathname below) doesn't move

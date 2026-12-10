@@ -18,6 +18,7 @@ import ReferralTierBadge from '../components/ReferralTierBadge.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import GroupColdStart from '../components/GroupColdStart.jsx'
 import WinnerOfTheWeek from '../components/WinnerOfTheWeek.jsx'
+import PushPrompt from '../components/PushPrompt.jsx'
 import { BETS_CHANGED_EVENT } from '../lib/betEvents.js'
 import GroupConsensusCard from '../components/GroupConsensusCard.jsx'
 import { computeGroupConsensus } from '../utils/groupConsensus.js'
@@ -350,6 +351,8 @@ export default function GroupFeedPage() {
         <>
           {error && <div className="error">Hmm, couldn't load this group: {error}</div>}
           {!error && items === null && <div className="loading">Catching up on the feed…</div>}
+
+          {group && <PushPrompt hasActivity />}
 
           {posts && posts.length > 0 && <WinnerOfTheWeek posts={posts} memberNames={memberNames} currentUserId={user.id} />}
 

@@ -7,6 +7,7 @@ import { useOddsFormat } from '../context/OddsFormatContext.jsx'
 import { BOOKMAKERS } from '../lib/bookmakers.js'
 import * as dataStore from '../lib/dataStore.js'
 import { startPremiumCheckout, startBillingPortal } from '../api/premiumClient.js'
+import { defaultPrefsOnEnable } from '../utils/pushPrompt.js'
 import { isPushSupported, getPushSubscription, subscribeToPush, unsubscribeFromPush, refreshStaleSubscription } from '../lib/push.js'
 import { getStoredTheme, setTheme } from '../lib/theme.js'
 import { isIOS, isStandalone } from '../lib/platform.js'
@@ -417,14 +418,7 @@ export default function AccountPage() {
         // Sunday recap) unless they've already explicitly turned them off.
         // Without this they'd have a push subscription but every retention
         // pref off, so the scheduled jobs would never send them anything.
-        const prefs = { ...(user.notificationPrefs ?? {}) }
-        let changed = false
-        for (const key of ['betSettled', 'weeklyRecap']) {
-          if (prefs[key] === undefined) {
-            prefs[key] = true
-            changed = true
-          }
-        }
+        const { prefs, changed } = defaultPrefsOnEnable(user.notificationPrefs)
         if (changed) await updateNotificationPrefs(prefs)
       }
     } catch (err) {
@@ -673,7 +667,11 @@ export default function AccountPage() {
               <span>Push notifications on this device</span>
             </label>
           ) : (
-            <p className="hint">This browser doesn't support push notifications.</p>
+            <p className="hint">
+              {isIOS() && !isStandalone()
+                ? 'On iPhone, push notifications only work once Slipmates is added to your Home Screen (Share, then Add to Home Screen). Open it from there and this switch appears.'
+                : "This browser doesn't support push notifications."}
+            </p>
           )}
           {pushError && <div className="auth-error">{pushError}</div>}
 

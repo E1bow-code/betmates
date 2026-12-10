@@ -5363,3 +5363,9 @@ a.btn,
 
 /* "Logged pre-kickoff" - a small trust cue on bets we can prove were logged before the match started. */
 .bet-card-prekick { margin-left: var(--space-6); font-size: 0.68rem; color: var(--good); letter-spacing: 0.02em; }
+
+/* Friendly one-tap ask for push notifications (PushPrompt.jsx). */
+.push-prompt { display: flex; flex-direction: column; gap: var(--space-8); margin: var(--space-12) 0; padding: var(--space-12); border: 1px solid var(--accent-dim); border-radius: var(--radius-lg); background: var(--surface); }
+.push-prompt-text { display: flex; flex-direction: column; gap: var(--space-2); }
+.push-prompt-text span { font-size: var(--text-sm); color: var(--text-dim); }
+.push-prompt-actions { display: flex; gap: var(--space-8); }
