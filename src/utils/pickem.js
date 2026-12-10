@@ -4,10 +4,12 @@
 // just scores those the same way a real pick'em contest would, over the
 // existing settlement pipeline that already marks every post won/lost
 // regardless of whether it carried a stake.
-function weekStart(date) {
+// UTC, like the rest of the app (dateWindows.js, trackerStats.js): a local-time week boundary
+// disagreed with "winner of the week" near Sunday midnight.
+export function weekStart(date) {
   const d = new Date(date)
-  d.setHours(0, 0, 0, 0)
-  d.setDate(d.getDate() - d.getDay())
+  d.setUTCHours(0, 0, 0, 0)
+  d.setUTCDate(d.getUTCDate() - d.getUTCDay())
   return d
 }
 

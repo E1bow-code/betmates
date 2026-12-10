@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { useOddsFormat } from '../context/OddsFormatContext.jsx'
 import * as dataStore from '../lib/dataStore.js'
 import { formatOdds } from '../utils/oddsFormat.js'
+import { loggedBeforeKickoff } from '../utils/betTiming.js'
 import { formatRelativeTime, formatGBP } from '../utils/format.js'
 import { computeEachWayReturn } from '../utils/eachWay.js'
 import { isLive } from '../utils/liveStatus.js'
@@ -334,6 +335,11 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
           <div>
             <UserLink id={post.userId} displayName={authorName} className="bet-card-author" />
             <span className="bet-card-time">{formatRelativeTime(post.createdAt)}</span>
+            {loggedBeforeKickoff(post) && (
+              <span className="bet-card-prekick" title="This bet was logged before the match kicked off">
+                ✓ logged pre-kickoff
+              </span>
+            )}
             {post.groupName && <span className="bet-card-group-tag">in {post.groupName}</span>}
           </div>
         </div>

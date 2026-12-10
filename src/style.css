@@ -5360,3 +5360,6 @@ a.btn,
 .mates-activity-status { flex: none; font-size: 0.7rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-dim); }
 .mates-activity-status.status-won { color: var(--good); }
 .mates-activity-status.status-lost { color: var(--bad); }
+
+/* "Logged pre-kickoff" - a small trust cue on bets we can prove were logged before the match started. */
+.bet-card-prekick { margin-left: var(--space-6); font-size: 0.68rem; color: var(--good); letter-spacing: 0.02em; }

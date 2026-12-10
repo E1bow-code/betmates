@@ -48,3 +48,11 @@ test('no qualifying picks yields an empty board', () => {
   assert.deepEqual(computePickemLeaderboard([pick({ stake: 5 })], {}), [])
   assert.deepEqual(computePickemLeaderboard([], {}), [])
 })
+
+test('weekStart is the UTC Sunday 00:00 regardless of the machine timezone', async () => {
+  const { weekStart } = await import('./pickem.js')
+  // Sunday 00:30 UTC and Saturday 23:30 UTC straddle the boundary.
+  assert.equal(weekStart(new Date('2026-12-06T00:30:00Z')).toISOString(), '2026-12-06T00:00:00.000Z')
+  assert.equal(weekStart(new Date('2026-12-05T23:30:00Z')).toISOString(), '2026-11-29T00:00:00.000Z')
+  assert.equal(weekStart(new Date('2026-12-10T12:00:00Z')).toISOString(), '2026-12-06T00:00:00.000Z')
+})

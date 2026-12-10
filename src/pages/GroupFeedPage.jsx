@@ -21,7 +21,7 @@ import WinnerOfTheWeek from '../components/WinnerOfTheWeek.jsx'
 import { BETS_CHANGED_EVENT } from '../lib/betEvents.js'
 import GroupConsensusCard from '../components/GroupConsensusCard.jsx'
 import { computeGroupConsensus } from '../utils/groupConsensus.js'
-import { shareOrCopy, groupInviteUrl } from '../lib/share.js'
+import { shareOrCopy, groupInviteUrl, whatsappUrl } from '../lib/share.js'
 import { notifyGroup } from '../lib/notify.js'
 import { useAsyncAction } from '../lib/useAsyncAction.js'
 import PullToRefresh from '../components/PullToRefresh.jsx'
@@ -499,6 +499,14 @@ export default function GroupFeedPage() {
             <button className="btn btn-secondary btn-small" onClick={handleShareInvite}>
               Share invite
             </button>
+            <a
+              className="btn btn-ghost btn-small"
+              href={whatsappUrl(`Join my group "${group?.name}" on Slipmates - ${group ? groupInviteUrl(group.inviteCode) : ''}`)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              WhatsApp
+            </a>
           </div>
           {shareStatus && <div className="hint">{shareStatus}</div>}
 

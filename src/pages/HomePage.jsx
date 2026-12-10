@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../context/AuthContext.jsx'
-import { useBetSlip } from '../context/BetSlipContext.jsx'
+import { useQuickAdd } from '../context/QuickAddContext.jsx'
+import { SHOW_EXTRAS } from '../lib/features.js'
 import * as dataStore from '../lib/dataStore.js'
 import { computeStreak } from '../utils/trackerStats.js'
 import { computeGroupLeaderboard, computeGroupClvLeaderboard } from '../utils/groupLeaderboard.js'
@@ -23,7 +24,7 @@ import { FlameIcon, SnowflakeIcon, CalendarIcon, VideoIcon } from '../components
 // aren't repeated here - they already live one tap away on Tracker/Alerts.
 export default function HomePage() {
   const { user } = useAuth()
-  const { openSheet } = useBetSlip()
+  const quickAdd = useQuickAdd()
   const [entries, setEntries] = useState(null)
   const [rankTeaser, setRankTeaser] = useState(null)
   const [feedFilter, setFeedFilter] = useState('all')
@@ -83,8 +84,7 @@ export default function HomePage() {
   // The daily "log a bet" streak (src/utils/dailyStreak.js) - different
   // from `streak` above, which counts consecutive WINS. today's date as a
   // UTC string matches the 'date' column streak_last_logged_date holds.
-  const loggedToday = user.streakLastLoggedDate === now.toISOString().slice(0, 10)
-  const hasStatsStrip = streak.count >= 2 || user.streakCurrentCount >= 1 || rankTeaser || highlights.length > 0
+  const hasStatsStrip = streak.count >= 2 || (SHOW_EXTRAS && user.streakCurrentCount >= 1) || rankTeaser || highlights.length > 0
 
   return (
     <div className="home-page">
@@ -101,9 +101,9 @@ export default function HomePage() {
                   {streak.type === 'won' ? <FlameIcon /> : <SnowflakeIcon />} {streak.count}-{streak.type === 'won' ? 'win' : 'loss'} streak
                 </span>
               )}
-              {user.streakCurrentCount >= 1 && (
+              {SHOW_EXTRAS && user.streakCurrentCount >= 1 && (
                 <span className="chip chip--pill chip--md chip--filled-accent home-stat-chip">
-                  <CalendarIcon /> {user.streakCurrentCount}-day streak{!loggedToday && ' · log today'}
+                  <CalendarIcon /> {user.streakCurrentCount}-day streak
                 </span>
               )}
             </div>
@@ -123,9 +123,9 @@ export default function HomePage() {
       {entries && <HomeInviteNudge user={user} entryCount={entries.length} />}
 
       <div className="home-composer-row">
-        <button type="button" className="home-composer" onClick={openSheet}>
+        <button type="button" className="home-composer" onClick={() => quickAdd?.openQuickAdd()}>
           <Avatar name={user.displayName} photoUrl={user.avatarUrl} size={36} />
-          <span className="home-composer-placeholder">Share your next pick…</span>
+          <span className="home-composer-placeholder">Log a bet you've placed…</span>
         </button>
         <button type="button" className="home-record-tip-btn" onClick={() => setShowRecorder(true)} aria-label="Record a tip">
           <VideoIcon />

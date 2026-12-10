@@ -16,6 +16,13 @@ export async function shareOrCopy({ title, text, url }) {
   return 'copied'
 }
 
+// A plain WhatsApp link with the message pre-filled. Text only (wa.me can't carry an image), so it's
+// the fallback for desktop browsers and anywhere navigator.share isn't there; on a phone the native
+// share sheet already lists WhatsApp.
+export function whatsappUrl(text) {
+  return `https://wa.me/?text=${encodeURIComponent(text)}`
+}
+
 export function groupInviteUrl(inviteCode) {
   return `${window.location.origin}/join/${inviteCode}`
 }

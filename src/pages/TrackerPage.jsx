@@ -602,13 +602,16 @@ export default function TrackerPage() {
                       Edit
                     </button>
                   )}
-                  <button
-                    className="btn btn-ghost btn-small"
-                    onClick={() => handleRebet(entry)}
-                    disabled={rebetting === entry.id}
-                  >
-                    {rebetDone === entry.id ? 'Logged ✓' : rebetting === entry.id ? 'Adding…' : 'Log again'}
-                  </button>
+                  {/* Not offered on a lost bet: "log it again" right after a loss reads as chasing. */}
+                  {entry.status !== 'lost' && (
+                    <button
+                      className="btn btn-ghost btn-small"
+                      onClick={() => handleRebet(entry)}
+                      disabled={rebetting === entry.id}
+                    >
+                      {rebetDone === entry.id ? 'Logged ✓' : rebetting === entry.id ? 'Adding…' : 'Log again'}
+                    </button>
+                  )}
                 </div>
               )}
             </Fragment>

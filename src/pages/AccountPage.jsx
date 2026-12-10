@@ -747,7 +747,7 @@ export default function AccountPage() {
               checked={user.notificationPrefs?.streakReminders ?? false}
               onChange={() => toggleNotification('streakReminders')}
             />
-            <span>Streak reminders (win streaks, and your daily activity streak)</span>
+            <span>Win-streak milestones (3, 5 and 10 wins in a row)</span>
           </label>
           <label className="field-check">
             <input type="checkbox" checked={user.notificationPrefs?.teamNews ?? false} onChange={() => toggleNotification('teamNews')} />
