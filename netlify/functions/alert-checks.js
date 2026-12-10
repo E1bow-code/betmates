@@ -15,6 +15,7 @@
 // @ts-check
 import { createClient } from '@supabase/supabase-js'
 import { denyUnlessCron } from './_cronAuth.js'
+import { withoutPaused } from './_pushGate.js'
 import webpush from 'web-push'
 import { apiKeysForSport } from '../../src/lib/sportsConfig.js'
 import { periodStart, sumStakesSince } from '../../src/utils/spendLimit.js'
@@ -105,7 +106,8 @@ const SITE_URL = process.env.URL || 'https://slipmates.co.uk'
 async function sendAll(supabase, notifications, buildPayload) {
   if (!notifications.length) return 0
   const userIds = [...new Set(notifications.map((n) => n.user_id))]
-  const { data: subs } = await supabase.from('push_subscriptions').select('*').in('user_id', userIds)
+  const { data: allSubs } = await supabase.from('push_subscriptions').select('*').in('user_id', userIds)
+  const subs = await withoutPaused(supabase, allSubs)
   /** @type {Map<string, any[]>} */
   const subsByUser = new Map()
   for (const sub of subs ?? []) {

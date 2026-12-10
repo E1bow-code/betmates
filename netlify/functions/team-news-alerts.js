@@ -7,6 +7,7 @@
 // no team/sport tag on an RSS item to join against.
 import { createClient } from '@supabase/supabase-js'
 import { denyUnlessCron } from './_cronAuth.js'
+import { withoutPaused } from './_pushGate.js'
 import webpush from 'web-push'
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL
@@ -85,7 +86,8 @@ export default async (req) => {
 
     if (!due.length) return new Response(JSON.stringify({ sent: 0, checked: followedUsers.length }), { status: 200 })
 
-    const { data: subs } = await supabase.from('push_subscriptions').select('*').in('user_id', due.map((row) => row.userId))
+    const { data: allSubs } = await supabase.from('push_subscriptions').select('*').in('user_id', due.map((row) => row.userId))
+    const subs = await withoutPaused(supabase, allSubs)
     const subsByUser = new Map()
     for (const sub of subs ?? []) {
       if (!subsByUser.has(sub.user_id)) subsByUser.set(sub.user_id, [])

@@ -20,6 +20,7 @@
 import { worthCheckingScores } from '../../src/lib/settleWindow.js'
 import { createClient } from '@supabase/supabase-js'
 import { denyUnlessCron } from './_cronAuth.js'
+import { withoutPaused } from './_pushGate.js'
 import webpush from 'web-push'
 import { evaluateEntryDetailed, resolveSettlement } from '../../src/lib/betEvaluation.js'
 import { apiKeysForSport, sgoEventIdForLeg } from '../../src/lib/sportsConfig.js'
@@ -168,7 +169,8 @@ export default async (req) => {
       const notifiable = settledEntries.filter((e) => e.profiles?.notification_prefs?.betSettled === true)
       if (notifiable.length) {
         const userIds = [...new Set(notifiable.map((e) => e.user_id))]
-        const { data: subs } = await supabase.from('push_subscriptions').select('*').in('user_id', userIds)
+        const { data: allSubs } = await supabase.from('push_subscriptions').select('*').in('user_id', userIds)
+        const subs = await withoutPaused(supabase, allSubs)
         /** @type {Map<string, any[]>} */
         const subsByUser = new Map()
         for (const sub of subs ?? []) {

@@ -7,6 +7,7 @@ import { useOddsFormat } from '../context/OddsFormatContext.jsx'
 import { BOOKMAKERS } from '../lib/bookmakers.js'
 import * as dataStore from '../lib/dataStore.js'
 import { startPremiumCheckout, startBillingPortal } from '../api/premiumClient.js'
+import { PAUSE_OPTIONS, isPaused, withPause } from '../lib/notificationPause.js'
 import { defaultPrefsOnEnable } from '../utils/pushPrompt.js'
 import { isPushSupported, getPushSubscription, subscribeToPush, unsubscribeFromPush, refreshStaleSubscription } from '../lib/push.js'
 import { getStoredTheme, setTheme } from '../lib/theme.js'
@@ -674,6 +675,36 @@ export default function AccountPage() {
             </p>
           )}
           {pushError && <div className="auth-error">{pushError}</div>}
+
+          {/* One-tap mute. Enforced server-side (netlify/functions/_pushGate.js) for every kind of push. */}
+          <div className="field pause-notifications">
+            <span>Pause all notifications</span>
+            {isPaused(user.notificationPrefs) ? (
+              <div className="pause-notifications-row">
+                <span className="hint">Paused until {new Date(user.notificationPrefs.pausedUntil).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-small"
+                  onClick={() => runAsync(() => updateNotificationPrefs(withPause(user.notificationPrefs, null)), "Couldn't save that - try again")}
+                >
+                  Resume
+                </button>
+              </div>
+            ) : (
+              <div className="pause-notifications-row">
+                {PAUSE_OPTIONS.map((o) => (
+                  <button
+                    key={o.key}
+                    type="button"
+                    className="btn btn-ghost btn-small"
+                    onClick={() => runAsync(() => updateNotificationPrefs(withPause(user.notificationPrefs, o.key)), "Couldn't save that - try again")}
+                  >
+                    Pause {o.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
           <label className="field-check">
             <input type="checkbox" checked={user.notificationPrefs?.betPosted ?? false} onChange={() => toggleNotification('betPosted')} />

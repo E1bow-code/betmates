@@ -6,6 +6,7 @@
 // cron job fires, so it has to bypass RLS rather than work within it.
 import { createClient } from '@supabase/supabase-js'
 import { denyUnlessCron } from './_cronAuth.js'
+import { withoutPaused } from './_pushGate.js'
 import webpush from 'web-push'
 import { computeStats } from '../../src/utils/trackerStats.js'
 
@@ -60,7 +61,7 @@ export default async (req) => {
 
     const userIds = optedIn.map((p) => p.id)
 
-    const [{ data: posts }, { data: manual }, { data: subs }] = await Promise.all([
+    const [{ data: posts }, { data: manual }, { data: allSubs }] = await Promise.all([
       supabase
         .from('bet_posts')
         .select('user_id,stake,status,potential_return,settled_at')
@@ -75,6 +76,8 @@ export default async (req) => {
         .gte('settled_at', weekAgoIso),
       supabase.from('push_subscriptions').select('*').in('user_id', userIds)
     ])
+
+    const subs = await withoutPaused(supabase, allSubs)
 
     const byUser = new Map()
     for (const row of [...(posts ?? []), ...(manual ?? [])]) {

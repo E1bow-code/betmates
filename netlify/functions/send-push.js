@@ -22,6 +22,7 @@
 // belt-and-braces here too).
 import { createClient } from '@supabase/supabase-js'
 import webpush from 'web-push'
+import { withoutPaused } from './_pushGate.js'
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL
 const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY
@@ -186,7 +187,8 @@ export default async (req) => {
     }
     if (!targetUserIds.length) return new Response(JSON.stringify({ sent: 0 }), { status: 200 })
 
-    const { data: subs, error: subsError } = await admin.from('push_subscriptions').select('*').in('user_id', targetUserIds)
+    const { data: allSubs, error: subsError } = await admin.from('push_subscriptions').select('*').in('user_id', targetUserIds)
+    const subs = subsError ? allSubs : await withoutPaused(admin, allSubs)
     if (subsError) throw subsError
 
     const payload = JSON.stringify({ title, body, url: safeUrl })

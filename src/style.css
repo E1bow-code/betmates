@@ -5375,3 +5375,6 @@ a.btn,
 .invite-banner-eyebrow { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
 .invite-banner-name { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.15; overflow-wrap: anywhere; }
 .invite-banner-sub { font-size: var(--text-sm); color: var(--text-dim); }
+
+/* Account -> Pause all notifications. */
+.pause-notifications-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }

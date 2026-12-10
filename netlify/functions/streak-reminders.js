@@ -9,6 +9,7 @@
 // pattern regulators warn about, and it isn't what a friends' leaderboard needs.)
 import { createClient } from '@supabase/supabase-js'
 import { denyUnlessCron } from './_cronAuth.js'
+import { withoutPaused } from './_pushGate.js'
 import webpush from 'web-push'
 import { computeStreak } from '../../src/utils/trackerStats.js'
 
@@ -65,7 +66,8 @@ export default async (req) => {
     if (!due.length) return new Response(JSON.stringify({ sent: 0 }), { status: 200 })
 
     const allTargetIds = [...new Set(due.map((row) => row.userId))]
-    const { data: subs } = await supabase.from('push_subscriptions').select('*').in('user_id', allTargetIds)
+    const { data: allSubs } = await supabase.from('push_subscriptions').select('*').in('user_id', allTargetIds)
+    const subs = await withoutPaused(supabase, allSubs)
     const subsByUser = new Map()
     for (const sub of subs ?? []) {
       if (!subsByUser.has(sub.user_id)) subsByUser.set(sub.user_id, [])
