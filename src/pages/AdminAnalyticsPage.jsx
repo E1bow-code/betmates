@@ -97,6 +97,25 @@ export default function AdminAnalyticsPage() {
             <StatTile label="This month (MAU)" value={data.activeUsers.mau} />
           </div>
 
+          {data.groupHealth && (
+            <>
+              <h2 className="market-title">Group health</h2>
+              <p className="hint">
+                Groups are the unit. Signups are vanity; what matters is whether groups still log bets weeks later.
+              </p>
+              <div className="stat-tiles admin-stat-tiles">
+                <StatTile label="Groups" value={data.groupHealth.totalGroups} />
+                <StatTile label="With 3+ members" value={data.groupHealth.withThreeMembers} />
+                <StatTile label="Activated (3+ logging in week 1)" value={data.groupHealth.activated} />
+                <StatTile label="Active now (2+ logged this week)" value={data.groupHealth.activeNow} />
+                <StatTile
+                  label="Still alive after 3 weeks"
+                  value={data.groupHealth.olderThanFourWeeks ? `${data.groupHealth.survived} of ${data.groupHealth.olderThanFourWeeks}` : 'too early'}
+                />
+              </div>
+            </>
+          )}
+
           <StreakList title="Current win streaks" rows={data.topStreaks.current} />
           <StreakList title="Longest-ever win streaks" rows={data.topStreaks.longest} />
         </>

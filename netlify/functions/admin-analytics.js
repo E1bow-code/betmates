@@ -12,6 +12,7 @@ import { createClient } from '@supabase/supabase-js'
 import { cacheGet, cacheSet } from '../../src/lib/apiCache.js'
 import { computeStreak, computeLongestWinStreak } from '../../src/utils/trackerStats.js'
 import { bucketByDay, distinctUsersSince } from '../../src/utils/adminAnalyticsAgg.js'
+import { computeGroupHealth } from '../../src/utils/groupHealth.js'
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL
 const ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY
@@ -19,6 +20,20 @@ const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
 const TTL = 5 * 60 * 1000 // one admin checking their own dashboard occasionally, not public traffic - keep it close to live without recomputing on every reopen
 const DAYS = 30
 const TOP_N = 5
+
+// PostgREST returns at most 1000 rows per request, so a bare select() silently truncated every number
+// here once a table passed that. Page through with .range() until a short page comes back.
+const PAGE = 1000
+async function paged(build) {
+  const rows = []
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await build(from, from + PAGE - 1)
+    if (error) throw error
+    rows.push(...(data ?? []))
+    if (!data || data.length < PAGE) break
+  }
+  return { data: rows }
+}
 
 function holder(row) {
   return { userId: row.user_id, name: row.profiles?.display_name ?? 'Someone' }
@@ -35,18 +50,24 @@ async function computeAnalytics(admin) {
     { data: groupMessages },
     { data: directMessages },
     { data: betCopies },
-    { data: predictorEntries }
+    { data: predictorEntries },
+    { data: groupMembers }
   ] = await Promise.all([
-    admin.from('profiles').select('id,created_at'),
-    admin.from('groups').select('id,created_at'),
-    admin.from('bet_posts').select('user_id,created_at,status,stake,potential_return,settled_at,profiles(display_name)'),
-    admin.from('manual_entries').select('user_id,created_at,status,stake,potential_return,settled_at,profiles(display_name)'),
-    admin.from('bet_comments').select('user_id,created_at'),
-    admin.from('bet_reactions').select('user_id,created_at'),
-    admin.from('group_messages').select('user_id,created_at'),
+    paged((a, b) => admin.from('profiles').select('id,created_at').range(a, b)),
+    paged((a, b) => admin.from('groups').select('id,created_at').range(a, b)),
+    paged((a, b) =>
+      admin.from('bet_posts').select('group_id,user_id,created_at,status,stake,potential_return,settled_at,profiles(display_name)').range(a, b)
+    ),
+    paged((a, b) =>
+      admin.from('manual_entries').select('user_id,created_at,status,stake,potential_return,settled_at,profiles(display_name)').range(a, b)
+    ),
+    paged((a, b) => admin.from('bet_comments').select('user_id,created_at').range(a, b)),
+    paged((a, b) => admin.from('bet_reactions').select('user_id,created_at').range(a, b)),
+    paged((a, b) => admin.from('group_messages').select('user_id,created_at').range(a, b)),
     admin.from('direct_messages').select('sender_id,created_at'),
     admin.from('bet_copies').select('copying_user_id,created_at'),
-    admin.from('predictor_entries').select('user_id,created_at')
+    admin.from('predictor_entries').select('user_id,created_at'),
+    paged((a, b) => admin.from('group_members').select('group_id,user_id').range(a, b))
   ])
 
   const allProfiles = profiles ?? []
@@ -115,6 +136,7 @@ async function computeAnalytics(admin) {
     betsByDay,
     groupsByDay,
     activeUsers,
+    groupHealth: computeGroupHealth(allGroups, groupMembers ?? [], allPosts),
     topStreaks: { current: current.slice(0, TOP_N), longest: longest.slice(0, TOP_N) },
     generatedAt: now.toISOString()
   }
