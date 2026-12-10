@@ -32,7 +32,7 @@ const SPORT_OPTIONS = Object.entries(SPORT_LABEL).filter(([key]) => key !== 'mul
 // shown below the scan control.
 const LAST_GROUP_KEY = 'betmates:lastLogGroup'
 
-export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGroupId }) {
+export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGroupId, initialImage }) {
   const { user, refreshUser } = useAuth()
   const { showToast } = useToast()
   const [sport, setSport] = useState('football')
@@ -244,6 +244,12 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
     return () => document.removeEventListener('paste', handlePaste)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the paste-to-scan listener only needs rebinding when scanning toggles; scanImage is a component-scoped helper recreated each render
   }, [scanning])
+
+  // An image handed in from the phone's share sheet (see lib/sharedSlip.js) is scanned on open.
+  useEffect(() => {
+    if (initialImage) scanImage(initialImage)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once for the image the sheet was opened with
+  }, [initialImage])
 
   function updateBet(i, field, value) {
     setBets((list) => list.map((b, idx) => (idx === i ? { ...b, [field]: value } : b)))

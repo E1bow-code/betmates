@@ -21,6 +21,7 @@ import BetSlipBar from './components/BetSlipBar.jsx'
 import SlipBarSpacer from './components/SlipBarSpacer.jsx'
 import BetBuilderSheet from './components/BetBuilderSheet.jsx'
 import ManualEntrySheet from './components/ManualEntrySheet.jsx'
+import { takeSharedSlip } from './lib/sharedSlip.js'
 import CookieConsent from './components/CookieConsent.jsx'
 // AuthPage is the one page kept as a regular (non-lazy) import - it's the
 // very first thing a logged-out visitor sees, so splitting it would add a
@@ -187,7 +188,16 @@ function Shell() {
   // separate "+ Log a bet" trigger) - same self-contained sheet, just a
   // second mount point, open/close state lifted into QuickAddContext so a
   // routed page can trigger it too, not just a prop passed to BottomNav.
-  const { showQuickAdd, openQuickAdd, closeQuickAdd, preferredGroupId } = useQuickAdd()
+  const { showQuickAdd, openQuickAdd, closeQuickAdd, preferredGroupId, initialImage, openWithImage } = useQuickAdd()
+
+  // A screenshot shared to the app from the phone's share sheet is waiting in the cache: open the log
+  // sheet and scan it. Checked on every sign-in, not just on the redirect, so a slip shared while signed
+  // out still shows up once they're in (takeSharedSlip drops anything over an hour old).
+  useEffect(() => {
+    if (!user?.id) return
+    takeSharedSlip().then((file) => file && openWithImage(file))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per signed-in user; openWithImage is recreated each render
+  }, [user?.id])
 
   // A rotated VAPID key silently kills every existing push subscription. Self-heal on app open (it used to
   // happen only if someone visited the Account page) so a device that already said yes keeps working.
@@ -421,6 +431,7 @@ function Shell() {
             <ManualEntrySheet
               userId={user.id}
               preferredGroupId={preferredGroupId}
+              initialImage={initialImage}
               onClose={closeQuickAdd}
               onSaved={(result) => {
                 closeQuickAdd()

@@ -10,6 +10,7 @@ import { registerRoute } from 'workbox-routing'
 import { CacheFirst } from 'workbox-strategies'
 import { CacheableResponsePlugin } from 'workbox-cacheable-response'
 import { ExpirationPlugin } from 'workbox-expiration'
+import { SHARE_PATH, saveSharedSlip } from './lib/sharedSlip.js'
 
 self.skipWaiting()
 clientsClaim()
@@ -55,6 +56,23 @@ registerRoute(
       new ExpirationPlugin({ maxEntries: 60, maxAgeSeconds: 30 * 24 * 60 * 60, purgeOnQuotaError: true })
     ]
   })
+)
+
+// Android's share sheet -> "Slipmates" (manifest share_target). The SW can't open UI, so it parks the
+// screenshot in the cache and redirects into the app, which scans it (see lib/sharedSlip.js). Always
+// redirects, even if saving fails, so the user lands in the app rather than on an error page.
+registerRoute(
+  ({ url }) => url.pathname === SHARE_PATH,
+  async ({ event }) => {
+    try {
+      const form = await event.request.formData()
+      await saveSharedSlip(form.get('slip'))
+    } catch {
+      // fall through to the redirect
+    }
+    return Response.redirect('/dashboard?shared-slip=1', 303)
+  },
+  'POST'
 )
 
 self.addEventListener('push', (event) => {
