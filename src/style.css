@@ -5430,3 +5430,7 @@ a.btn,
 @media (max-width: 480px) {
   .bottom-nav-item { padding-left: var(--space-6); padding-right: var(--space-6); }
 }
+
+/* "Paste a bet link" under the scanner, and the Open bet link on a bet card. */
+.bet-link-paste { margin-top: var(--space-10); }
+.selection-bet-link { color: var(--accent); font-size: var(--text-sm); font-weight: 600; text-decoration: underline; margin-left: var(--space-8); }

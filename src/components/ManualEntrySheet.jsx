@@ -10,6 +10,7 @@ import { SPORT_LABEL } from '../lib/sportsConfig.js'
 import { parseOddsInput } from '../utils/oddsFormat.js'
 import { parseSlipText, groupLegsByEvent } from '../utils/betSlipOcr.js'
 import { recognizeSlipText } from '../lib/ocr.js'
+import { parseBetLink, importFromLink, betLinkKey } from '../lib/betLinks.js'
 import { detectLossChasing } from '../utils/lossChasing.js'
 import { stakingPlanWarning } from '../utils/stakingPlan.js'
 import { detectBigStake } from '../utils/bigStake.js'
@@ -73,6 +74,10 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   const [hideStake, setHideStake] = useState(false)
   // A bookmaker free bet / credit: stake isn't your money and isn't returned (see utils/betMoney.js).
   const [freeBet, setFreeBet] = useState(false)
+  // A bookmaker share link attached to this bet (see lib/betLinks.js): mates get an "Open bet link" button.
+  const [betLink, setBetLink] = useState(null) // { url, bookmaker }
+  const [linkInput, setLinkInput] = useState('')
+  const [linkMsg, setLinkMsg] = useState(null)
   const [error, setError] = useState(null)
   const [entries, setEntries] = useState(null)
   const runAsync = useAsyncAction()
@@ -195,7 +200,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   // What this bet takes out of the user's own pocket - a free bet takes nothing, so it must not trip
   // the spend limit or the "big stake" nudges.
   const spendNum = freeBet ? 0 : stakeNum
-  const freeFlag = freeBet ? { freeBet: true } : {}
+  const freeFlag = { ...(freeBet ? { freeBet: true } : {}), ...(betLink ? { betLink: betLink.url } : {}) }
   const potentialReturn = stakeNum && odds ? Math.round(stakeNum * odds * 100) / 100 : null
   const periodSpend = useMemo(() => {
     if (!entries || !user.stakeLimitAmount) return null
@@ -208,6 +213,40 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
 
   // One or several screenshots of the same slip (a long accumulator scrolls, so people send it in two or
   // three overlapping pieces). Each is read in turn and the text joined; the parser drops repeated legs.
+  // "Paste a bet link": attach it, never fetch it. Anything the link itself spells out is filled in; if
+  // nothing is readable (the usual case until a bookmaker's format is known) the form stays for manual
+  // entry with the link kept. Nothing is saved until the user taps Save.
+  function handleBetLink(text) {
+    const parsed = parseBetLink(text)
+    if (!parsed.ok) {
+      setLinkMsg(
+        parsed.reason === 'empty'
+          ? null
+          : parsed.reason === 'no-link'
+            ? "That doesn't have a link in it."
+            : "Couldn't read this link - it isn't from a supported bookmaker. Fill the bet in below instead."
+      )
+      return
+    }
+    const key = betLinkKey(parsed.url)
+    if ((entries ?? []).some((e) => e.selections?.[0]?.betLink && betLinkKey(e.selections[0].betLink) === key)) {
+      setLinkMsg("You've already logged that link.")
+      return
+    }
+    setBetLink({ url: parsed.url, bookmaker: parsed.bookmaker })
+    setLinkInput('')
+    const read = importFromLink(parsed)
+    if (read?.event) setEvent((cur) => cur || read.event)
+    if (read?.odds) setOddsInput((cur) => cur || String(read.odds))
+    if (read?.stake) setStake((cur) => cur || String(read.stake))
+    if (BOOKMAKERS.includes(parsed.bookmaker)) setBookmaker(parsed.bookmaker)
+    setLinkMsg(
+      read
+        ? 'Link attached. Check what we read from it below.'
+        : "Link attached. We can't read the bet from it, so fill the details in below - your mates get an Open bet link button."
+    )
+  }
+
   async function scanImage(fileOrFiles) {
     const files = (Array.isArray(fileOrFiles) ? fileOrFiles : [fileOrFiles]).filter(Boolean)
     setScanning(true)
@@ -348,7 +387,8 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
                 odds: i === 0 ? b.price : 1,
                 bookmaker,
                 ...(multi ? { totalOnly: true } : {}),
-                ...(i === 0 ? freeFlag : {})
+                // A link is one bet's: it isn't attached when a scan was split into several separate bets.
+                ...(i === 0 ? { ...(freeBet ? { freeBet: true } : {}), ...(betLink && parsed.length === 1 ? { betLink: betLink.url } : {}) } : {})
               })),
               stake: b.stakeN,
               potentialReturn: b.stakeN ? Math.round(b.stakeN * b.price * 100) / 100 : null
@@ -492,6 +532,36 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
               <pre>{rawText}</pre>
             </details>
           )}
+          <div className="bet-link-paste">
+            {betLink ? (
+              <p className="hint bet-link-attached">
+                {betLink.bookmaker} link attached.{' '}
+                <button type="button" className="link-button" onClick={() => { setBetLink(null); setLinkMsg(null) }}>
+                  Remove
+                </button>
+              </p>
+            ) : (
+              <label className="field">
+                <span>Or paste a bet link</span>
+                <input
+                  value={linkInput}
+                  onChange={(e) => setLinkInput(e.target.value)}
+                  onPaste={(e) => {
+                    const t = e.clipboardData?.getData('text')
+                    if (t) {
+                      e.preventDefault()
+                      handleBetLink(t)
+                    }
+                  }}
+                  onBlur={() => linkInput && handleBetLink(linkInput)}
+                  placeholder="Paste a Bet Share link"
+                  inputMode="url"
+                  autoComplete="off"
+                />
+              </label>
+            )}
+            {linkMsg && <p className="hint" role="status">{linkMsg}</p>}
+          </div>
         </div>
 
         {/* A labelled rule rather than another sentence of hint text: it both

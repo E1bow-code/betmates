@@ -23,5 +23,7 @@ export function betProfit(bet) {
 // Copy of a selections array with the free-bet flag removed - for "log it again", where the new bet
 // is a normal one unless the user says otherwise.
 export function withoutFreeBet(selections) {
-  return (selections ?? []).map(({ freeBet: _freeBet, ...rest }) => rest)
+  // The attached bookmaker share link goes too: it belongs to the original bet, and re-logging it with the
+  // same link would look like a duplicate.
+  return (selections ?? []).map(({ freeBet: _freeBet, betLink: _betLink, ...rest }) => rest)
 }

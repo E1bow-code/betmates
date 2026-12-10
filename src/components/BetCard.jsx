@@ -43,6 +43,7 @@ import {
 import { summariseReactions } from '../utils/reactions.js'
 import { MoreIcon } from './icons/NavIcons.jsx'
 import { isFreeBet } from '../utils/betMoney.js'
+import { safeBetLink } from '../lib/betLinks.js'
 
 const POST_TAG_ICON = {
   horse: HorseIcon,
@@ -502,6 +503,11 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
                 <div className="selection-odds-row">
                   {selection.totalOnly ? null : <span className="selection-odds">{formatOdds(selection.odds, format)}</span>}
                   <span className="selection-bookmaker">{selection.bookmaker}</span>
+                  {selection.betLink && safeBetLink(selection.betLink) ? (
+                    <a className="selection-bet-link" href={safeBetLink(selection.betLink).url} target="_blank" rel="noopener noreferrer nofollow">
+                      Open bet link
+                    </a>
+                  ) : null}
                 </div>
               </div>
               )
