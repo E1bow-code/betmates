@@ -14,9 +14,9 @@
 // screenshots very poorly. Sampling the image's average luminance and
 // inverting when it's genuinely dark fixes this without touching an
 // already-light slip (a paper betting-shop slip, or a light-themed app).
-async function preprocessForOcr(imageFile) {
+async function preprocessForOcr(imageFile, maxSide = MAX_OCR_SIDE) {
   const bitmap = await createImageBitmap(imageFile)
-  const scale = Math.min(1, MAX_OCR_SIDE / Math.max(bitmap.width, bitmap.height))
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(bitmap.width * scale)
   canvas.height = Math.round(bitmap.height * scale)
@@ -54,23 +54,51 @@ function assetUrl(path) {
   return new URL(path, window.location.origin).href
 }
 
+function runOcr(Tesseract, source, corePath, onProgress) {
+  return Tesseract.recognize(source, 'eng', {
+    // Self-hosted (scripts/copy-ocr-assets.mjs) rather than the jsDelivr default.
+    workerPath: assetUrl('/tesseract/worker.min.js'),
+    corePath,
+    langPath: assetUrl('/tesseract/lang'),
+    logger: (m) => {
+      if (m.status === 'recognizing text' && typeof m.progress === 'number') onProgress?.(m.progress)
+    }
+  })
+}
+
+// Tesseract rejects with plain strings as often as Errors, and the toast only ever showed
+// "Couldn't read that photo" - so a failure on one phone was undiagnosable. Keep the reason.
+function describeFailure(err) {
+  const text = typeof err === 'string' ? err : err?.message || String(err ?? '')
+  return text.replace(/\s+/g, ' ').slice(0, 120)
+}
+
 // onProgress(0..1) fires while recognising so the UI can show it isn't stuck.
+//
+// Two attempts. The first lets tesseract pick the fastest WASM core for the device (relaxed SIMD ->
+// SIMD -> plain). Some iPhones report a feature they then can't run, which surfaces as a generic
+// failure, so a failed first try is repeated on the plain core with a smaller image (less memory)
+// before giving up. If both fail the error says why.
 export async function recognizeSlipText(imageFile, onProgress) {
   const { default: Tesseract } = await import('tesseract.js')
   // Falls back to the raw file on any preprocessing failure (an
   // unsupported browser, a corrupt image) - never worth losing the whole
   // scan over a best-effort contrast fix.
   const source = await preprocessForOcr(imageFile).catch(() => imageFile)
-  const {
-    data: { text }
-  } = await Tesseract.recognize(source, 'eng', {
-    // Self-hosted (scripts/copy-ocr-assets.mjs) rather than the jsDelivr default.
-    workerPath: assetUrl('/tesseract/worker.min.js'),
-    corePath: assetUrl('/tesseract/core'),
-    langPath: assetUrl('/tesseract/lang'),
-    logger: (m) => {
-      if (m.status === 'recognizing text' && typeof m.progress === 'number') onProgress?.(m.progress)
+  try {
+    const {
+      data: { text }
+    } = await runOcr(Tesseract, source, assetUrl('/tesseract/core'), onProgress)
+    return text
+  } catch (firstErr) {
+    try {
+      const small = await preprocessForOcr(imageFile, 1400).catch(() => imageFile)
+      const {
+        data: { text }
+      } = await runOcr(Tesseract, small, assetUrl('/tesseract/core/tesseract-core-lstm.wasm.js'), onProgress)
+      return text
+    } catch (secondErr) {
+      throw new Error(`Couldn't read that photo - fill the details in below instead (${describeFailure(secondErr) || describeFailure(firstErr)})`)
     }
-  })
-  return text
+  }
 }
