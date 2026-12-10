@@ -35,6 +35,7 @@ test('a link-preview crawler gets the group name in the tags', async () => {
     const res = await handler(req('/join/K3J9QZ', WHATSAPP), ctx())
     const html = await res.text()
     assert.match(html, /og:title" content="Join Sunday League on Slipmates"/)
+    assert.match(html, /<meta name="slipmates-invite"/)
     assert.match(html, /5 mates are in\./)
     assert.match(html, /og:url" content="https:\/\/slipmates\.co\.uk\/join\/K3J9QZ"/)
     assert.equal(res.headers.get('content-length'), null)
@@ -42,12 +43,14 @@ test('a link-preview crawler gets the group name in the tags', async () => {
   })
 })
 
-test('a real visitor is left alone and no lookup happens', async () => {
-  let called = false
-  await withEnv(ENV, async () => { called = true; return found() }, async () => {
-    assert.equal(await handler(req('/join/K3J9QZ', PHONE), ctx()), undefined)
+test('a real visitor gets the group data for the sign-up page but keeps the generic social tags', async () => {
+  await withEnv(ENV, found, async () => {
+    const res = await handler(req('/join/K3J9QZ', PHONE), ctx())
+    const html = await res.text()
+    assert.match(html, /<meta name="slipmates-invite" content="[^"]*Sunday League[^"]*"/)
+    assert.match(html, /og:title" content="Slipmates"/) // not rewritten - only crawlers see the group-specific preview
+    assert.match(found.lastUrl, /invite_code=ilike\.K3J9QZ/)
   })
-  assert.equal(called, false)
 })
 
 test('does nothing when keys are missing, the code is odd, or the group is unknown', async () => {

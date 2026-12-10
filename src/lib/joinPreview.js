@@ -46,6 +46,30 @@ function setMeta(html, attr, key, value) {
   return html.replace(re, (_m, open, close) => `${open}${escapeHtml(value)}${close}`)
 }
 
+// What the sign-up page needs to greet an invited friend by name: the group's name and size plus the
+// invite code (so the page can check it's the same one that was stashed). Carried in a plain <meta>
+// tag, which is data - never executed - so it needs no CSP change.
+export function inviteMetaTag({ code, name, memberCount }) {
+  const data = { code: String(code), name: String(name ?? '').trim().slice(0, 60), memberCount: Number(memberCount) || 0 }
+  return `<meta name="slipmates-invite" content="${escapeHtml(JSON.stringify(data))}" />`
+}
+
+export function injectInvite(html, data) {
+  // A function replacer, not a string: a group name containing "$&" or "$1" must not be interpreted as a pattern.
+  return html.replace('</head>', () => `${inviteMetaTag(data)}</head>`)
+}
+
+// Reads the tag back on the client. Returns null for anything missing or malformed.
+export function parseInvite(content) {
+  try {
+    const data = JSON.parse(content)
+    if (!data || typeof data.code !== 'string' || typeof data.name !== 'string' || !data.name) return null
+    return { code: data.code, name: data.name.slice(0, 60), memberCount: Math.max(0, Number(data.memberCount) || 0) }
+  } catch {
+    return null
+  }
+}
+
 export function injectMeta(html, { title, description }, url) {
   let out = html
   out = setMeta(out, 'property', 'og:title', title)
@@ -53,6 +77,6 @@ export function injectMeta(html, { title, description }, url) {
   out = setMeta(out, 'property', 'og:url', url)
   out = setMeta(out, 'name', 'twitter:title', title)
   out = setMeta(out, 'name', 'twitter:description', description)
-  out = out.replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(title)}</title>`)
+  out = out.replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(title)}</title>`)
   return out
 }

@@ -1,4 +1,6 @@
 /* global Netlify -- provided by Netlify's edge runtime */
+// For people opening an invite link, it also adds the group's name/size to the page (see injectInvite) so
+// the sign-up screen can greet them by group.
 // Gives group invite links (/join/CODE) their own link preview in WhatsApp,
 // iMessage, Telegram and friends. Those apps read the raw HTML's <meta> tags and
 // never run the app, so without this every invite shows the same generic
@@ -11,11 +13,11 @@
 // and selects just name + member_count: the visitor already has the invite code
 // to be on this URL, so this reveals nothing new. Without the Supabase env vars
 // it simply does nothing (the "missing keys degrade, don't crash" contract).
-import { isLinkPreviewBot, isValidInviteCode, previewMeta, injectMeta } from '../../src/lib/joinPreview.js'
+import { isLinkPreviewBot, isValidInviteCode, previewMeta, injectMeta, injectInvite } from '../../src/lib/joinPreview.js'
 
 export default async (request, context) => {
   try {
-    if (!isLinkPreviewBot(request.headers.get('user-agent'))) return
+    const bot = isLinkPreviewBot(request.headers.get('user-agent'))
 
     const url = new URL(request.url)
     const code = url.pathname.split('/')[2]
@@ -33,8 +35,12 @@ export default async (request, context) => {
     if (!group?.name) return
 
     const page = await context.next()
-    const html = await page.text()
-    const out = injectMeta(html, previewMeta({ name: group.name, memberCount: group.member_count }), `${url.origin}${url.pathname}`)
+    let html = await page.text()
+    // Chat-app crawlers get the group's own link preview...
+    if (bot) html = injectMeta(html, previewMeta({ name: group.name, memberCount: group.member_count }), `${url.origin}${url.pathname}`)
+    // ...and everyone (people included) gets the group's name and size as data, so the sign-up page can say
+    // "You're invited to Sunday League" instead of the generic homepage.
+    const out = injectInvite(html, { code, name: group.name, memberCount: group.member_count })
 
     const headers = new Headers(page.headers)
     headers.delete('content-length') // body changed size

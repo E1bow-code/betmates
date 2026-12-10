@@ -8,6 +8,8 @@ import { GOOGLE_SIGNIN_ENABLED } from '../lib/features.js'
 import { fetchSportPhoto } from '../api/photoClient.js'
 import { PENDING_REFERRAL_KEY } from '../lib/referral.js'
 import LandingPitch from '../components/LandingPitch.jsx'
+import InviteBanner from '../components/InviteBanner.jsx'
+import { readInviteFromPage, inviteMatchesPending } from '../lib/inviteContext.js'
 
 function todayMinusYears(years) {
   const d = new Date()
@@ -33,6 +35,17 @@ function ageFromDob(dob) {
 
 export default function AuthPage() {
   const { signUp, signIn, signOut, pendingProfile, completeProfile } = useAuth()
+  // Greet someone who arrived through a group invite link by group name (data from the edge function).
+  const [invite] = useState(() => {
+    const found = readInviteFromPage()
+    let pending = null
+    try {
+      pending = localStorage.getItem('betmates:pendingJoinCode')
+    } catch {
+      /* ignore */
+    }
+    return inviteMatchesPending(found, pending) ? found : null
+  })
   const [mode, setMode] = useState('signup')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -215,13 +228,15 @@ export default function AuthPage() {
     )
   }
 
+  const pitch = <LandingPitch onGetStarted={() => document.getElementById('auth-form')?.scrollIntoView({ behavior: 'smooth' })} />
+
   return (
     <div className="auth-page" style={bannerUrl ? { backgroundImage: `url(${bannerUrl})` } : undefined}>
       <div className="auth-page-scrim" />
       <div className="auth-layout">
-        {mode === 'signup' && (
-          <LandingPitch onGetStarted={() => document.getElementById('auth-form')?.scrollIntoView({ behavior: 'smooth' })} />
-        )}
+        <InviteBanner invite={invite} />
+        {/* An invited friend sees the sign-up form straight away; the pitch moves below it. */}
+        {mode === 'signup' && !invite && pitch}
         <div className="auth-card" id="auth-form">
         <h1 className="auth-title">
           <img src="/favicon.svg" alt="" className="auth-logo-mark" />
@@ -325,6 +340,7 @@ export default function AuthPage() {
           </a>
         </p>
         </div>
+        {mode === 'signup' && invite && pitch}
       </div>
     </div>
   )

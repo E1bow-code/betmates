@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { isLinkPreviewBot, isValidInviteCode, previewMeta, injectMeta } from './joinPreview.js'
+import { isLinkPreviewBot, isValidInviteCode, previewMeta, injectMeta, injectInvite, parseInvite } from './joinPreview.js'
 import { readFileSync } from 'node:fs'
 
 test('isLinkPreviewBot recognises chat-app unfurlers but not people', () => {
@@ -39,4 +39,29 @@ test('injectMeta swaps the tags on the real built page and escapes the group nam
   // Everything else is untouched - the image and the app mount point survive.
   assert.match(out, /og:image" content="https:\/\/slipmates\.co\.uk\/og-image\.jpg"/)
   assert.match(out, /<div id="app">/)
+})
+
+test('injectInvite adds the group data as a meta tag and survives awkward names', () => {
+  const html = '<html><head><title>x</title></head><body></body></html>'
+  const out = injectInvite(html, { code: 'ABC123', name: 'A$&B "Lads" <b>', memberCount: 5 })
+  assert.match(out, /<meta name="slipmates-invite" content="[^"]*" \/><\/head>/)
+  assert.doesNotMatch(out, /<b>/)
+  // The tag round-trips through the browser's attribute decoding back to the original data.
+  const content = out.match(/name="slipmates-invite" content="([^"]*)"/)[1]
+    .replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+  assert.deepEqual(parseInvite(content), { code: 'ABC123', name: 'A$&B "Lads" <b>', memberCount: 5 })
+})
+
+test('a group name with $ patterns cannot corrupt the page title', () => {
+  const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
+  const out = injectMeta(html, previewMeta({ name: "Dave's $& $1 club", memberCount: 3 }), 'https://slipmates.co.uk/join/ABC123')
+  assert.match(out, /<title>Join Dave&#39;s \$&amp; \$1 club on Slipmates<\/title>/)
+})
+
+test('parseInvite rejects anything malformed', () => {
+  assert.equal(parseInvite('not json'), null)
+  assert.equal(parseInvite('{}'), null)
+  assert.equal(parseInvite(JSON.stringify({ code: 'A', name: '' })), null)
+  assert.equal(parseInvite(JSON.stringify({ code: 5, name: 'x' })), null)
+  assert.deepEqual(parseInvite(JSON.stringify({ code: 'A1B', name: 'Mates', memberCount: -3 })), { code: 'A1B', name: 'Mates', memberCount: 0 })
 })

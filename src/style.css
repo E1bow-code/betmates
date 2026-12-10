@@ -5369,3 +5369,9 @@ a.btn,
 .push-prompt-text { display: flex; flex-direction: column; gap: var(--space-2); }
 .push-prompt-text span { font-size: var(--text-sm); color: var(--text-dim); }
 .push-prompt-actions { display: flex; gap: var(--space-8); }
+
+/* "You're invited to <group>" on the sign-up screen (InviteBanner.jsx). */
+.invite-banner { display: flex; flex-direction: column; gap: var(--space-2); margin: 0 0 var(--space-12); padding: var(--space-12) var(--space-14); border: 1px solid var(--accent-dim); border-radius: var(--radius-lg); background: var(--surface); }
+.invite-banner-eyebrow { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.invite-banner-name { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.15; overflow-wrap: anywhere; }
+.invite-banner-sub { font-size: var(--text-sm); color: var(--text-dim); }
