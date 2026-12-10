@@ -52,6 +52,41 @@ All 580 tests, the linter and the type-check pass, and a two-friend flow (create
 -> signs up -> joins -> logs -> winner of the week; Home shows mates' bets) passes in
 a browser. To ship: merge that branch to master (one publish).
 
+**Then "build what was recommended" - built on top of that, on branch
+`claude/build-recommendations` (615 tests, lint, type-check and build pass; each
+item browser-tested; nothing is on master):**
+- Quick wins: removed the daily "log a bet to keep your streak" push (only win-streak
+  milestones remain); composer reads "Log a bet you've placed…"; no "Log again" on lost
+  bets; pick'em week boundary fixed to UTC; WhatsApp button beside "Share invite";
+  "logged before kickoff" cue on bet cards.
+- ROI leaderboard tab (needs 3+ decided bets, so one lucky 20/1 can't top it).
+- Strangers-facing surfaces parked behind `VITE_SHOW_PUBLIC` (public feed, tipster/
+  bookmaker boards, "Find a group", follow-a-mate step) - off by default, one switch to restore.
+- Push prompt at the right moment (after your first bet / joining a group); iPhone in a
+  browser tab gets Add-to-Home-Screen steps instead of a dead button; stale-subscription
+  self-heal on app open.
+- Personalised invite landing: someone tapping a join link sees "Sam invited you to
+  <group>" before the sign-up form.
+- Pause notifications (24 hours / 7 days / resume) honoured by every push sender.
+- Organiser tools: who's logged this week / who's gone quiet, plus a one-tap WhatsApp
+  nudge (deliberately no push-nudge endpoint - abusable without a rate-limit table).
+- Admin: group-health numbers (activated / active now / still going after 3 weeks) and
+  paging past the 1000-row API cap.
+- Weekly recap: "Longest odds landed" side award.
+- Android share sheet: share a bookmaker screenshot straight to Slipmates and it opens
+  the slip scanner (installed app on Android/Chrome; iOS has no equivalent).
+- Free bets: tick "free bet" when logging; a loss costs £0 and the stake doesn't count
+  as staked (P&L, ROI, charts, recaps, spend limit, Hall of Fame all go through one
+  helper, `src/utils/betMoney.js`). Stored on the bet's first selection, so no database
+  change to run.
+
+**Not built (needs your input or more time):** season recap / "2026 in bets" share card;
+optional forfeit text on the weekly contest; extra slip layouts (needs real screenshots of
+other bookmakers' slips); event templates beyond Boxing Day pick'em (Six Nations, Cheltenham,
+Grand National, Premier League final day); a stronger "scanned vs typed" provenance badge;
+streak-reminders' 1000-row truncation.
+**Still on you:** the SQL block for the kickoff lock; Google redirect URI fix.
+
 ### Key takeaways
 
 1. **The real competitor is the WhatsApp group**, not another app. Friend betting
