@@ -214,3 +214,22 @@ test('computeGroupLeaderboard leaves out a member whose only settled bet was voi
   const rows = computeGroupLeaderboard(posts, { a: 'Alex', b: 'Ben' }, 'all')
   assert.deepEqual(rows.map((r) => r.name), ['Alex'])
 })
+
+test('computeGroupLeaderboard can rank by ROI, with a minimum number of decided bets', async () => {
+  const { MIN_DECIDED_FOR_ROI } = await import('./groupLeaderboard.js')
+  const now = new Date().toISOString()
+  const bet = (userId, status, stake, ret) => ({ userId, stake, status, potentialReturn: ret, settledAt: now })
+  const posts = [
+    // Big: £100 stakes, 3 bets, +£20 -> ROI ~ +6.7%
+    bet('big', 'won', 100, 150), bet('big', 'lost', 100, 0), bet('big', 'won', 100, 170),
+    // Small: £2 stakes, 3 bets, +£2 -> ROI +33%  (less profit, better ROI)
+    bet('small', 'won', 2, 4), bet('small', 'won', 2, 4), bet('small', 'lost', 2, 0),
+    // Lucky: one 20/1 winner - huge ROI but below the floor
+    bet('lucky', 'won', 5, 105)
+  ]
+  const names = { big: 'Big', small: 'Small', lucky: 'Lucky' }
+  assert.equal(MIN_DECIDED_FOR_ROI, 3)
+  assert.deepEqual(computeGroupLeaderboard(posts, names, 'all', 'all', 'profit').map((r) => r.name), ['Lucky', 'Big', 'Small'])
+  assert.deepEqual(computeGroupLeaderboard(posts, names, 'all', 'all', 'roi').map((r) => r.name), ['Small', 'Big'])
+  assert.deepEqual(computeGroupLeaderboard(posts, names, 'all', 'all', 'roi').map((r) => r.rank), [1, 2])
+})

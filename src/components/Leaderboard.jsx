@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../context/AuthContext.jsx'
-import { computeGroupLeaderboard, computeGroupClvLeaderboard, leaderboardSports } from '../utils/groupLeaderboard.js'
+import { computeGroupLeaderboard, computeGroupClvLeaderboard, leaderboardSports, MIN_DECIDED_FOR_ROI } from '../utils/groupLeaderboard.js'
 import { rankDeltas } from '../utils/rankMovement.js'
 import { leaderboardGap } from '../utils/leaderboardGap.js'
 import { LEADERBOARD_WINDOWS, formatPeriod } from '../utils/dateWindows.js'
@@ -121,7 +121,9 @@ export default function Leaderboard({ posts, memberNames, currentUserId, closes 
   if (!hasAnySettled) return null
 
   const rows =
-    metric === 'clv' ? computeGroupClvLeaderboard(posts, memberNames, closes, timeWindow) : computeGroupLeaderboard(posts, memberNames, timeWindow, sport)
+    metric === 'clv'
+      ? computeGroupClvLeaderboard(posts, memberNames, closes, timeWindow)
+      : computeGroupLeaderboard(posts, memberNames, timeWindow, sport, metric === 'roi' ? 'roi' : 'profit')
 
   // Movement arrows only make sense on the default all-time profit view, whose
   // ranks are what the snapshot stores; a windowed or CLV board would compare
@@ -140,6 +142,9 @@ export default function Leaderboard({ posts, memberNames, currentUserId, closes 
             <button className={metric === 'profit' ? 'mode-tab active' : 'mode-tab'} onClick={() => setMetric('profit')}>
               Profit
             </button>
+            <button className={metric === 'roi' ? 'mode-tab active' : 'mode-tab'} onClick={() => setMetric('roi')}>
+              ROI
+            </button>
             <button className={metric === 'clv' ? 'mode-tab active icon-row' : 'mode-tab icon-row'} onClick={() => setMetric('clv')}>
               <TargetIcon width={14} height={14} /> CLV
             </button>
@@ -155,16 +160,25 @@ export default function Leaderboard({ posts, memberNames, currentUserId, closes 
               </button>
             ))}
           </div>
-          {metric === 'profit' && <SportChips sports={sports} value={sport} onChange={setSport} />}
-          {!rows.length && (
+          {metric !== 'clv' && <SportChips sports={sports} value={sport} onChange={setSport} />}
+          {metric === 'roi' && (
             <p className="hint">
-              {metric === 'clv' ? "Not enough single-leg bets with a recorded closing line yet." : 'Nothing settled in this window.'}
+              Return per £ staked, so a £2 bettor and a £200 bettor compare fairly. Needs {MIN_DECIDED_FOR_ROI}+ won/lost bets to rank.
             </p>
           )}
-          {rows.length > 0 && metric === 'profit' && (
+          {!rows.length && (
+            <p className="hint">
+              {metric === 'clv'
+                ? 'Not enough single-leg bets with a recorded closing line yet.'
+                : metric === 'roi'
+                  ? `Nobody has ${MIN_DECIDED_FOR_ROI}+ settled bets in this window yet - try All-time, or check the Profit tab.`
+                  : 'Nothing settled in this window.'}
+            </p>
+          )}
+          {rows.length > 0 && metric !== 'clv' && (
             <div className="leaderboard-list">
               {rows.map((row) => {
-                const gap = row.userId === currentUserId ? leaderboardGap(rows, currentUserId) : null
+                const gap = metric === 'profit' && row.userId === currentUserId ? leaderboardGap(rows, currentUserId) : null
                 return (
                 <Fragment key={row.userId}>
                 <div className={row.rank === 1 ? 'leaderboard-row leaderboard-row-top' : 'leaderboard-row'}>

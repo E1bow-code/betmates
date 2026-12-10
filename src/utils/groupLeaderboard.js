@@ -12,7 +12,12 @@ import { clvSummary } from './clv.js'
 // so a group can crown a best football punter separately from its best UFC one;
 // 'all' (the default) keeps every existing caller's behaviour. The win STREAK
 // stays all-sports on purpose - it's "right now" form, not a per-sport stat.
-export function computeGroupLeaderboard(posts, memberNames, window = 'all', sport = 'all') {
+// ROI ranks people by return per £ staked, so a £2 punter and a £200 punter compete on skill, not bankroll.
+// ROI on a couple of bets is noise (one lucky 20/1 tops it), so it needs this many won/lost bets to rank.
+export const MIN_DECIDED_FOR_ROI = 3
+
+// rankBy: 'profit' (default - total £ up/down) or 'roi' (stake-neutral, with the minimum above).
+export function computeGroupLeaderboard(posts, memberNames, window = 'all', sport = 'all', rankBy = 'profit') {
   const byUser = new Map()
   // A member's current win streak is "right now", not "within the ranking
   // window", so it's computed off their whole group history (all posts,
@@ -44,7 +49,8 @@ export function computeGroupLeaderboard(posts, memberNames, window = 'all', spor
     // settled bet was voided isn't a contender yet (it showed them at £0 and counted them toward
     // "two people settled" for winner of the week).
     .filter((row) => row.decidedCount > 0)
-    .sort((a, b) => b.profit - a.profit)
+    .filter((row) => rankBy !== 'roi' || (row.decidedCount >= MIN_DECIDED_FOR_ROI && row.roi !== null))
+    .sort((a, b) => (rankBy === 'roi' ? b.roi - a.roi || b.profit - a.profit : b.profit - a.profit))
     .map((row, i) => ({ ...row, rank: i + 1 }))
 }
 
