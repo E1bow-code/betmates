@@ -295,7 +295,9 @@ html, body {
    links straight to .route-page (see App.jsx's Shell). */
 .skip-link {
   position: absolute;
-  top: -40px;
+  /* -40px left the bottom 2px of the 42px link on screen: a thin gold line at the very top of the page,
+     visible whenever iOS rubber-bands the page down. Fully off-screen, and out of sight when not focused. */
+  top: -100px;
   left: 8px;
   z-index: 200;
   background: var(--accent);
