@@ -49,6 +49,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   // bet's TOTAL (what the slip prints), so there's no per-leg price to type.
   const [extraLegs, setExtraLegs] = useState([])
   const [legsNote, setLegsNote] = useState(null)
+  const [scanAcca, setScanAcca] = useState(false) // the slip itself said "Accumulator"
   // Set when a scan found several selections and they're being logged as SEPARATE bets:
   // [{ event, legs: [{ market, selection }], odds, stake }]. null = the normal one-bet form.
   const [bets, setBets] = useState(null)
@@ -58,6 +59,8 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   const [stake, setStake] = useState('')
   const [scanning, setScanning] = useState(false)
   const [scanPct, setScanPct] = useState(0)
+  // Which screenshot of several is being read ({ index, total }), null for a single image.
+  const [scanPart, setScanPart] = useState(null)
   const [rawText, setRawText] = useState('')
   const [scanEmptyGuess, setScanEmptyGuess] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -203,11 +206,20 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   const stakingWarning = sanityCheckOn ? stakingPlanWarning(user, spendNum) : null
   const bigStake = sanityCheckOn ? detectBigStake(entries, spendNum) : null
 
-  async function scanImage(file) {
+  // One or several screenshots of the same slip (a long accumulator scrolls, so people send it in two or
+  // three overlapping pieces). Each is read in turn and the text joined; the parser drops repeated legs.
+  async function scanImage(fileOrFiles) {
+    const files = (Array.isArray(fileOrFiles) ? fileOrFiles : [fileOrFiles]).filter(Boolean)
     setScanning(true)
     setScanPct(0)
+    setScanPart(files.length > 1 ? { index: 1, total: files.length } : null)
     const ok = await runAsync(async () => {
-      const text = await recognizeSlipText(file, (p) => setScanPct(Math.round(p * 100)))
+      const texts = []
+      for (let i = 0; i < files.length; i++) {
+        if (files.length > 1) setScanPart({ index: i + 1, total: files.length })
+        texts.push(await recognizeSlipText(files[i], (p) => setScanPct(Math.round(p * 100))))
+      }
+      const text = texts.join('\n')
       setRawText(text)
       const guess = parseSlipText(text)
       if (guess.odds) setOddsInput(String(guess.odds))
@@ -231,9 +243,17 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
         // A bookmaker's My Bets list is one card per bet, so separate bets is the usual case;
         // the user can flip to "one accumulator" with a tap if that's what it is.
         setScannedLegs(guess.legs)
-        // One event = one bet (a bet builder): the slip's own price and stake belong to it.
-        const grouped = groupLegsByEvent(guess.legs)
-        setBets(grouped.map((b) => ({ ...b, odds: grouped.length === 1 && guess.odds ? String(guess.odds) : '', stake: grouped.length === 1 && guess.stake ? String(guess.stake) : '' })))
+        // The slip says "Accumulator": one bet across several events, so keep the single-bet form
+        // (total price + stake) instead of splitting it into separate bets. A negative note flags that
+        // the legs don't add up to the slip's total price, i.e. one is probably off-screen.
+        setScanAcca(Boolean(guess.accumulator))
+        if (guess.accumulator) {
+          setLegsNote(guess.legsMismatch ? -guess.legs.length : guess.legs.length)
+        } else {
+          // One event = one bet (a bet builder): the slip's own price and stake belong to it.
+          const grouped = groupLegsByEvent(guess.legs)
+          setBets(grouped.map((b) => ({ ...b, odds: grouped.length === 1 && guess.odds ? String(guess.odds) : '', stake: grouped.length === 1 && guess.stake ? String(guess.stake) : '' })))
+        }
       }
       // A racing slip's small, busy print reads far worse than a clean
       // football fixture line, so an empty guess here is common, not rare -
@@ -249,13 +269,14 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
     }, "Couldn't read that photo - fill the details in below instead")
     if (!ok) setScanEmptyGuess(false)
     setScanning(false)
+    setScanPart(null)
   }
 
   async function handleScan(e) {
-    const file = e.target.files?.[0]
+    const files = [...(e.target.files ?? [])]
     e.target.value = '' // lets picking the same file again re-fire onChange
-    if (!file) return
-    await scanImage(file)
+    if (!files.length) return
+    await scanImage(files)
   }
 
   // Lets a bookmaker-app screenshot go straight in with Ctrl+V/Cmd+V rather
@@ -456,12 +477,14 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
             <CameraIcon /> Scan your bet slip
           </p>
           <p className="scan-cta-body">
-            Screenshot it, then choose it below
+            Screenshot it, then choose it below (a long slip can be two or three screenshots - pick them together)
             <span className="scan-cta-paste-hint"> - or paste it, Ctrl+V / ⌘V</span>. We'll read off the odds and stake for you.
           </p>
           <label className="btn btn-secondary scan-cta-button">
-            {scanning ? (scanPct > 0 ? `Reading your slip… ${scanPct}%` : 'Reading your slip…') : 'Choose a photo'}
-            <input type="file" accept="image/*" onChange={handleScan} disabled={scanning} className="scan-cta-input" />
+            {scanning
+              ? `Reading your slip${scanPart ? ` (${scanPart.index} of ${scanPart.total})` : ''}…${scanPct > 0 ? ` ${scanPct}%` : ''}`
+              : 'Choose a photo'}
+            <input type="file" accept="image/*" multiple onChange={handleScan} disabled={scanning} className="scan-cta-input" />
           </label>
           {rawText && (
             <details className="ocr-raw-text" open={scanEmptyGuess}>
@@ -568,8 +591,11 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
           </label>
           {legsNote ? (
             <p className="hint legs-note">
-              Found {legsNote} selections on that screen. If they're one accumulator, add the total price below. If they're
-              separate bets, remove the extra legs and log them one at a time.
+              {legsNote < 0
+                ? `Found ${-legsNote} selections, but their prices don't add up to the slip's total - one may be off-screen. Scan the rest of the slip too (pick all the screenshots together), or add the missing leg below.`
+                : scanAcca
+                  ? `Found one accumulator with ${legsNote} selections. Check the total price and stake below.`
+                  : `Found ${legsNote} selections on that screen. If they're one accumulator, add the total price below. If they're separate bets, remove the extra legs and log them one at a time.`}
             </p>
           ) : null}
           {extraLegs.map((leg, i) => (

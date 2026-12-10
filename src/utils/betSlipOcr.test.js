@@ -38,8 +38,8 @@ test('parseSlipText skips an each-way term instead of reading it as odds', () =>
 })
 
 test('parseSlipText is safe on empty or unrecognisable input', () => {
-  assert.deepEqual(parseSlipText(''), { odds: null, stake: null, selection: null, market: null, event: null, sport: null, legs: [], bookmaker: null, lines: [] })
-  assert.deepEqual(parseSlipText(null), { odds: null, stake: null, selection: null, market: null, event: null, sport: null, legs: [], bookmaker: null, lines: [] })
+  assert.deepEqual(parseSlipText(''), { odds: null, stake: null, selection: null, market: null, event: null, sport: null, legs: [], accumulator: false, legsMismatch: false, bookmaker: null, lines: [] })
+  assert.deepEqual(parseSlipText(null), { odds: null, stake: null, selection: null, market: null, event: null, sport: null, legs: [], accumulator: false, legsMismatch: false, bookmaker: null, lines: [] })
   const result = parseSlipText('just some random text with no numbers')
   assert.equal(result.odds, null)
   assert.equal(result.stake, null)
@@ -235,4 +235,72 @@ test('the bet id is not mistaken for a price, and a decimal-numerator price is n
 test('receipt furniture after a leg is not swallowed as a leg', () => {
   const g = parseSlipText('Lincoln v Stoke\nLincoln to win - Match Result\nDraw - Double Chance\nStake: £5.00\nPotential returns: £12.00')
   assert.equal(g.legs.length, 2)
+})
+
+// A 6-leg Paddy Power accumulator, as two overlapping screenshots (the second repeats three legs and
+// has the stake / returns at the bottom). Text transcribed from the real screenshots.
+const ACCA_TOP = `Open Settled Need help?
+Accumulator (x1) 26.45/1 29.1/1
+Yes 0.52/1
+Both Teams To Score - AGF v FC Twente
+Starting in 18 minutes
+Yes 0.68/1
+Both Teams To Score - Hajduk Split v FC
+Nordsjaelland
+Starting in 18 minutes
+Yes 0.6/1
+Both Teams To Score - Lyon v Union St
+Gilloise
+Starting in 18 minutes
+Hearts 1.92/1
+Result & Both to Score - Hearts v Borac Banja
+Luka
+Starting in 18 minutes
+Yes 0.83/1
+Both Teams To Score - Brighton v Monaco
+Starting in 18 minutes
+`
+const ACCA_BOTTOM = `Both Teams To Score - Lyon v Union St
+Gilloise
+Starting in 17 minutes
+Hearts 1.92/1
+Result & Both to Score - Hearts v Borac Banja
+Luka
+Starting in 17 minutes
+Yes 0.83/1
+Both Teams To Score - Brighton v Monaco
+Starting in 17 minutes
+Yes 0.38/1
+Both Teams To Score - Sint Truiden v Ajax
+Starting in 17 minutes
+Stake Potential Returns
+£5.00 £150.49
+Power up Boosted £13.26
+Cash Out £5.00
+Add to betslip Bet ID
+`
+
+test('a long accumulator in two overlapping screenshots reads as one 6-leg bet', () => {
+  const g = parseSlipText(ACCA_TOP + '\n' + ACCA_BOTTOM)
+  assert.equal(g.accumulator, true)
+  assert.equal(g.legs.length, 6) // the three repeated legs are not doubled
+  assert.deepEqual(g.legs[3], { event: 'Hearts v Borac Banja Luka', market: 'Result & Both to Score', selection: 'Hearts' })
+  assert.deepEqual(g.legs[1], { event: 'Hajduk Split v FC Nordsjaelland', market: 'Both Teams To Score', selection: 'Yes' })
+  assert.equal(g.legs[5].event, 'Sint Truiden v Ajax')
+  assert.equal(g.stake, 5)
+  assert.equal(g.odds, 30.098) // £150.49 / £5 - the boosted price, not the struck-through 26.45/1
+  assert.equal(g.legsMismatch, false)
+  assert.equal(g.bookmaker, 'Paddy Power')
+})
+
+test('only the first screenshot: five legs, flagged as short against the slip total', () => {
+  const g = parseSlipText(ACCA_TOP)
+  assert.equal(g.legs.length, 5)
+  assert.equal(g.odds, 30.1) // 29.1/1, the last (boosted) price on the header
+  assert.equal(g.legsMismatch, true)
+})
+
+test('a boosted-by figure is never guessed as the stake when the stake box could not be read', () => {
+  const g = parseSlipText(ACCA_TOP + '\nStake Potential Returns\nPower up Boosted £13.26\nCash Out £5.00\n')
+  assert.equal(g.stake, null)
 })

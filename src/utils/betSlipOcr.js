@@ -68,6 +68,45 @@ export function parseLegs(lines) {
   return legs.length >= 2 ? legs : []
 }
 
+// Paddy Power's open accumulator card (long ones scroll, so people screenshot it in two or three
+// overlapping pieces). One block per leg, the price on the SELECTION line, the market and event after it,
+// and the event name can wrap onto a second line:
+//   Yes                                         0.52/1
+//   Both Teams To Score - AGF v FC Twente
+//   Starting in 18 minutes
+//   Hearts                                      1.92/1
+//   Result & Both to Score - Hearts v Borac Banja
+//   Luka
+//   Starting in 18 minutes
+// Returns [{ event, market, selection, price }] - deduped, because overlapping screenshots repeat legs.
+const SELECTION_PRICE = /^(.{1,60}?)\s+(\d{1,3}(?:\.\d{1,2})?\s*\/\s*\d{1,3})$/
+const MARKET_EVENT = /^(.{2,60}?)\s+[-–—]\s+(.+\s+v(?:s)?\.?\s+.*)$/i
+export function parseAccaLegs(lines) {
+  const legs = []
+  const seen = new Set()
+  for (let i = 0; i < lines.length - 1; i++) {
+    const sel = lines[i].match(SELECTION_PRICE)
+    if (!sel || TIMING_LINE.test(lines[i])) continue
+    const me = lines[i + 1].match(MARKET_EVENT)
+    if (!me) continue
+    let event = me[2].trim()
+    // A long event name wraps: keep joining lines until the kick-off line (or the next leg) shows up.
+    let j = i + 2
+    while (j < lines.length && !TIMING_LINE.test(lines[j]) && !SELECTION_PRICE.test(lines[j]) && !/£|^stake\b/i.test(lines[j]) && j - i < 4) {
+      event += ' ' + lines[j].trim()
+      j++
+    }
+    const [num, den] = sel[2].split('/').map((x) => Number(x.trim()))
+    if (!(num > 0 && den > 0)) continue
+    const leg = { event, market: me[1].trim(), selection: sel[1].trim(), price: Math.round((1 + num / den) * 100) / 100 }
+    const key = `${leg.event}|${leg.market}|${leg.selection}`.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    legs.push(leg)
+  }
+  return legs.length >= 2 ? legs : []
+}
+
 // Which bookmaker printed this? Only on unmistakable wording, and only when exactly one
 // matches - a wrong guess is worse than leaving the dropdown alone. Names are matched as
 // OCR tends to return them (spacing varies); "Money Back: 1" in the header is Paddy
@@ -115,6 +154,16 @@ export function parseSlipText(rawText) {
     if (frac && Number(frac[1]) > 0 && Number(frac[2]) > 0) odds = Math.round((1 + Number(frac[1]) / Number(frac[2])) * 100) / 100
     else if (dec && Number(dec[1]) > 1) odds = Number(dec[1])
   }
+  // A bet-type header carries the bet's own price, and when it was boosted the old price is printed
+  // struck-through before the new one - so the LAST price on that line is the real one.
+  const HEADER = /^(accumulator|treble|double|trixie|patent|yankee|lucky\s*\d+|\d+-?fold|bet\s*builder)\b/i
+  const headerLine = lines.find((l) => HEADER.test(l) && /\d\s*\/\s*\d/.test(l))
+  const isAccumulator = lines.some((l) => /^(accumulator|treble|double|trixie|\d+-?fold)\b/i.test(l))
+  if (odds === null && headerLine) {
+    const prices = [...headerLine.matchAll(FRACTION_RE)]
+    const last = prices[prices.length - 1]
+    if (last && Number(last[1]) > 0 && Number(last[2]) > 0) odds = Math.round((1 + Number(last[1]) / Number(last[2])) * 100) / 100
+  }
   for (const fractionMatch of odds === null ? text.matchAll(FRACTION_RE) : []) {
     const after = text.slice(fractionMatch.index + fractionMatch[0].length, fractionMatch.index + fractionMatch[0].length + 8)
     const before = text.slice(Math.max(0, fractionMatch.index - 15), fractionMatch.index)
@@ -147,6 +196,9 @@ export function parseSlipText(rawText) {
   for (let i = 0; i < lines.length - 1; i++) {
     const labelLine = lines[i]
     if (!/\bstake\b|bet\s+amount/i.test(labelLine) || /£/.test(labelLine)) continue
+    // The line under the labels must be the amounts row, not the "Boosted £13.26" / "Cash Out £5.00" one
+    // (the real amounts row is sometimes unreadable, and these are the next lines down).
+    if (/boost|power\s*up|cash\s*out/i.test(lines[i + 1])) continue
     const amounts = [...lines[i + 1].matchAll(/£\s*(\d+(?:\.\d{1,2})?)/g)].map((m) => Number(m[1]))
     if (!amounts.length) continue
     const stakePos = labelLine.search(/\bstake\b|bet\s+amount/i)
@@ -167,12 +219,13 @@ export function parseSlipText(rawText) {
   // Last resort: a lone "£10.00" somewhere. Never trust it on a multi-bet LIST screen
   // (a bookmaker's "My Bets" page prints the account balance up top - the stake isn't on
   // it at all), on a line about balances/bonuses, or in the header area of a long screen.
-  const legs = parseLegs(lines)
+  const accaLegs = parseAccaLegs(lines)
+  const legs = accaLegs.length ? accaLegs.map(({ event, market, selection }) => ({ event, market, selection })) : parseLegs(lines)
   if (stake === null && legs.length < 2) {
     const plainIdx = lines.findIndex(
       (l, i) =>
         /£\s*\d/.test(l) &&
-        !/cash\s*out|return|winnings|balance|money\s*back|free\s*bet|bonus|credit|deposit/i.test(l) &&
+        !/cash\s*out|return|winnings|balance|money\s*back|free\s*bet|bonus|credit|deposit|boost|power\s*up/i.test(l) &&
         !(i < 3 && lines.length >= 8)
     )
     const currencyMatch = plainIdx >= 0 ? lines[plainIdx].match(CURRENCY_RE) : null
@@ -220,7 +273,14 @@ export function parseSlipText(rawText) {
   if (/method of victory|ko\s*\/\s*tko|round betting|fight result|\bufc\b|\bmma\b/i.test(text)) sport = 'ufc'
   else if (/each[\s-]?way|\be\/w\b/i.test(text)) sport = 'racing'
 
-  return { odds, stake, selection, market, event, sport, legs, bookmaker: detectBookmaker(text), lines }
+  // If the legs' own prices don't multiply to the slip's total, a leg is probably off-screen (a long
+  // slip needs two screenshots) - say so rather than silently logging a short accumulator.
+  let legsMismatch = false
+  if (accaLegs.length && odds) {
+    const product = accaLegs.reduce((acc, l) => acc * l.price, 1)
+    legsMismatch = Math.abs(product / odds - 1) > 0.06
+  }
+  return { odds, stake, selection, market, event, sport, legs, accumulator: isAccumulator && accaLegs.length > 0, legsMismatch, bookmaker: detectBookmaker(text), lines }
 }
 
 // Turns a flat list of scanned legs into separate bets: legs sharing an event belong
