@@ -8,6 +8,7 @@
 // Never throws - the client gets { url: null } and renders an initials
 // avatar (src/components/PlayerPhoto.jsx).
 import { cacheGet, cacheSet } from '../../src/lib/apiCache.js'
+import { sportsDbFetch } from './_sportsDb.js'
 
 const HIT_TTL = 7 * 24 * 60 * 60 * 1000
 const MISS_TTL = 60 * 60 * 1000
@@ -48,9 +49,8 @@ export default async (req) => {
   const cached = cacheGet(key)
   if (cached !== undefined) return json(cached, 'live-cached')
 
-  const apiKey = process.env.SPORTSDB_API_KEY || '3'
   try {
-    const res = await fetch(`https://www.thesportsdb.com/api/v1/json/${apiKey}/searchplayers.php?p=${encodeURIComponent(name)}`)
+    const res = await sportsDbFetch(`searchplayers.php?p=${encodeURIComponent(name)}`)
     if (!res.ok) throw new Error(`TheSportsDB: ${res.status}`)
     const data = await res.json()
     // With a known sport, only trust a result that's actually that sport -

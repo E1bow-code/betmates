@@ -14,6 +14,7 @@
 // Never throws - the client gets { url: null } on any failure and renders an
 // initials badge (src/components/TeamBadge.jsx).
 import { cacheGet, cacheSet } from '../../src/lib/apiCache.js'
+import { sportsDbFetch } from './_sportsDb.js'
 
 // Crests effectively never change, so cache hits for a week. A genuine miss
 // (team not found) is cached for the same hour, but a fetch that outright
@@ -121,11 +122,10 @@ export async function resolveTeamBadge(team, sport) {
   const cached = cacheGet(key)
   if (cached !== undefined) return { badge: cached, source: 'live-cached' }
 
-  // Test key "3" needs no registration; set SPORTSDB_API_KEY to a paid key
-  // if the free tier's rate limits start blanking badges under real traffic.
-  const apiKey = process.env.SPORTSDB_API_KEY || '3'
+  // Key handling (owner key, then the free keys) lives in _sportsDb.js - set SPORTSDB_API_KEY to a registered
+  // key if the free tier's limits or refusals start blanking badges under real traffic.
   try {
-    const res = await fetch(`https://www.thesportsdb.com/api/v1/json/${apiKey}/searchteams.php?t=${encodeURIComponent(resolved)}`)
+    const res = await sportsDbFetch(`searchteams.php?t=${encodeURIComponent(resolved)}`)
     if (!res.ok) throw new Error(`TheSportsDB: ${res.status}`)
     const data = await res.json()
     // With a known sport, only trust a result that's actually that sport -

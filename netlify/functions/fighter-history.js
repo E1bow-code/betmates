@@ -7,6 +7,7 @@
 // has to be parsed to find the target fighter's own line. Proxied and
 // cached for the same CORS/rate-limit reasons as player-photo.js.
 import { cacheGet, cacheSet } from '../../src/lib/apiCache.js'
+import { sportsDbFetch } from './_sportsDb.js'
 
 const HIT_TTL = 24 * 60 * 60 * 1000
 const MISS_TTL = 60 * 60 * 1000
@@ -89,9 +90,8 @@ export default async (req) => {
   const cached = cacheGet(key)
   if (cached !== undefined) return json(cached, 'live-cached')
 
-  const apiKey = process.env.SPORTSDB_API_KEY || '3'
   try {
-    const searchRes = await fetchWithTimeout(`https://www.thesportsdb.com/api/v1/json/${apiKey}/searchplayers.php?p=${encodeURIComponent(name)}`)
+    const searchRes = await sportsDbFetch(`searchplayers.php?p=${encodeURIComponent(name)}`, fetchWithTimeout)
     if (!searchRes.ok) throw new Error(`TheSportsDB search: ${searchRes.status}`)
     const searchData = await searchRes.json()
     const fighter = searchData?.player?.find((p) => p.strSport === 'Fighting')
@@ -100,7 +100,7 @@ export default async (req) => {
       return json([], 'live')
     }
 
-    const resultsRes = await fetchWithTimeout(`https://www.thesportsdb.com/api/v1/json/${apiKey}/playerresults.php?id=${fighter.idPlayer}`)
+    const resultsRes = await sportsDbFetch(`playerresults.php?id=${fighter.idPlayer}`, fetchWithTimeout)
     if (!resultsRes.ok) throw new Error(`TheSportsDB results: ${resultsRes.status}`)
     const resultsData = await resultsRes.json()
     const recent = (resultsData?.results ?? []).slice(0, 3)
@@ -116,7 +116,7 @@ export default async (req) => {
         }
         if (!r.idEvent) return base
         try {
-          const eventRes = await fetchWithTimeout(`https://www.thesportsdb.com/api/v1/json/${apiKey}/lookupevent.php?id=${r.idEvent}`)
+          const eventRes = await sportsDbFetch(`lookupevent.php?id=${r.idEvent}`, fetchWithTimeout)
           if (!eventRes.ok) return base
           const eventData = await eventRes.json()
           const { opponent, method } = parseResult(eventData?.events?.[0]?.strResult, fighter.strPlayer)

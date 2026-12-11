@@ -10,6 +10,7 @@
 // lookup. Never throws - the client gets { profile: null } and the sheet
 // renders around whatever fields are missing, same as before.
 import { cacheGet, cacheSet } from '../../src/lib/apiCache.js'
+import { sportsDbFetch } from './_sportsDb.js'
 
 const HIT_TTL = 7 * 24 * 60 * 60 * 1000
 const MISS_TTL = 60 * 60 * 1000
@@ -72,9 +73,8 @@ export default async (req) => {
   const cached = cacheGet(key)
   if (cached !== undefined) return json(cached, 'live-cached')
 
-  const apiKey = process.env.SPORTSDB_API_KEY || '3'
   try {
-    const searchRes = await fetch(`https://www.thesportsdb.com/api/v1/json/${apiKey}/searchplayers.php?p=${encodeURIComponent(name)}`)
+    const searchRes = await sportsDbFetch(`searchplayers.php?p=${encodeURIComponent(name)}`)
     if (!searchRes.ok) throw new Error(`TheSportsDB search: ${searchRes.status}`)
     const searchData = await searchRes.json()
     const match = wantedSport ? searchData?.player?.find((p) => p.strSport === wantedSport) : searchData?.player?.[0]
@@ -83,7 +83,7 @@ export default async (req) => {
       return json(null)
     }
 
-    const lookupRes = await fetch(`https://www.thesportsdb.com/api/v1/json/${apiKey}/lookupplayer.php?id=${match.idPlayer}`)
+    const lookupRes = await sportsDbFetch(`lookupplayer.php?id=${match.idPlayer}`)
     if (!lookupRes.ok) throw new Error(`TheSportsDB lookup: ${lookupRes.status}`)
     const lookupData = await lookupRes.json()
     const p = lookupData?.players?.[0]
