@@ -2,38 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import * as dataStore from '../lib/dataStore.js'
-import { computeAchievements } from '../utils/achievements.js'
+import { computeAchievements, RARITY_LABEL } from '../utils/achievements.js'
 import { REFERRAL_TIERS } from '../utils/referralRewards.js'
 import SportHeroBanner from '../components/SportHeroBanner.jsx'
-import {
-  TargetIcon,
-  BookIcon,
-  MoneyIcon,
-  FlameIcon,
-  BadgeCheckIcon,
-  TrophyIcon,
-  GlobeIcon,
-  DiamondIcon,
-  HorseIcon,
-  HandshakeIcon,
-  MegaphoneIcon,
-  CrownIcon
-} from '../components/icons/Icons.jsx'
-
-const ICON = {
-  target: TargetIcon,
-  book: BookIcon,
-  money: MoneyIcon,
-  flame: FlameIcon,
-  perfect: BadgeCheckIcon,
-  trophy: TrophyIcon,
-  globe: GlobeIcon,
-  diamond: DiamondIcon,
-  horse: HorseIcon,
-  handshake: HandshakeIcon,
-  megaphone: MegaphoneIcon,
-  crown: CrownIcon
-}
+import { BADGE_ICON as ICON } from '../components/BadgeChip.jsx'
 
 export default function AchievementsPage() {
   const { user } = useAuth()
@@ -82,8 +54,9 @@ export default function AchievementsPage() {
         {achievements.map((a) => {
           const Icon = ICON[a.icon]
           return (
-            <div key={a.id} className={a.earned ? 'achievement-card earned' : 'achievement-card'}>
+            <div key={a.id} className={`${a.earned ? 'achievement-card earned' : 'achievement-card'} rarity-${a.rarity}`}>
               <div className="achievement-icon">{Icon && <Icon width={22} height={22} />}</div>
+              <div className="achievement-rarity">{RARITY_LABEL[a.rarity]}</div>
               <div className="achievement-label">{a.label}</div>
               <div className="achievement-hint">{a.earned ? 'Unlocked' : a.hint}</div>
             </div>

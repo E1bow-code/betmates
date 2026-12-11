@@ -7,6 +7,7 @@ import SportIcon from '../components/icons/SportIcons.jsx'
 import SportHeroBanner from '../components/SportHeroBanner.jsx'
 import { tipsterBadge } from '../utils/tipsterBadge.js'
 import ReferralTierBadge from '../components/ReferralTierBadge.jsx'
+import BadgeChip from '../components/BadgeChip.jsx'
 import { useAsyncAction } from '../lib/useAsyncAction.js'
 import { TargetIcon, BadgeCheckIcon } from '../components/icons/Icons.jsx'
 
@@ -153,6 +154,14 @@ export default function PublicProfilePage() {
               </div>
             )}
           </div>
+
+          {data.badges?.length > 0 && (
+            <div className="profile-badges" aria-label="Badges">
+              {data.badges.map((b) => (
+                <BadgeChip key={b.id} badge={b} />
+              ))}
+            </div>
+          )}
 
           <div className="stat-tiles profile-stat-tiles">
             <StatTile

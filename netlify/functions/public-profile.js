@@ -11,6 +11,7 @@
 // which of the two ways you found them.
 import { createClient } from '@supabase/supabase-js'
 import { computeStats } from '../../src/utils/trackerStats.js'
+import { earnedBadges } from '../../src/utils/achievements.js'
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -38,7 +39,7 @@ export default async (req) => {
 
     const { data: posts } = await supabase
       .from('bet_posts')
-      .select('stake,stake_hidden,status,potential_return,created_at,sport,selections')
+      .select('stake,stake_hidden,status,potential_return,created_at,settled_at,sport,selections')
       .eq('user_id', profile.id)
       .eq('visibility', 'public')
 
@@ -46,6 +47,19 @@ export default async (req) => {
       .filter((p) => !p.stake_hidden)
       .map((p) => ({ stake: p.stake, status: p.status, potentialReturn: p.potential_return }))
     const stats = computeStats(entries)
+    // Badges are earned from the same public, stake-visible bets the stats use - nothing private feeds them.
+    const badgeEntries = (posts ?? [])
+      .filter((p) => !p.stake_hidden)
+      .map((p) => ({
+        stake: p.stake,
+        status: p.status,
+        potentialReturn: p.potential_return,
+        sport: p.sport,
+        selections: p.selections ?? [],
+        settledAt: p.settled_at,
+        createdAt: p.created_at
+      }))
+    const badges = earnedBadges(badgeEntries, 8)
 
     const recent = (posts ?? [])
       .filter((p) => !p.stake_hidden && ['won', 'lost'].includes(p.status))
@@ -61,6 +75,7 @@ export default async (req) => {
         memberSince: profile.created_at,
         referralCount: profile.referral_count,
         stats,
+        badges,
         recent
       }),
       { status: 200, headers: { 'content-type': 'application/json' } }

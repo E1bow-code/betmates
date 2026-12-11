@@ -5481,3 +5481,26 @@ a.btn,
 .fight-card-group { margin-bottom: var(--space-16); }
 .fight-card-headline { color: var(--text-dim); font-weight: 500; }
 .fight-card-section { margin: var(--space-10) 0 var(--space-6); font: 600 0.72rem/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+
+/* Badges: rarity tiers on the Achievements page and profile chips. */
+.profile-badges { display: flex; flex-wrap: wrap; gap: var(--space-6); margin: var(--space-8) 0 var(--space-12); }
+.badge-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-10);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.badge-chip.rarity-uncommon { border-color: var(--good); }
+.badge-chip.rarity-rare { border-color: #5aa9ff; color: #8cc4ff; }
+.badge-chip.rarity-legendary { border-color: var(--accent); color: var(--accent); background: rgba(var(--accent-rgb), 0.1); box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.25); }
+.achievement-rarity { font: 600 0.65rem/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); }
+.achievement-card.rarity-rare .achievement-rarity { color: #8cc4ff; }
+.achievement-card.rarity-legendary .achievement-rarity { color: var(--accent); }
+.achievement-card.earned.rarity-legendary { border-color: var(--accent); box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.25); }

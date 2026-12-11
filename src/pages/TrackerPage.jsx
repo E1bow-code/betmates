@@ -66,6 +66,8 @@ import { pendingSettlement } from '../utils/pendingSettlement.js'
 import { computeMonthlyPnl } from '../utils/monthlyPnl.js'
 import { MoreIcon } from '../components/icons/NavIcons.jsx'
 import { isFreeBet, withoutFreeBet } from '../utils/betMoney.js'
+import BadgeChip from '../components/BadgeChip.jsx'
+import { earnedBadges } from '../utils/achievements.js'
 
 const BADGE_ICON = {
   flame: FlameIcon,
@@ -312,6 +314,7 @@ export default function TrackerPage() {
   ].filter(Boolean)
 
   const longestStreak = computeLongestWinStreak(entries)
+  const topBadges = earnedBadges(entries, 3)
   const bestWin = computeBestWin(entries)
   const recapRows = [
     { label: 'Bets logged', value: String(entries.length) },
@@ -414,6 +417,13 @@ export default function TrackerPage() {
       {streak.type === 'won' && streak.count >= 3 && (
         <div className="tracker-row-actions">
           <ShareStreakButton name={user.displayName} count={streak.count} />
+        </div>
+      )}
+      {topBadges.length > 0 && (
+        <div className="profile-badges" aria-label="Your rarest badges">
+          {topBadges.map((b) => (
+            <BadgeChip key={b.id} badge={b} />
+          ))}
         </div>
       )}
       <div className="tracker-links-row">
