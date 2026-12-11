@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { MONETISATION_ENABLED, SHOW_EXTRAS } from '../lib/features.js'
+import { upcomingTemplates } from '../lib/eventTemplates.js'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import * as dataStore from '../lib/dataStore.js'
@@ -364,7 +365,9 @@ export default function GroupFeedPage() {
 
           {posts && posts.length > 0 && <WinnerOfTheWeek posts={posts} memberNames={memberNames} currentUserId={user.id} />}
 
-          {posts && posts.length > 0 && (
+          {/* Empty groups skip this box (nothing to recap) - unless a themed contest is on offer, which is the
+              moment the creator wants to start one, before any bets exist. */}
+          {posts && (posts.length > 0 || (isCreator && upcomingTemplates().length > 0)) && (
             <CollapsibleSection title="Recap, leaderboard & more" open={extrasOpen} onToggle={toggleExtras}>
               {posts.length > 0 && (
                 <>
