@@ -68,6 +68,8 @@ const TEAM_ALIASES = {
   'west brom': 'West Bromwich Albion',
   wba: 'West Bromwich Albion',
   qpr: 'Queens Park Rangers',
+  // The odds feed says "Wrexham AFC" (seen live: letters instead of a crest); TheSportsDB indexes "Wrexham".
+  'wrexham afc': 'Wrexham',
   'sheffield utd': 'Sheffield United',
   'sheff utd': 'Sheffield United',
   'sheffield wed': 'Sheffield Wednesday',
