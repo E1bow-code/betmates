@@ -6,6 +6,7 @@ import { useAsyncAction } from '../lib/useAsyncAction.js'
 import Avatar from './Avatar.jsx'
 import UserLink from './UserLink.jsx'
 import { TrophyIcon } from './icons/Icons.jsx'
+import { upcomingTemplates, formatWindow } from '../lib/eventTemplates.js'
 
 const DURATIONS = [
   { days: 7, label: '1w' },
@@ -38,6 +39,10 @@ export default function GroupTournamentSection({ groupId, groupName, posts, memb
   const [metric, setMetric] = useState('profit')
   const [days, setDays] = useState(14)
   const [starting, setStarting] = useState(false)
+  // A themed contest picked from the drop-down (null = a custom one). It supplies the name and fixed dates.
+  const [templateKey, setTemplateKey] = useState('')
+  const templates = upcomingTemplates()
+  const template = templates.find((t) => t.key === templateKey) ?? null
   const runAsync = useAsyncAction()
 
   function refresh() {
@@ -52,20 +57,30 @@ export default function GroupTournamentSection({ groupId, groupName, posts, memb
 
   async function handleStart(e) {
     e.preventDefault()
-    if (!name.trim()) return
+    const tournamentName = template ? template.name : name.trim()
+    if (!tournamentName) return
     setStarting(true)
     await runAsync(async () => {
-      await dataStore.createGroupTournament({ groupId, name: name.trim(), metric, days, createdBy: currentUserId })
+      await dataStore.createGroupTournament({
+        groupId,
+        name: tournamentName,
+        metric,
+        ...(template ? { startsAt: template.startsAt, endsAt: template.endsAt } : { days }),
+        createdBy: currentUserId
+      })
       notifyGroup(
         groupId,
         {
-          title: `🏆 ${name.trim()}`,
-          body: `A new tournament just started in ${groupName} - ${METRIC_LABEL[metric]} over ${days} days`,
+          title: `🏆 ${tournamentName}`,
+          body: template
+            ? `${groupName} is running a ${tournamentName} contest (${formatWindow(template.startsAt, template.endsAt)}) - ${METRIC_LABEL[metric]}`
+            : `A new tournament just started in ${groupName} - ${METRIC_LABEL[metric]} over ${days} days`,
           url: `/groups/${groupId}`
         },
         currentUserId
       )
       setName('')
+      setTemplateKey('')
       await refresh()
     }, "Couldn't start that tournament")
     setStarting(false)
@@ -88,10 +103,24 @@ export default function GroupTournamentSection({ groupId, groupName, posts, memb
 
           {tournaments && !active && isCreator && (
             <form className="challenge-start" onSubmit={handleStart}>
-              {/* A styling-only .field wrapper with no visible label text - the input carries its own accessible name via aria-label, so this is a div, not an empty <label>. */}
-              <div className="field">
-                <input aria-label="Tournament name" placeholder="Tournament name, e.g. Summer Cup" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
-              </div>
+              {templates.length > 0 && (
+                <div className="field">
+                  <select aria-label="Contest" value={templateKey} onChange={(e) => setTemplateKey(e.target.value)}>
+                    <option value="">Custom contest</option>
+                    {templates.map((t) => (
+                      <option key={t.key} value={t.key}>
+                        {t.name} ({formatWindow(t.startsAt, t.endsAt)})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              {!template && (
+                /* A styling-only .field wrapper with no visible label text - the input carries its own accessible name via aria-label, so this is a div, not an empty <label>. */
+                <div className="field">
+                  <input aria-label="Tournament name" placeholder="Tournament name, e.g. Summer Cup" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
+                </div>
+              )}
               <div className="mode-switcher">
                 {METRICS.map((m) => (
                   <button
@@ -104,6 +133,7 @@ export default function GroupTournamentSection({ groupId, groupName, posts, memb
                   </button>
                 ))}
               </div>
+              {!template && (
               <div className="mode-switcher">
                 {DURATIONS.map((d) => (
                   <button
@@ -116,7 +146,8 @@ export default function GroupTournamentSection({ groupId, groupName, posts, memb
                   </button>
                 ))}
               </div>
-              <button className="btn btn-primary btn-small" type="submit" disabled={starting || !name.trim()}>
+              )}
+              <button className="btn btn-primary btn-small" type="submit" disabled={starting || (!template && !name.trim())}>
                 {starting ? 'Starting…' : 'Start tournament'}
               </button>
             </form>
@@ -159,12 +190,15 @@ export default function GroupTournamentSection({ groupId, groupName, posts, memb
 function ActiveTournament({ tournament, posts, memberNames }) {
   const standings = computeTournamentStandings(posts, memberNames, tournament.startsAt, tournament.endsAt, tournament.metric)
   const left = daysLeft(tournament.endsAt)
+  const startsIn = Math.ceil((new Date(tournament.startsAt).getTime() - Date.now()) / (24 * 60 * 60 * 1000))
+  const notStarted = startsIn > 0
   return (
     <>
       <p className="hint">
-        {tournament.name} · {METRIC_LABEL[tournament.metric]} · {left === 0 ? 'ends today' : `${left} day${left === 1 ? '' : 's'} left`}
+        {tournament.name} · {METRIC_LABEL[tournament.metric]} ·{' '}
+        {notStarted ? `starts in ${startsIn} day${startsIn === 1 ? '' : 's'} (${formatWindow(tournament.startsAt, tournament.endsAt)})` : left === 0 ? 'ends today' : `${left} day${left === 1 ? '' : 's'} left`}
       </p>
-      {!standings.length && <p className="hint">Nothing settled yet.</p>}
+      {!standings.length && <p className="hint">{notStarted ? 'Bets count when they settle during the contest.' : 'Nothing settled yet.'}</p>}
       {standings.length > 0 && (
         <div className="leaderboard-list">
           {standings.map((row) => {

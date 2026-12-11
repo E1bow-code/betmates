@@ -80,10 +80,17 @@ item browser-tested; nothing is on master):**
   helper, `src/utils/betMoney.js`). Stored on the bet's first selection, so no database
   change to run.
 
-**Not built (needs your input or more time):** season recap / "2026 in bets" share card;
+- Year in bets: a shareable "2026 in bets" card, offered on Home in December and January.
+- Themed contests: a drop-down in a group's Tournaments section starts a fixed-date contest -
+  Festive football (26 Dec - 1 Jan), Six Nations 2027 (5 Feb - 13 Mar), Cheltenham Festival (16 - 19 Mar),
+  Grand National (8 - 10 Apr), Premier League final day (30 May). Offered in the three weeks before each.
+- Bet365 / Paddy Power slips: bet builders, long accumulators over several screenshots, the Bet365
+  "N Fold" card; paste a bet link (kept on the bet, "Open bet link" for mates); Android share sheet
+  and clipboard paste. Leaderboards by sport (Ranks tab, public opt-in), fewer buttons on busy screens.
+
+**Not built (needs your input or more time):** 
 optional forfeit text on the weekly contest; extra slip layouts (needs real screenshots of
-other bookmakers' slips); event templates beyond Boxing Day pick'em (Six Nations, Cheltenham,
-Grand National, Premier League final day); a stronger "scanned vs typed" provenance badge;
+other bookmakers' slips); a stronger "scanned vs typed" provenance badge;
 streak-reminders' 1000-row truncation.
 **Still on you:** the SQL block for the kickoff lock; Google redirect URI fix.
 

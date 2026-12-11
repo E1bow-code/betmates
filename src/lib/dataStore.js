@@ -2410,11 +2410,12 @@ export async function listGroupTournaments(groupId) {
   return data.map(mapGroupTournament)
 }
 
-/** @param {{groupId: string, name: string, metric: 'profit'|'roi', days: number, createdBy: string}} entry */
-export async function createGroupTournament({ groupId, name, metric, days, createdBy }) {
-  if (!isSupabaseConfigured) return local.createGroupTournament({ groupId, name, metric, days, createdBy })
-  const startsAt = new Date()
-  const endsAt = new Date(startsAt.getTime() + days * 24 * 60 * 60 * 1000)
+/** @param {{groupId: string, name: string, metric: 'profit'|'roi', days?: number, startsAt?: string, endsAt?: string, createdBy: string}} entry */
+export async function createGroupTournament({ groupId, name, metric, days, startsAt: fixedStart, endsAt: fixedEnd, createdBy }) {
+  if (!isSupabaseConfigured) return local.createGroupTournament({ groupId, name, metric, days, startsAt: fixedStart, endsAt: fixedEnd, createdBy })
+  // A themed contest (src/lib/eventTemplates.js) passes its own fixed window; a plain one runs `days` from now.
+  const startsAt = fixedStart ? new Date(fixedStart) : new Date()
+  const endsAt = fixedEnd ? new Date(fixedEnd) : new Date(startsAt.getTime() + (days ?? 14) * 24 * 60 * 60 * 1000)
   const { data, error } = await supabase
     .from('group_tournaments')
     .insert({

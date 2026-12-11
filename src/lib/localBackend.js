@@ -1435,11 +1435,11 @@ export function listGroupTournaments(groupId) {
   )
 }
 
-/** @param {{groupId: string, name: string, metric: 'profit'|'roi', days: number, createdBy: string}} entry */
-export function createGroupTournament({ groupId, name, metric, days, createdBy }) {
+/** @param {{groupId: string, name: string, metric: 'profit'|'roi', days?: number, startsAt?: string, endsAt?: string, createdBy: string}} entry */
+export function createGroupTournament({ groupId, name, metric, days, startsAt: fixedStart, endsAt: fixedEnd, createdBy }) {
   const db = readDb()
-  const startsAt = new Date()
-  const endsAt = new Date(startsAt.getTime() + days * 24 * 60 * 60 * 1000)
+  const startsAt = fixedStart ? new Date(fixedStart) : new Date()
+  const endsAt = fixedEnd ? new Date(fixedEnd) : new Date(startsAt.getTime() + (days ?? 14) * 24 * 60 * 60 * 1000)
   const tournament = {
     id: uid('tournament'),
     groupId,
