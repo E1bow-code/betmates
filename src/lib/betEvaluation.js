@@ -12,7 +12,7 @@ import { computeEachWayReturn } from '../utils/eachWay.js'
 // against The Racing API's finishing positions instead (see
 // evaluateRacingLeg below) - matched by raceId/horseId rather than a team
 // name string, since a course name alone isn't a reliable key. Goalscorer
-// props, double chance, and boxing/UFC still can't be determined
+// props, corners/cards and boxing/UFC still can't be determined
 // automatically and keep the manual "Mark result" fallback in the UI.
 
 // Club-type tokens and filler that carry no identity - dropped before
@@ -110,6 +110,96 @@ function evaluateRacingLeg(leg, raceResults) {
   return 'lost'
 }
 
+// Free-text markets, as typed by hand or read off a bookmaker screenshot ("Match Result" / "Arsenal to win",
+// "Double Chance" / "AC Milan And Draw", "Under 3.5 Goals"...) rather than the feed's own labels. Settles only
+// what a FINAL SCORE can settle, and is deliberately strict: a wrong automatic result is worse than a bet that
+// stays pending for the user to mark, so anything it isn't sure of is 'undetermined', never a guess.
+//   -> 'won' | 'lost' | 'void' | 'undetermined', or null when the market isn't a free-text one (the canonical
+//      checks in evaluateLeg then run as before).
+// Statistics the score can't tell us (corners, cards, shots, halves, scorers, exact scores) are always
+// 'undetermined'. This guard also stops "Over 3.5 Corners" being read as a goals total, which the generic
+// totals check below would otherwise do.
+// Exact, case-sensitive feed labels: "Both Teams to Score" is the feed's, "Both Teams To Score" is someone's typing.
+const CANONICAL_MARKET = /^(1X2|Moneyline|Both Teams to Score|Draw No Bet|Spread)$|^Over\/Under [\d.]+$/
+const SCORE_BLIND = /\b(corners?|cards?|bookings?|shots?|offsides?|throw[- ]?ins?|fouls?|assists?|scorers?|players?|minutes?|half|halves|1st|2nd|period|quarter|penalt(?:y|ies)|correct score|exact|first goal|last goal|margin|to qualify|handicap)\b/i
+
+function sideOf(name, game) {
+  const home = teamsMatch(name, game.homeTeam)
+  const away = teamsMatch(name, game.awayTeam)
+  if (home === away) return null // neither, or ambiguous - never guess
+  return home ? 'home' : 'away'
+}
+
+function evaluateFreeText(leg, game, homeScore, awayScore) {
+  const market = String(leg.market ?? '').trim()
+  const selection = String(leg.selection ?? '').trim()
+  if (!market || CANONICAL_MARKET.test(market)) return null
+  if (SCORE_BLIND.test(`${market} ${selection}`)) return 'undetermined'
+  const m = market.toLowerCase()
+  const actual = homeScore > awayScore ? 'home' : awayScore > homeScore ? 'away' : 'draw'
+  const btts = homeScore > 0 && awayScore > 0
+
+  // The result of the match: "Match Result" / "Full Time Result" / "Match Odds" / "Money Line"... Selection is the
+  // team ("Arsenal", "Arsenal to win") or "Draw".
+  if (/^(match result|full[ -]?time result|match odds|match betting|match winner|money ?line|to win)$/.test(m)) {
+    const pick = selection.replace(/\s+(to win|win)$/i, '').trim()
+    if (/^draw$/i.test(pick)) return actual === 'draw' ? 'won' : 'lost'
+    const side = sideOf(pick, game)
+    if (!side) return 'undetermined'
+    return side === actual ? 'won' : 'lost'
+  }
+
+  // Double chance: two of home / draw / away. "AC Milan And Draw", "Arsenal or Draw", "Arsenal or Chelsea".
+  if (/^double chance$/.test(m)) {
+    const parts = selection.split(/\s+(?:and|or|&)\s+|\s*\/\s*/i).map((x) => x.trim()).filter(Boolean)
+    if (parts.length !== 2) return 'undetermined'
+    const covered = new Set()
+    for (const part of parts) {
+      if (/^draw$/i.test(part)) covered.add('draw')
+      else {
+        const side = sideOf(part, game)
+        if (!side) return 'undetermined'
+        covered.add(side)
+      }
+    }
+    if (covered.size !== 2) return 'undetermined'
+    return covered.has(actual) ? 'won' : 'lost'
+  }
+
+  // Both teams to score (any capitalisation / "BTTS"), and "Result & Both Teams to Score" combos.
+  if (/^(both teams? to score|btts)$/.test(m)) {
+    if (/^yes$/i.test(selection)) return btts ? 'won' : 'lost'
+    if (/^no$/i.test(selection)) return btts ? 'lost' : 'won'
+    return 'undetermined'
+  }
+  if (/^(match )?result\s*(&|and)\s*both (teams? )?to score$/.test(m)) {
+    const pick = selection.replace(/\s+(to win|win)$/i, '').trim()
+    const side = /^draw$/i.test(pick) ? 'draw' : sideOf(pick, game)
+    if (!side) return 'undetermined'
+    return side === actual && btts ? 'won' : 'lost'
+  }
+
+  // Goals totals: "Over/Under 3.5 Goals" / "Total Goals" with "Under 3.5 Goals". A push (exact line) is void.
+  if (/^(over\/under [\d.]+ goals|total goals|goals over\/under|total match goals|match goals)$/.test(m)) {
+    const pick = selection.match(/^(over|under)\s+([\d.]+)/i) ?? null
+    if (!pick) return 'undetermined'
+    const line = Number(pick[2])
+    const total = homeScore + awayScore
+    if (total === line) return 'void'
+    const over = total > line
+    return (/^over$/i.test(pick[1]) && over) || (/^under$/i.test(pick[1]) && !over) ? 'won' : 'lost'
+  }
+
+  if (/^draw no bet$/.test(m)) {
+    if (homeScore === awayScore) return 'void'
+    const side = sideOf(selection.replace(/\s+(to win|win)$/i, '').trim(), game)
+    if (!side) return 'undetermined'
+    return side === actual ? 'won' : 'lost'
+  }
+
+  return null
+}
+
 // 'won' | 'lost' | 'placed' | 'void' | 'undetermined' (game/race not
 // finished or found yet, or the market isn't one of the settleable shapes
 // below).
@@ -120,6 +210,9 @@ export function evaluateLeg(leg, games, raceResults) {
   const homeScore = game.scores.find((s) => s.name === game.homeTeam)?.score
   const awayScore = game.scores.find((s) => s.name === game.awayTeam)?.score
   if (!Number.isFinite(homeScore) || !Number.isFinite(awayScore)) return 'undetermined'
+
+  const free = evaluateFreeText(leg, game, homeScore, awayScore)
+  if (free) return free
 
   if (leg.market === '1X2' || leg.market === 'Moneyline') {
     const winner = homeScore > awayScore ? game.homeTeam : awayScore > homeScore ? game.awayTeam : 'Draw'

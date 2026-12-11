@@ -5504,3 +5504,14 @@ a.btn,
 .achievement-card.rarity-rare .achievement-rarity { color: #8cc4ff; }
 .achievement-card.rarity-legendary .achievement-rarity { color: var(--accent); }
 .achievement-card.earned.rarity-legendary { border-color: var(--accent); box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.25); }
+
+/* Home: "How did these go?" - open bets that should be over, one result drop-down each. */
+.settle-nudge { margin: 0 0 var(--space-12); }
+.settle-nudge-title { font-family: var(--font-display); font-size: var(--text-lg); margin: 0 0 var(--space-6); }
+.settle-nudge-list { display: flex; flex-direction: column; border: 1px solid var(--accent-dim); border-radius: var(--radius-lg); background: var(--surface); overflow: hidden; }
+.settle-nudge-row { display: flex; align-items: center; gap: var(--space-10); padding: var(--space-10) var(--space-12); border-top: 1px solid var(--border); }
+.settle-nudge-row:first-child { border-top: none; }
+.settle-nudge-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.settle-nudge-event { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.settle-nudge-pick { font-size: var(--text-sm); color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.settle-nudge-more { display: block; padding: var(--space-8) var(--space-4) 0; color: var(--accent); font-weight: 600; text-decoration: none; }

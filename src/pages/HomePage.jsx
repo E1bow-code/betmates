@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useQuickAdd } from '../context/QuickAddContext.jsx'
 import { SHOW_EXTRAS, SHOW_PUBLIC } from '../lib/features.js'
@@ -10,6 +10,8 @@ import PublicFeedView from '../components/PublicFeedView.jsx'
 import RankTeaser from '../components/RankTeaser.jsx'
 import MatesActivity from '../components/MatesActivity.jsx'
 import YearRecapCard from '../components/YearRecapCard.jsx'
+import SettleNudge from '../components/SettleNudge.jsx'
+import { checkAndSettleBets } from '../lib/settlement.js'
 import PushPrompt from '../components/PushPrompt.jsx'
 import HomeHighlights from '../components/HomeHighlights.jsx'
 import HomeInviteNudge from '../components/HomeInviteNudge.jsx'
@@ -33,11 +35,39 @@ export default function HomePage() {
   const [showRecorder, setShowRecorder] = useState(false)
   const publicFeedViewRef = useRef(null)
 
+  const loadEntries = useCallback(
+    () =>
+      Promise.all([dataStore.listBetPostsByUser(user.id), dataStore.listManualEntries(user.id)])
+        .then(([posted, manual]) => setEntries([...posted, ...manual]))
+        .catch(() => setEntries([])),
+    [user.id]
+  )
+
   useEffect(() => {
-    Promise.all([dataStore.listBetPostsByUser(user.id), dataStore.listManualEntries(user.id)])
-      .then(([posted, manual]) => setEntries([...posted, ...manual]))
-      .catch(() => setEntries([]))
-  }, [user.id])
+    loadEntries()
+  }, [loadEntries])
+
+  // Settling used to run only when Tracker was opened, so a bet whose game had finished said "Pending" on Home
+  // until someone visited Tracker. Check on Home too - throttled per device, since it spends free-tier scores
+  // credits (and only ever asks about bets whose games should be over: see settleWindow.js).
+  useEffect(() => {
+    const KEY = 'betmates:lastSettleCheck'
+    let last = 0
+    try {
+      last = Number(sessionStorage.getItem(KEY)) || 0
+    } catch {
+      /* private mode */
+    }
+    if (Date.now() - last < 10 * 60 * 1000) return
+    try {
+      sessionStorage.setItem(KEY, String(Date.now()))
+    } catch {
+      /* ignore */
+    }
+    checkAndSettleBets(user.id)
+      .then((r) => r?.settled > 0 && loadEntries())
+      .catch(() => {})
+  }, [user.id, loadEntries])
 
   // Headlines whichever group the user most recently had a rankable
   // (settled, staked, visible) result in - found by filtering posts already
@@ -120,6 +150,8 @@ export default function HomePage() {
           </button>
         )}
       </div>
+
+      <SettleNudge entries={entries} onChanged={loadEntries} />
 
       {/* One suggestion at a time, in priority order. Each of these hides itself when it has nothing to say,
           and CSS shows only the first one that rendered - they used to stack three-deep for a new user. */}

@@ -331,3 +331,70 @@ test('void re-pricing leaves a non-numeric stake alone rather than writing NaN',
   const { outcomes } = evaluateEntryDetailed(e, games, [])
   assert.equal(voidAdjustedReturn(e, outcomes), undefined)
 })
+
+// --- Free-text markets (typed by hand or read off a bookmaker screenshot) ---------------------------------
+const milan = (h, a) => [{ homeTeam: 'AC Milan', awayTeam: 'Sunderland', scores: [{ name: 'AC Milan', score: h }, { name: 'Sunderland', score: a }] }]
+const L = (market, selection, event = 'AC Milan v Sunderland') => ({ sport: 'football', event, market, selection, odds: 1.5 })
+
+test('Match Result / "Arsenal to win" typed by hand', () => {
+  assert.equal(evaluateLeg(L('Match Result', 'AC Milan to win'), milan(2, 1)), 'won')
+  assert.equal(evaluateLeg(L('Match Result', 'Sunderland to win'), milan(2, 1)), 'lost')
+  assert.equal(evaluateLeg(L('Match Result', 'Draw'), milan(1, 1)), 'won')
+  assert.equal(evaluateLeg(L('Full Time Result', 'AC Milan'), milan(0, 0)), 'lost')
+  assert.equal(evaluateLeg(L('Money Line', 'AC Milan'), milan(3, 0)), 'won')
+})
+
+test('an unrecognisable team in a result market is never guessed', () => {
+  assert.equal(evaluateLeg(L('Match Result', 'Juventus to win'), milan(2, 1)), 'undetermined')
+})
+
+test('Double Chance: "AC Milan And Draw" (the real slip)', () => {
+  assert.equal(evaluateLeg(L('Double Chance', 'AC Milan And Draw'), milan(2, 1)), 'won')
+  assert.equal(evaluateLeg(L('Double Chance', 'AC Milan And Draw'), milan(1, 1)), 'won')
+  assert.equal(evaluateLeg(L('Double Chance', 'AC Milan And Draw'), milan(0, 1)), 'lost')
+  assert.equal(evaluateLeg(L('Double Chance', 'Sunderland or Draw'), milan(0, 1)), 'won')
+  assert.equal(evaluateLeg(L('Double Chance', 'AC Milan or Sunderland'), milan(1, 1)), 'lost') // home or away: a draw loses
+  assert.equal(evaluateLeg(L('Double Chance', 'AC Milan'), milan(1, 1)), 'undetermined') // not two parts
+})
+
+test('goals totals in the bookmaker wording: "Under 3.5 Goals" / "Over/Under 3.5 Goals"', () => {
+  assert.equal(evaluateLeg(L('Over/Under 3.5 Goals', 'Under 3.5 Goals'), milan(2, 1)), 'won')
+  assert.equal(evaluateLeg(L('Over/Under 3.5 Goals', 'Under 3.5 Goals'), milan(3, 1)), 'lost')
+  assert.equal(evaluateLeg(L('Total Goals', 'Over 2.5'), milan(2, 1)), 'won')
+  assert.equal(evaluateLeg(L('Total Goals', 'Over 3'), milan(2, 1)), 'void') // lands on the line
+})
+
+test('corners, cards and the like are NEVER read as goals - they stay for the user to mark', () => {
+  assert.equal(evaluateLeg(L('Home Total Corners 3.5', 'Over 3.5 Corners'), milan(2, 1)), 'undetermined')
+  assert.equal(evaluateLeg(L('Total Cards', 'Over 4.5 Cards'), milan(2, 1)), 'undetermined')
+  assert.equal(evaluateLeg(L('Anytime Goalscorer', 'Leao'), milan(2, 1)), 'undetermined')
+  assert.equal(evaluateLeg(L('First Half Result', 'AC Milan'), milan(2, 1)), 'undetermined')
+  assert.equal(evaluateLeg(L('Correct Score', '2-1'), milan(2, 1)), 'undetermined')
+})
+
+test('BTTS any capitalisation, and Result & BTTS', () => {
+  assert.equal(evaluateLeg(L('Both Teams To Score', 'Yes'), milan(2, 1)), 'won')
+  assert.equal(evaluateLeg(L('BTTS', 'No'), milan(2, 0)), 'won')
+  assert.equal(evaluateLeg(L('Result & Both to Score', 'AC Milan'), milan(2, 1)), 'won')
+  assert.equal(evaluateLeg(L('Result & Both to Score', 'AC Milan'), milan(2, 0)), 'lost')
+  assert.equal(evaluateLeg(L('Result and Both Teams to Score', 'Draw'), milan(1, 1)), 'won')
+})
+
+test('the AC Milan bet builder: a lost leg sinks it at once, otherwise it waits on the corners leg', () => {
+  const entry = (h, a) => ({
+    selections: [L('Double Chance', 'AC Milan And Draw'), L('Over/Under 3.5 Goals', 'Under 3.5 Goals'), L('Home Total Corners 3.5', 'Over 3.5 Corners')],
+    _games: milan(h, a)
+  })
+  const lost = entry(0, 2) // Milan lose: double chance fails -> whole bet lost, no need for corners
+  assert.equal(evaluateEntry(lost, lost._games), 'lost')
+  const waiting = entry(2, 1) // both score legs win, corners unknowable -> still open
+  assert.equal(evaluateEntry(waiting, waiting._games), null)
+  const overGoals = entry(3, 2) // 5 goals: under 3.5 fails -> lost
+  assert.equal(evaluateEntry(overGoals, overGoals._games), 'lost')
+})
+
+test('canonical feed markets still behave exactly as before', () => {
+  assert.equal(evaluateLeg(leg({ market: '1X2', selection: 'Spurs' }), games), 'won')
+  assert.equal(evaluateLeg(leg({ market: 'Over/Under 2.5', selection: 'Over 2.5' }), games), 'won')
+  assert.equal(evaluateLeg(leg({ market: 'Both Teams to Score', selection: 'No' }), games), 'won')
+})
