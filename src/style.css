@@ -5455,3 +5455,24 @@ a.btn,
 .members-nudge { margin: var(--space-10) 0; }
 .members-nudge a, .members-remove, .members-leave { color: var(--text-dim); font-size: var(--text-base); text-decoration: underline; }
 .members-leave { display: block; margin: var(--space-16) 0 var(--space-8); }
+
+/* Home: the December/January "your year in bets" card, and its preview sheet. */
+.year-recap-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: 100%;
+  margin: 0 0 var(--space-12);
+  padding: var(--space-12) var(--space-14);
+  background: var(--surface);
+  border: 1px solid var(--accent-dim);
+  border-radius: var(--radius-card);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+.year-recap-card-year { font-family: var(--font-display); font-size: 2rem; font-weight: 700; color: var(--accent); line-height: 1; }
+.year-recap-card-text { display: flex; flex-direction: column; flex: 1; min-width: 0; font-size: var(--text-sm); color: var(--text-dim); }
+.year-recap-card-text strong { color: var(--text); font-size: var(--text-md); }
+.year-recap-img { display: block; width: 100%; max-height: 62vh; object-fit: contain; border-radius: var(--radius-lg); margin: var(--space-8) 0 var(--space-12); }

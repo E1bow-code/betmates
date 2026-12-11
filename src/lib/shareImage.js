@@ -747,6 +747,126 @@ export async function shareRecapImage(recap) {
   return 'downloaded'
 }
 
+// "Your year in bets": a tall, share-sized card (1080x1350, the size WhatsApp/Instagram show without
+// cropping). One headline number, four supporting stats, two highlight lines. Money is shown only if the
+// user has staked anything (a pick'em-only year shows record, not £). Decimal odds, like every share image.
+export async function renderYearRecapImage(recap) {
+  const W = 1080
+  const H = 1350
+  const pad = 80
+  const canvas = document.createElement('canvas')
+  canvas.width = W
+  canvas.height = H
+  const ctx = canvas.getContext('2d')
+
+  ctx.fillStyle = COLORS.bg
+  ctx.fillRect(0, 0, W, H)
+  // A faint accent glow behind the headline so the card isn't a flat slab.
+  const glow = ctx.createRadialGradient(W * 0.2, 330, 20, W * 0.2, 330, 620)
+  glow.addColorStop(0, 'rgba(240,185,58,0.16)')
+  glow.addColorStop(1, 'rgba(240,185,58,0)')
+  ctx.fillStyle = glow
+  ctx.fillRect(0, 0, W, H)
+
+  let y = pad + 20
+  ctx.fillStyle = COLORS.accent
+  ctx.font = '700 44px "Big Shoulders Display", sans-serif'
+  ctx.fillText('Slipmates', pad, y)
+  ctx.textAlign = 'right'
+  ctx.fillStyle = COLORS.textDim
+  ctx.font = '600 26px "IBM Plex Mono", monospace'
+  ctx.fillText('YEAR IN BETS', W - pad, y - 4)
+  ctx.textAlign = 'left'
+
+  y += 240
+  ctx.fillStyle = COLORS.text
+  ctx.font = '700 230px "Big Shoulders Display", sans-serif'
+  ctx.fillText(String(recap.year), pad - 6, y)
+
+  const showMoney = recap.staked > 0
+  y += 115
+  ctx.font = '700 118px "Big Shoulders Display", sans-serif'
+  if (showMoney) {
+    const up = recap.profit >= 0
+    ctx.fillStyle = up ? COLORS.good : COLORS.bad
+    ctx.fillText(`${up ? '+' : '-'}£${Math.abs(recap.profit).toFixed(2)}`, pad, y)
+    ctx.fillStyle = COLORS.textDim
+    ctx.font = '600 28px "IBM Plex Mono", monospace'
+    ctx.fillText('NET PROFIT', pad, y + 48)
+  } else {
+    ctx.fillStyle = COLORS.accent
+    ctx.fillText(`${recap.winRate}% WIN RATE`, pad, y)
+  }
+
+  // Supporting stats: 2 x 2 tiles.
+  const tiles = [
+    ['BETS LOGGED', String(recap.betsLogged)],
+    ['WIN RATE', `${recap.winRate}%`],
+    ['LONGEST STREAK', recap.longestStreak ? `${recap.longestStreak} wins` : '-'],
+    [recap.bestMonth ? 'BEST MONTH' : 'FAVOURITE SPORT', recap.bestMonth ? recap.bestMonth.month : (recap.favouriteSport ?? '-')]
+  ]
+  const tileW = (W - pad * 2 - 30) / 2
+  const tileH = 150
+  const gap = 24
+  const top = y + 110
+  tiles.forEach(([label, value], i) => {
+    const x = pad + (i % 2) * (tileW + 30)
+    const ty = top + Math.floor(i / 2) * (tileH + gap)
+    ctx.fillStyle = COLORS.surface
+    ctx.fillRect(x, ty, tileW, tileH)
+    ctx.strokeStyle = COLORS.border
+    ctx.lineWidth = 2
+    ctx.strokeRect(x, ty, tileW, tileH)
+    ctx.fillStyle = COLORS.textDim
+    ctx.font = '600 24px "IBM Plex Mono", monospace'
+    ctx.fillText(label, x + 30, ty + 50)
+    ctx.fillStyle = COLORS.text
+    ctx.font = '700 64px "Big Shoulders Display", sans-serif'
+    ctx.fillText(value, x + 30, ty + 112)
+  })
+
+  // Highlights.
+  y = top + (tileH + gap) * 2 + 36
+  const lines = []
+  if (recap.bestWin) lines.push(['BEST WIN', `+£${recap.bestWin.profit.toFixed(2)} - ${recap.bestWin.event}`])
+  if (recap.longestOdds && recap.longestOdds.odds >= 3) lines.push(['LONGEST ODDS LANDED', `${recap.longestOdds.odds.toFixed(2)} - ${recap.longestOdds.event}`])
+  if (recap.bestMonth && recap.favouriteSport) lines.push(['FAVOURITE SPORT', recap.favouriteSport])
+  for (const [label, value] of lines.slice(0, 3)) {
+    ctx.fillStyle = COLORS.textDim
+    ctx.font = '600 22px "IBM Plex Mono", monospace'
+    ctx.fillText(label, pad, y)
+    ctx.fillStyle = COLORS.text
+    ctx.font = '600 32px "IBM Plex Sans", sans-serif'
+    let text = value
+    while (ctx.measureText(text).width > W - pad * 2 && text.length > 4) text = text.slice(0, -2)
+    ctx.fillText(text === value ? text : text.trimEnd() + '…', pad, y + 40)
+    y += 86
+  }
+
+  ctx.fillStyle = COLORS.textDim
+  ctx.font = '22px "IBM Plex Sans", sans-serif'
+  ctx.fillText('slipmates.co.uk', pad, H - pad - 34)
+  ctx.font = '20px "IBM Plex Sans", sans-serif'
+  ctx.fillText('Slipmates does not place bets or hold funds. 18+. Gamble responsibly.', pad, H - pad)
+
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
+}
+
+export async function shareYearRecapImage(recap, blobIn) {
+  const blob = blobIn ?? (await renderYearRecapImage(recap))
+  const file = new File([blob], `slipmates-${recap.year}-in-bets.png`, { type: 'image/png' })
+  if (navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file], title: `My ${recap.year} in bets`, text: `My ${recap.year} in bets on Slipmates.` })
+    return 'shared'
+  }
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = file.name
+  a.click()
+  URL.revokeObjectURL(a.href)
+  return 'downloaded'
+}
+
 export async function shareLeaderboardImage(rankInfo) {
   const blob = await renderLeaderboardImage(rankInfo)
   const file = new File([blob], 'betmates-leaderboard.png', { type: 'image/png' })

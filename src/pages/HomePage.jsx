@@ -9,6 +9,7 @@ import { computeHomeHighlights } from '../utils/homeHighlights.js'
 import PublicFeedView from '../components/PublicFeedView.jsx'
 import RankTeaser from '../components/RankTeaser.jsx'
 import MatesActivity from '../components/MatesActivity.jsx'
+import YearRecapCard from '../components/YearRecapCard.jsx'
 import PushPrompt from '../components/PushPrompt.jsx'
 import HomeHighlights from '../components/HomeHighlights.jsx'
 import HomeInviteNudge from '../components/HomeInviteNudge.jsx'
@@ -127,6 +128,8 @@ export default function HomePage() {
         {entries && <HomeInviteNudge user={user} entryCount={entries.length} />}
         <PushPrompt hasActivity={Boolean(rankTeaser) || (entries?.length ?? 0) > 0} />
       </div>
+
+      <YearRecapCard entries={entries} />
 
       {rankTeaser && (
         <div className="home-bento">
