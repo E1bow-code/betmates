@@ -38,8 +38,8 @@ test('parseSlipText skips an each-way term instead of reading it as odds', () =>
 })
 
 test('parseSlipText is safe on empty or unrecognisable input', () => {
-  assert.deepEqual(parseSlipText(''), { odds: null, stake: null, selection: null, market: null, event: null, sport: null, legs: [], accumulator: false, legsMismatch: false, bookmaker: null, lines: [] })
-  assert.deepEqual(parseSlipText(null), { odds: null, stake: null, selection: null, market: null, event: null, sport: null, legs: [], accumulator: false, legsMismatch: false, bookmaker: null, lines: [] })
+  assert.deepEqual(parseSlipText(''), { odds: null, stake: null, selection: null, market: null, event: null, sport: null, legs: [], foldCount: null, accumulator: false, legsMismatch: false, bookmaker: null, lines: [] })
+  assert.deepEqual(parseSlipText(null), { odds: null, stake: null, selection: null, market: null, event: null, sport: null, legs: [], foldCount: null, accumulator: false, legsMismatch: false, bookmaker: null, lines: [] })
   const result = parseSlipText('just some random text with no numbers')
   assert.equal(result.odds, null)
   assert.equal(result.stake, null)
@@ -303,4 +303,72 @@ test('only the first screenshot: five legs, flagged as short against the slip to
 test('a boosted-by figure is never guessed as the stake when the stake box could not be read', () => {
   const g = parseSlipText(ACCA_TOP + '\nStake Potential Returns\nPower up Boosted £13.26\nCash Out £5.00\n')
   assert.equal(g.stake, null)
+})
+
+// Bet365's open-bet card. The header and FIRST leg are verbatim from a real screenshot of a 4-fold of NBA
+// Money Lines (OCR'd as below); the later legs follow the same pattern, with made-up teams, because the
+// screenshot was cut off after the second selection.
+const BET365_FOLD = `My Bets £0.06 (1)
+Open Live Settled
+£5.00 4 Fold
+Reuse Selections Share
+ORL Magic 5/18 EARLY PAYOUT
+Money Line
+CHI Bulls Fri 11 Dec
+ORL Magic 00:10
+MIN Timberwolves 2/9 EARLY PAYOUT
+Money Line
+DEN Nuggets Fri 11 Dec
+MIN Timberwolves 01:10
+BOS Celtics 1/5 EARLY PAYOUT
+Money Line
+BOS Celtics Sat 12 Dec
+MIA Heat 00:40
+LA Lakers 4/11 EARLY PAYOUT
+Money Line
+UTA Jazz Sat 12 Dec
+LA Lakers 02:10
+`
+
+test('Bet365 fold card: stake from the header (not the account balance), legs read, price = legs multiplied', () => {
+  const g = parseSlipText(BET365_FOLD)
+  assert.equal(g.stake, 5) // not the £0.06 balance next to "My Bets"
+  assert.equal(g.legs.length, 4)
+  assert.deepEqual(g.legs[0], { event: 'CHI Bulls v ORL Magic', market: 'Money Line', selection: 'ORL Magic' })
+  assert.equal(g.accumulator, true)
+  assert.equal(g.legsMismatch, false)
+  // 1.28 x 1.22 x 1.20 x 1.36 (each 1 + fraction, rounded to 2dp per leg)
+  assert.equal(g.odds, Math.round(1.28 * 1.22 * 1.2 * 1.36 * 100) / 100)
+  assert.equal(g.bookmaker, 'Bet365')
+})
+
+test('Bet365 fold card cut off after two legs: flagged short against "4 Fold"', () => {
+  const cut = BET365_FOLD.split('\n').slice(0, 12).join('\n')
+  const g = parseSlipText(cut)
+  assert.equal(g.legs.length, 2)
+  assert.equal(g.legsMismatch, true)
+  assert.equal(g.stake, 5)
+})
+
+// The real cut-off screenshot, as OCR'd: header + one whole leg + the start of a second with no teams.
+test('Bet365 fold cut off mid-second-leg: right stake, no made-up price, first leg filled in', () => {
+  const g = parseSlipText(`My Bets £0.06 (1)
+O / (open | Live Settled
+£5.00 4 Fold
+7) Reuse Selections (") Share
+© ORL Magic 5/18 | EARLY PAYOUT |
+Money Line
+~ CHI Bulls Fri 11 Dec
+~ ORL Magic 00:10
+© MIN Timberwolves 2/9 | EARLY PAYOUT |
+Line`)
+  assert.equal(g.stake, 5)
+  assert.equal(g.odds, null) // 5/18 is leg one's price, not a 4-fold's
+  assert.equal(g.foldCount, 4)
+  assert.equal(g.event, 'CHI Bulls v ORL Magic')
+  assert.equal(g.selection, 'ORL Magic')
+})
+
+test('"My Bets £0.06" is never a stake', () => {
+  assert.equal(parseSlipText('My Bets £0.06\nOpen Live Settled').stake, null)
 })

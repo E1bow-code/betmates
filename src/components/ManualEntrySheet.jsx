@@ -50,6 +50,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   // bet's TOTAL (what the slip prints), so there's no per-leg price to type.
   const [extraLegs, setExtraLegs] = useState([])
   const [legsNote, setLegsNote] = useState(null)
+  const [foldShort, setFoldShort] = useState(null) // { read, total }: a fold whose later legs aren't on the screenshot
   const [scanAcca, setScanAcca] = useState(false) // the slip itself said "Accumulator"
   // Set when a scan found several selections and they're being logged as SEPARATE bets:
   // [{ event, legs: [{ market, selection }], odds, stake }]. null = the normal one-bet form.
@@ -334,6 +335,8 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
       // without this, the button just reverts to its idle "Choose a photo"
       // label and nothing else visibly changes, which reads as the tap
       // having done nothing at all rather than "scanned it, found nothing".
+      const readLegs = guess.legs?.length || (guess.selection ? 1 : 0)
+      setFoldShort(guess.foldCount > 1 && readLegs < guess.foldCount ? { read: readLegs, total: guess.foldCount } : null)
       setScanEmptyGuess(!guess.odds && !guess.stake && !guess.selection && !guess.legs?.length)
       showToast(
         guess.odds || guess.stake || guess.selection || guess.legs?.length
@@ -707,6 +710,11 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
             <span>Selection</span>
             <input value={selection} onChange={(e) => setSelection(e.target.value)} placeholder="Arsenal to win" maxLength={120} />
           </label>
+          {foldShort ? (
+            <p className="hint legs-note">
+              This looks like a {foldShort.total}-fold, but only {foldShort.read} selection{foldShort.read === 1 ? '' : 's'} could be read - the rest may be off-screen. Scan the other part too (pick all the screenshots together), or add the missing legs below with the total price.
+            </p>
+          ) : null}
           {legsNote ? (
             <p className="hint legs-note">
               {legsNote < 0

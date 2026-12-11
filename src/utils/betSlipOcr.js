@@ -14,7 +14,7 @@ const FRACTION_RE = /(?<![\d./])(\d{1,3}(?:\.\d{1,2})?)\s*\/\s*(\d{1,3})\b/g
 const DECIMAL_ODDS_RE = /(?<!£)(?<!£\s)\b([1-9]\d{0,2}\.\d{1,2})\b/
 // Same-line only ([^\d\n], not \D - that would reach across a line break and grab the
 // amount belonging to the NEXT label). "bet" needs a £ so "Bet ID: 0/1681..." isn't a stake.
-const STAKE_RE = /(?:stake[^\d\n£]{0,6}£?|bet\s+amount[^\d\n£]{0,6}£?|bet[^\d\n£]{0,6}£)\s*(\d+(?:\.\d{1,2})?)/i
+const STAKE_RE = /(?:stake[^\d\n£]{0,6}£?|bet\s+amount[^\d\n£]{0,6}£?|\bbet\b[^\d\n£]{0,6}£)\s*(\d+(?:\.\d{1,2})?)/i
 const CURRENCY_RE = /£\s*(\d+(?:\.\d{1,2})?)/
 
 // Words that mark a line as a betting MARKET ("Both Teams To Score", "Match Odds"...),
@@ -107,6 +107,45 @@ export function parseAccaLegs(lines) {
   return legs.length >= 2 ? legs : []
 }
 
+// Bet365's open-bet card (My Bets, and the picture its Share button makes). The stake and bet type are one
+// line - "£5.00 4 Fold" - then one block per leg: the selection with its price, the market, and the two
+// teams stacked with the kick-off date/time down the right-hand side:
+//   £5.00 4 Fold
+//   ORL Magic 5/18   EARLY PAYOUT
+//   Money Line
+//   CHI Bulls Fri 11 Dec
+//   ORL Magic 00:10
+// The card shows no total price, so a fold's price is its legs' prices multiplied.
+const FOLD_HEADER = /^£\s*(\d+(?:\.\d{1,2})?)\s+(?:(\d+)\s*-?\s*fold|(single|double|treble|accumulator))\b/i
+const FOLD_COUNT = { single: 1, double: 2, treble: 3 }
+const LEG_PRICE = /^(.{2,60}?)\s+(\d{1,3}\s*\/\s*\d{1,3}|\d{1,3}\.\d{1,2})\s*$/
+const DATE_TAIL = /\s+(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\s+)?\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s*$/i
+const TIME_TAIL = /\s*\b\d{1,2}:\d{2}\s*$/
+const FOLD_FOOTER = /^(to\s+return|returns?|cash\s*out|stake|bet\s*(ref|id)|£|total|reuse|share|early)/i
+export function parseFoldLegs(lines) {
+  const legs = []
+  const cleaned = lines.map((l) => l.replace(/\bearly\s+payout\b/gi, '').replace(/\s+/g, ' ').trim()
+    // OCR scatters icon/badge glyphs (©, ~, |) at line edges: drop them so "© ORL Magic 5/18 |" is a price line.
+    .replace(/^[^\p{L}\p{N}£]+/u, '').replace(/[^\p{L}\p{N}/.)]+$/u, '')).filter(Boolean)
+  for (let i = 0; i < cleaned.length - 1; i++) {
+    const sel = cleaned[i].match(LEG_PRICE)
+    if (!sel || FOLD_FOOTER.test(cleaned[i]) || TIMING_LINE.test(cleaned[i])) continue
+    const market = cleaned[i + 1]
+    if (LEG_PRICE.test(market) || FOLD_FOOTER.test(market)) continue
+    const teams = []
+    for (let j = i + 2; j < cleaned.length && teams.length < 2; j++) {
+      if (LEG_PRICE.test(cleaned[j]) || FOLD_FOOTER.test(cleaned[j])) break
+      const t = cleaned[j].replace(DATE_TAIL, '').replace(TIME_TAIL, '').trim()
+      if (t) teams.push(t)
+    }
+    const event = teams.length === 2 ? `${teams[0]} v ${teams[1]}` : teams[0] ?? ''
+    const [num, den] = sel[2].includes('/') ? sel[2].split('/').map((x) => Number(x.trim())) : [Number(sel[2]) - 1, 1]
+    if (!(num > 0 && den > 0)) continue
+    legs.push({ event, market, selection: sel[1].trim(), price: Math.round((1 + num / den) * 100) / 100 })
+  }
+  return legs
+}
+
 // Which bookmaker printed this? Only on unmistakable wording, and only when exactly one
 // matches - a wrong guess is worse than leaving the dropdown alone. Names are matched as
 // OCR tends to return them (spacing varies); "Money Back: 1" in the header is Paddy
@@ -118,6 +157,8 @@ const BOOKMAKER_CUES = [
   ['Paddy Power', /paddy\s*power|money\s*back\s*:\s*\d|\bpower\s*up\b/i],
   ['Sky Bet', /sky\s*bet/i],
   ['Betfair', /betfair/i],
+  // Bet365's own button wording on the open-bet card (Paddy Power's reads "Reuse these bets").
+  ['Bet365', /reuse\s+selections|early\s+payout/i],
   ['Ladbrokes', /ladbrokes/i],
   ['Coral', /\bcoral\b/i],
   ['BetVictor', /bet\s*victor/i],
@@ -126,7 +167,7 @@ const BOOKMAKER_CUES = [
 ]
 
 export function detectBookmaker(text) {
-  const hits = BOOKMAKER_CUES.filter(([, re]) => re.test(String(text ?? ''))).map(([name]) => name)
+  const hits = [...new Set(BOOKMAKER_CUES.filter(([, re]) => re.test(String(text ?? ''))).map(([name]) => name))]
   return hits.length === 1 ? hits[0] : null
 }
 
@@ -220,12 +261,23 @@ export function parseSlipText(rawText) {
   // (a bookmaker's "My Bets" page prints the account balance up top - the stake isn't on
   // it at all), on a line about balances/bonuses, or in the header area of a long screen.
   const accaLegs = parseAccaLegs(lines)
-  const legs = accaLegs.length ? accaLegs.map(({ event, market, selection }) => ({ event, market, selection })) : parseLegs(lines)
+  const foldHeaderMatch = lines.map((l) => l.match(FOLD_HEADER)).find(Boolean)
+  const foldCount = foldHeaderMatch ? (foldHeaderMatch[2] ? Number(foldHeaderMatch[2]) : (FOLD_COUNT[String(foldHeaderMatch[3]).toLowerCase()] ?? null)) : null
+  const foldLegs = !accaLegs.length && foldHeaderMatch ? parseFoldLegs(lines).filter((l) => l.event) : []
+  const pricedLegs = accaLegs.length ? accaLegs : foldLegs.length >= 2 || (foldLegs.length === 1 && foldCount === 1) ? foldLegs : []
+  const legs = pricedLegs.length >= 2 ? pricedLegs.map(({ event, market, selection }) => ({ event, market, selection })) : parseLegs(lines)
+  // A fold's card has no total price, and its first printed price is just leg one's: multiply them.
+  if (foldHeaderMatch) stake = Number(foldHeaderMatch[1]) // the header states it outright
+  if (foldLegs.length >= 2) {
+    odds = Math.round(foldLegs.reduce((acc, l) => acc * l.price, 1) * 100) / 100
+  } else if (foldHeaderMatch && (foldCount ?? 1) > 1) {
+    odds = null // a multi cut off after one leg: that leg's price is not the bet's price
+  }
   if (stake === null && legs.length < 2) {
     const plainIdx = lines.findIndex(
       (l, i) =>
         /£\s*\d/.test(l) &&
-        !/cash\s*out|return|winnings|balance|money\s*back|free\s*bet|bonus|credit|deposit|boost|power\s*up/i.test(l) &&
+        !/cash\s*out|return|winnings|balance|money\s*back|free\s*bet|bonus|credit|deposit|boost|power\s*up|my\s*bets/i.test(l) &&
         !(i < 3 && lines.length >= 8)
     )
     const currencyMatch = plainIdx >= 0 ? lines[plainIdx].match(CURRENCY_RE) : null
@@ -280,7 +332,15 @@ export function parseSlipText(rawText) {
     const product = accaLegs.reduce((acc, l) => acc * l.price, 1)
     legsMismatch = Math.abs(product / odds - 1) > 0.06
   }
-  return { odds, stake, selection, market, event, sport, legs, accumulator: isAccumulator && accaLegs.length > 0, legsMismatch, bookmaker: detectBookmaker(text), lines }
+  // "4 Fold" but fewer legs read: the rest are off-screen (or unreadable).
+  if (foldLegs.length >= 2 && foldCount && foldLegs.length !== foldCount) legsMismatch = true
+  const firstFold = foldLegs[0] ?? parseFoldLegs(lines)[0]
+  if (foldHeaderMatch && !legs.length && firstFold) {
+    event = event ?? (firstFold.event || null)
+    market = market ?? firstFold.market
+    selection = selection ?? firstFold.selection
+  }
+  return { foldCount, odds, stake, selection, market, event, sport, legs, accumulator: (isAccumulator && accaLegs.length > 0) || (foldLegs.length >= 2 && (foldCount ?? 2) > 1), legsMismatch, bookmaker: detectBookmaker(text), lines }
 }
 
 // Turns a flat list of scanned legs into separate bets: legs sharing an event belong
