@@ -372,3 +372,43 @@ Line`)
 test('"My Bets £0.06" is never a stake', () => {
   assert.equal(parseSlipText('My Bets £0.06\nOpen Live Settled').stake, null)
 })
+
+// A Paddy Power bet builder on a BOXING fight (text as read off the real screenshot): the markets are punch
+// stats the wording-based reader doesn't know, so it has to be read by layout and the "(4 legs)" count.
+const PP_FURY_JOSHUA = `Bet Builder (4 legs) 35.66/1 39.24/1
+Tyson Fury v Anthony Joshua
+02:00 Tomorrow
+Tyson Fury KO/TKO/DQ
+Method of Victory
+70+
+Tyson Fury Total Jabs Landed
+70+
+Tyson Fury Power Punches Landed
+70+
+Tyson Fury Body Punches Landed
+Stake Potential Returns
+£5.00 £201.18
+Power up Boosted £17.86
+Add to betslip Bet ID: 0/16812467/0000464`
+
+test('a boxing bet builder with punch-stat markets: all four legs, boxing not UFC, price from the returns', () => {
+  const g = parseSlipText(PP_FURY_JOSHUA)
+  assert.equal(g.legs.length, 4)
+  assert.deepEqual(g.legs[0], { event: 'Tyson Fury v Anthony Joshua', selection: 'Tyson Fury KO/TKO/DQ', market: 'Method of Victory' })
+  assert.deepEqual(g.legs[1], { event: 'Tyson Fury v Anthony Joshua', selection: '70+', market: 'Tyson Fury Total Jabs Landed' })
+  assert.deepEqual(g.legs[3], { event: 'Tyson Fury v Anthony Joshua', selection: '70+', market: 'Tyson Fury Body Punches Landed' })
+  assert.equal(g.sport, 'boxing')
+  assert.equal(g.stake, 5)
+  assert.equal(g.odds, 40.236) // £201.18 / £5
+  assert.equal(groupLegsByEvent(g.legs).length, 1) // one bet
+})
+
+test('UFC wording still reads as UFC', () => {
+  assert.equal(parseSlipText('Method of Victory\nIslam Makhachev by KO/TKO 9/2').sport, 'ufc')
+})
+
+test('a builder leg that starts with "Total" is a market, not furniture', () => {
+  const g = parseSlipText('Bet Builder (2 legs) 3.5/1\nArsenal v Chelsea\nOver 8.5\nTotal Corners\nYes\nBoth Teams To Score\nStake: £5.00')
+  assert.equal(g.legs.length, 2)
+  assert.equal(g.legs[0].market, 'Total Corners')
+})

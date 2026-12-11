@@ -146,6 +146,34 @@ export function parseFoldLegs(lines) {
   return legs
 }
 
+// A "Bet Builder (N legs)" card: the header says how many legs, then the event and kick-off, then N pairs of
+// lines - the selection ("70+") over its market ("Tyson Fury Total Jabs Landed"). The market can be anything a
+// bookmaker offers (jabs, corners, cards), so unlike parseLegs this does not need to recognise the wording: the
+// layout and the leg count are what make it safe. Stops at the stake box.
+const BUILDER_FURNITURE = /£|^(stake|potential|returns?|cash\s*out|boosted|power\s*up|promotion|bet\s*id|add\s+to|hide|close|reuse|fancy)\b/i
+export function parseBuilderLegs(lines) {
+  const headerIdx = lines.findIndex((l) => /^bet\s*builder\s*\((\d+)\s*legs?\)/i.test(l))
+  if (headerIdx === -1) return []
+  const count = Number(lines[headerIdx].match(/\((\d+)/)[1])
+  let i = headerIdx + 1
+  while (i < lines.length && !EVENT_LINE.test(lines[i])) {
+    if (i - headerIdx > 4) return []
+    i++
+  }
+  if (i >= lines.length || PRICE_END.test(lines[i])) return []
+  const event = lines[i].trim()
+  i++
+  while (i < lines.length && TIMING_LINE.test(lines[i])) i++
+  const legs = []
+  // "Total Jabs" / "Total Corners" are real markets, so unlike isLegLine this doesn't treat a leading "Total" as furniture.
+  const inBox = (l) => !BUILDER_FURNITURE.test(l) && !TIMING_LINE.test(l)
+  while (i + 1 < lines.length && legs.length < count && inBox(lines[i]) && inBox(lines[i + 1])) {
+    legs.push({ event, selection: lines[i].trim(), market: lines[i + 1].trim() })
+    i += 2
+  }
+  return legs.length >= 2 ? legs : []
+}
+
 // Which bookmaker printed this? Only on unmistakable wording, and only when exactly one
 // matches - a wrong guess is worse than leaving the dropdown alone. Names are matched as
 // OCR tends to return them (spacing varies); "Money Back: 1" in the header is Paddy
@@ -265,7 +293,13 @@ export function parseSlipText(rawText) {
   const foldCount = foldHeaderMatch ? (foldHeaderMatch[2] ? Number(foldHeaderMatch[2]) : (FOLD_COUNT[String(foldHeaderMatch[3]).toLowerCase()] ?? null)) : null
   const foldLegs = !accaLegs.length && foldHeaderMatch ? parseFoldLegs(lines).filter((l) => l.event) : []
   const pricedLegs = accaLegs.length ? accaLegs : foldLegs.length >= 2 || (foldLegs.length === 1 && foldCount === 1) ? foldLegs : []
-  const legs = pricedLegs.length >= 2 ? pricedLegs.map(({ event, market, selection }) => ({ event, market, selection })) : parseLegs(lines)
+  let legs = pricedLegs.length >= 2 ? pricedLegs.map(({ event, market, selection }) => ({ event, market, selection })) : parseLegs(lines)
+  // A bet builder whose markets the wording-based reader didn't recognise: read it by its layout instead.
+  const builderCount = Number(lines.map((l) => l.match(/^bet\s*builder\s*\((\d+)\s*legs?\)/i)).find(Boolean)?.[1] ?? 0)
+  if (builderCount > 1 && legs.length < builderCount) {
+    const byLayout = parseBuilderLegs(lines)
+    if (byLayout.length > legs.length) legs = byLayout
+  }
   // A fold's card has no total price, and its first printed price is just leg one's: multiply them.
   if (foldHeaderMatch) stake = Number(foldHeaderMatch[1]) // the header states it outright
   if (foldLegs.length >= 2) {
@@ -322,7 +356,10 @@ export function parseSlipText(rawText) {
   // -> UFC; a horse-race "each way" -> racing. Boxing shares the fight wording, so
   // the user can flip it; both beat the form defaulting to Football for a fight.
   let sport = null
-  if (/method of victory|ko\s*\/\s*tko|round betting|fight result|\bufc\b|\bmma\b/i.test(text)) sport = 'ufc'
+  // Boxing-only wording first: a DQ result, jab / punch counts, scoring on points. "KO/TKO" and "Method of Victory" alone
+  // are shared with UFC, which stays the default for a fight.
+  if (/\bDQ\b|\bjabs?\b|punches landed|power punches|body punches|points decision|\bon points\b/i.test(text)) sport = 'boxing'
+  else if (/method of victory|ko\s*\/\s*tko|round betting|fight result|\bufc\b|\bmma\b/i.test(text)) sport = 'ufc'
   else if (/each[\s-]?way|\be\/w\b/i.test(text)) sport = 'racing'
 
   // If the legs' own prices don't multiply to the slip's total, a leg is probably off-screen (a long
