@@ -5476,3 +5476,8 @@ a.btn,
 .year-recap-card-text { display: flex; flex-direction: column; flex: 1; min-width: 0; font-size: var(--text-sm); color: var(--text-dim); }
 .year-recap-card-text strong { color: var(--text); font-size: var(--text-md); }
 .year-recap-img { display: block; width: 100%; max-height: 62vh; object-fit: contain; border-radius: var(--radius-lg); margin: var(--space-8) 0 var(--space-12); }
+
+/* Fight cards: a date heading per card (the headliner beside it), sub-headings for prelims / main card. */
+.fight-card-group { margin-bottom: var(--space-16); }
+.fight-card-headline { color: var(--text-dim); font-weight: 500; }
+.fight-card-section { margin: var(--space-10) 0 var(--space-6); font: 600 0.72rem/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }

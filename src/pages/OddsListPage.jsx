@@ -28,6 +28,7 @@ import PayoutCalculatorButton from '../components/PayoutCalculatorSheet.jsx'
 import { SearchIcon } from '../components/icons/Icons.jsx'
 import * as dataStore from '../lib/dataStore.js'
 import { useMyBookiesOnly } from '../lib/useMyBookiesOnly.js'
+import { groupFightCards, cardDayLabel } from '../utils/fightCards.js'
 
 const SPORTS = ['football', 'racing', 'ufc', ...Object.keys(GENERIC_SPORTS)].map((key) => ({ key, label: SPORT_LABEL[key] }))
 
@@ -203,7 +204,9 @@ export default function OddsListPage() {
   const loaded =
     myTeamsOnly && bySearch ? bySearch.filter((item) => participantNames(item, sport).some((n) => followedSet.has(`${sport}::${n}`))) : bySearch
   const loadedResults = filterBySearch(rawLoadedResults, search)
-  const groupedLoaded = loaded && sport !== 'racing' ? groupByCompetition(loaded) : null
+  // Fight sports are shown as cards (a date heading, then prelims -> main card), not one flat run of bouts.
+  const fightCards = loaded && (sport === 'ufc' || sport === 'boxing') ? groupFightCards(loaded) : null
+  const groupedLoaded = loaded && sport !== 'racing' && !fightCards ? groupByCompetition(loaded) : null
   const horseOfTheDay = useMemo(() => (sport === 'racing' && loaded ? computeHorseOfTheDay(loaded) : null), [sport, loaded])
 
   const crossSportResults = useMemo(() => {
@@ -363,6 +366,30 @@ export default function OddsListPage() {
               {loaded.map((race) => <RaceCard key={race.id} race={race} bookmakerFilter={bookmakerFilter} format={format} />)}
             </div>
           )}
+
+          {fightCards &&
+            fightCards.map((card) => (
+              <section key={card.key} className="league-group fight-card-group">
+                <h2 className="league-group-title">
+                  {cardDayLabel(card.startsAt)}
+                  <span className="fight-card-headline"> · {card.headline}</span>
+                </h2>
+                {card.sections.map((section) => (
+                  <div key={section.label ?? 'all'}>
+                    {section.label && <h3 className="fight-card-section">{section.label}</h3>}
+                    <div className="race-list">
+                      {section.fights.map((fight) =>
+                        sport === 'ufc' ? (
+                          <FightCard key={fight.id} fight={fight} bookmakerFilter={bookmakerFilter} format={format} />
+                        ) : (
+                          <EventCard key={fight.id} event={fight} sportKey={sport} config={GENERIC_SPORTS[sport]} bookmakerFilter={bookmakerFilter} format={format} />
+                        )
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </section>
+            ))}
 
           {groupedLoaded &&
             groupedLoaded.length > 0 &&
