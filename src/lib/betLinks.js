@@ -8,6 +8,10 @@
 //     one yet because the real link formats haven't been collected (see the "Before building" list in the
 //     plan). Until then every link falls through to manual entry with the link attached.
 //
+// Known real format (a Bet Share link, Dec 2026): https://www.bet365.com/s/r/<5-char code> - no query string,
+// no fragment, just a short code that opens on bet365's servers. So nothing about the bet (selections, odds,
+// stake) is in the link itself, which is why IMPORTERS has no bet365 entry: attach it, don't read it.
+//
 // A link is user-supplied text that ends up as a clickable button in other people's feeds, so only links
 // on a bookmaker's own domain are accepted - at paste time AND again at render time, since the stored
 // value could have been written by anyone with the app's public API key.

@@ -44,3 +44,11 @@ test('the same link with tracking noise is the same bet', () => {
 test('no importer yet: a link is attached but nothing is read from it', () => {
   assert.equal(importFromLink(parseBetLink('https://www.bet365.com/share/abc')), null)
 })
+
+test('a real Bet365 Bet Share short link is accepted, and carries nothing readable', () => {
+  const r = parseBetLink('https://www.bet365.com/s/r/kMtMC')
+  assert.equal(r.ok, true)
+  assert.equal(r.bookmaker, 'Bet365')
+  assert.equal(importFromLink(r), null) // an ID only - the bet lives on bet365's side
+  assert.ok(safeBetLink('https://www.bet365.com/s/r/kMtMC'))
+})
