@@ -1708,6 +1708,23 @@ export function removePost(postId) {
 
 // --- Error logs --------------------------------------------------------
 
+/** @param {{text: string, parsed: {bookmaker?: string|null}}} report @returns {Promise<void>} */
+export function logScanReport(report) {
+  const db = readDb()
+  const sessionRaw = localStorage.getItem(SESSION_KEY)
+  db.errorLogs.push({
+    id: uid('err'),
+    message: `Scan report: ${report.parsed?.bookmaker || 'unknown bookmaker'}`,
+    stack: `${JSON.stringify(report.parsed ?? {})}\n---\n${String(report.text ?? '')}`.slice(0, 4000),
+    route: 'scan-report',
+    userId: sessionRaw ? JSON.parse(sessionRaw).id : null,
+    userAgent: typeof navigator === 'undefined' ? null : navigator.userAgent,
+    createdAt: new Date().toISOString()
+  })
+  writeDb(db)
+  return delay(undefined)
+}
+
 /** @param {{message: string, stack?: string|null, route?: string|null}} entry @returns {Promise<void>} */
 export function logClientError(entry) {
   // Same client-side throttle as the Supabase path: drop a repeat of the same

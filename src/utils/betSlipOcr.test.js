@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseSlipText, groupLegsByEvent, detectBookmaker } from './betSlipOcr.js'
+import { parseSlipText, reconcileMoney, groupLegsByEvent, detectBookmaker } from './betSlipOcr.js'
 
 test('parseSlipText reads decimal odds and a labelled stake', () => {
   const result = parseSlipText('Arsenal v Chelsea\nMatch Result\nOdds 2.50\nStake £10.00\nReturns £25.00')
@@ -37,9 +37,14 @@ test('parseSlipText skips an each-way term instead of reading it as odds', () =>
   assert.equal(result.odds, 5.5)
 })
 
+const EMPTY_CHECKS = [
+  { field: 'odds', level: 'missing', note: "Couldn't read the odds - type them in" },
+  { field: 'stake', level: 'missing', note: "Couldn't read the stake - type it in" }
+]
+
 test('parseSlipText is safe on empty or unrecognisable input', () => {
-  assert.deepEqual(parseSlipText(''), { odds: null, stake: null, selection: null, market: null, event: null, sport: null, legs: [], foldCount: null, accumulator: false, legsMismatch: false, bookmaker: null, lines: [] })
-  assert.deepEqual(parseSlipText(null), { odds: null, stake: null, selection: null, market: null, event: null, sport: null, legs: [], foldCount: null, accumulator: false, legsMismatch: false, bookmaker: null, lines: [] })
+  assert.deepEqual(parseSlipText(''), { checks: EMPTY_CHECKS, moneyConfirmed: false, returns: null, odds: null, stake: null, selection: null, market: null, event: null, sport: null, legs: [], foldCount: null, accumulator: false, legsMismatch: false, bookmaker: null, lines: [] })
+  assert.deepEqual(parseSlipText(null), { checks: EMPTY_CHECKS, moneyConfirmed: false, returns: null, odds: null, stake: null, selection: null, market: null, event: null, sport: null, legs: [], foldCount: null, accumulator: false, legsMismatch: false, bookmaker: null, lines: [] })
   const result = parseSlipText('just some random text with no numbers')
   assert.equal(result.odds, null)
   assert.equal(result.stake, null)
@@ -462,4 +467,44 @@ test('with no returns figure the treble is priced by multiplying its legs', () =
 test('"Stake: £10.00 Returns: £55.07" on one line gives both', () => {
   const g = parseSlipText('Stake: £10.00 Returns: £55.07')
   assert.equal(g.stake, 10)
+})
+
+// --- review checks + the slip's own maths ------------------------------------------------------
+
+test('reconcileMoney repairs one misread digit when stake x price disagrees with the printed returns', () => {
+  // £10 at 3.5 returns £35 - the OCR read the returns as 85.
+  assert.deepEqual(reconcileMoney({ odds: 3.5, stake: 10, returns: 85 }), { field: 'returns', value: 35 })
+  // A dropped decimal point: "£1000" for £10.00.
+  assert.deepEqual(reconcileMoney({ odds: 3.5, stake: 1000, returns: 35 }), { field: 'stake', value: 10 })
+})
+
+test('reconcileMoney leaves consistent, ambiguous and unfixable numbers alone', () => {
+  assert.equal(reconcileMoney({ odds: 3.5, stake: 10, returns: 35 }), null)
+  assert.equal(reconcileMoney({ odds: 3.5, stake: 10, returns: 35.2 }), null) // rounding, not a misread
+  assert.equal(reconcileMoney({ odds: 3.5, stake: 10, returns: 61 }), null) // no single digit fixes it
+  assert.equal(reconcileMoney({ odds: null, stake: 10, returns: 35 }), null)
+})
+
+test('the review checks say what was read, what is a guess, and what is missing', () => {
+  const good = parseSlipText('Arsenal to win 5/2\nStake: £10.00\nReturns: £35.00')
+  assert.equal(good.moneyConfirmed, true)
+  assert.deepEqual(good.checks.map((c) => c.level), ['ok', 'ok'])
+
+  const guessedStake = parseSlipText('Arsenal v Chelsea\nMatch Result\nArsenal 5/2\nSome words\nWager £10.00 today')
+  assert.equal(guessedStake.checks.find((c) => c.field === 'stake').level, 'check')
+
+  const noPrice = parseSlipText('Stake: £10.00')
+  assert.equal(noPrice.checks.find((c) => c.field === 'odds').level, 'missing')
+})
+
+test('a misread returns figure is repaired and the card says so', () => {
+  const r = parseSlipText('Arsenal to win 5/2\nStake: £10.00\nReturns: £85.00')
+  assert.equal(r.returns, 35)
+  assert.equal(r.odds, 3.5)
+  assert.match(r.checks.find((c) => c.field === 'money').note, /Fixed a misread/)
+})
+
+test('stake and price that cannot be reconciled raise a check instead of passing silently', () => {
+  const r = parseSlipText('Arsenal to win 5/2\nStake: £10.00\nReturns: £61.00')
+  assert.equal(r.checks.find((c) => c.field === 'money').level, 'check')
 })

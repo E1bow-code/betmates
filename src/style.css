@@ -5518,3 +5518,15 @@ a.btn,
 .settle-nudge-event { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .settle-nudge-pick { font-size: var(--text-sm); color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .settle-nudge-more { display: block; padding: var(--space-8) var(--space-4) 0; color: var(--accent); font-weight: 600; text-decoration: none; }
+
+/* Scan review card: what the slip scanner read, and what to double-check. */
+.scan-review { text-align: left; margin: var(--space-8) 0 var(--space-14); padding: var(--space-10) var(--space-12); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); font-size: 0.85rem; }
+.scan-review--good { border-color: rgba(var(--good-rgb), 0.45); }
+.scan-review-title { margin: 0 0 var(--space-6); font-weight: 600; }
+.scan-review-list { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-4); }
+.scan-review-ok { color: var(--text-dim); }
+.scan-review-ok > span { color: var(--good); font-weight: 700; margin-right: var(--space-4); }
+.scan-review-look { color: var(--text); }
+.scan-review-look > span { display: inline-block; width: 1.1em; text-align: center; margin-right: var(--space-4); color: var(--accent-ink); background: var(--accent); border-radius: 50%; font-weight: 700; font-size: 0.75rem; }
+.scan-review-report { margin-top: var(--space-8); font-size: 0.8rem; }
+.field--check input { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.25); }

@@ -211,6 +211,43 @@ export function detectBookmaker(text) {
   return hits.length === 1 ? hits[0] : null
 }
 
+// Letters/digits OCR swaps for one another on small app text. One substitution at a time keeps a "fix" from
+// being a coincidence: a wrong number that happens to satisfy stake x price = returns after a single digit change
+// is unlikely, and when two different fixes both work we apply neither.
+const DIGIT_CONFUSIONS = { 0: [8, 6, 9], 1: [7], 2: [7], 3: [8], 4: [9], 5: [6, 8], 6: [5, 8, 0], 7: [1], 8: [0, 3, 6, 9], 9: [8, 4, 0] }
+
+function amountVariants(n) {
+  const out = new Set()
+  const str = n.toFixed(2)
+  for (let i = 0; i < str.length; i++) {
+    const d = Number(str[i])
+    if (Number.isNaN(d)) continue
+    for (const alt of DIGIT_CONFUSIONS[d] ?? []) {
+      const v = Number(str.slice(0, i) + alt + str.slice(i + 1))
+      if (v > 0) out.add(v)
+    }
+  }
+  // "£1000" for "£10.00": a decimal point the OCR dropped.
+  if (Number.isInteger(n) && n >= 100) out.add(n / 100)
+  return [...out]
+}
+
+/**
+ * When stake x price doesn't equal the returns the slip itself printed, one of the two amounts was probably misread.
+ * Returns the single one-digit repair that makes the sums agree, or null when nothing (or more than one thing) does.
+ * @param {{odds: number|null, stake: number|null, returns: number|null}} p
+ * @returns {{field: 'stake'|'returns', value: number}|null}
+ */
+export function reconcileMoney({ odds, stake, returns }) {
+  if (!odds || !stake || !returns) return null
+  const agrees = (s, r) => Math.abs(r / s - odds) / odds <= 0.01
+  if (Math.abs(returns / stake - odds) / odds <= 0.03) return null // already consistent (or just rounding)
+  const fixes = []
+  for (const s of amountVariants(stake)) if (agrees(s, returns)) fixes.push({ field: 'stake', value: s })
+  for (const r of amountVariants(returns)) if (agrees(stake, r)) fixes.push({ field: 'returns', value: r })
+  return fixes.length === 1 ? fixes[0] : null
+}
+
 export function parseSlipText(rawText) {
   const text = String(rawText ?? '')
   const lines = text
@@ -227,6 +264,7 @@ export function parseSlipText(rawText) {
   // like: a third "/YY" segment right after it (a date), the word "odds"
   // right after it (an each-way term), or a date/time word right before it.
   let odds = null
+  let oddsSource = null // where the price came from, so the review card knows how far to trust it
   let oddsFromTotal = false // a price the slip printed for the WHOLE bet, as opposed to a single leg's
   // An accumulator lists every leg's price; the one that matters is the labelled total.
   const totalLine = lines.find((l) => /(?:total|combined|acca|accumulator)\s+odds/i.test(l))
@@ -236,6 +274,7 @@ export function parseSlipText(rawText) {
     if (frac && Number(frac[1]) > 0 && Number(frac[2]) > 0) odds = Math.round((1 + Number(frac[1]) / Number(frac[2])) * 100) / 100
     else if (dec && Number(dec[1]) > 1) odds = Number(dec[1])
     oddsFromTotal = odds !== null
+    if (oddsFromTotal) oddsSource = 'total'
   }
   // A bet-type header carries the bet's own price, and when it was boosted the old price is printed
   // struck-through before the new one - so the LAST price on that line is the real one.
@@ -247,6 +286,7 @@ export function parseSlipText(rawText) {
     const last = prices[prices.length - 1]
     if (last && Number(last[1]) > 0 && Number(last[2]) > 0) odds = Math.round((1 + Number(last[1]) / Number(last[2])) * 100) / 100
     oddsFromTotal = odds !== null
+    if (oddsFromTotal) oddsSource = 'header'
   }
   for (const fractionMatch of odds === null ? text.matchAll(FRACTION_RE) : []) {
     const after = text.slice(fractionMatch.index + fractionMatch[0].length, fractionMatch.index + fractionMatch[0].length + 8)
@@ -258,12 +298,16 @@ export function parseSlipText(rawText) {
     const den = Number(fractionMatch[2])
     if (num > 0 && den > 0) {
       odds = Math.round((1 + num / den) * 100) / 100
+      oddsSource = 'first-price'
       break
     }
   }
   if (odds === null) {
     const decimalMatch = text.match(DECIMAL_ODDS_RE)
-    if (decimalMatch && Number(decimalMatch[1]) > 1) odds = Number(decimalMatch[1])
+    if (decimalMatch && Number(decimalMatch[1]) > 1) {
+      odds = Number(decimalMatch[1])
+      oddsSource = 'first-price'
+    }
   }
 
   // Stake, in the three layouts bookmaker apps use:
@@ -274,9 +318,13 @@ export function parseSlipText(rawText) {
   // Cash-out and returns figures are never the stake, so the plain-£ fallback
   // skips those lines.
   let stake = null
+  let stakeSource = null
   let returns = null
   const stakeMatch = text.match(STAKE_RE)
-  if (stakeMatch && Number(stakeMatch[1]) > 0) stake = Number(stakeMatch[1])
+  if (stakeMatch && Number(stakeMatch[1]) > 0) {
+    stake = Number(stakeMatch[1])
+    stakeSource = 'label'
+  }
   for (let i = 0; i < lines.length - 1; i++) {
     const labelLine = lines[i]
     if (!/\bstake\b|bet\s+amount/i.test(labelLine) || /£/.test(labelLine)) continue
@@ -290,7 +338,10 @@ export function parseSlipText(rawText) {
     const returnsPos = labelLine.search(/return|winnings/i)
     const stakeIsFirst = returnsPos === -1 || stakePos < returnsPos
     const mapped = stakeIsFirst ? amounts[0] : amounts[1]
-    if (mapped != null && stake === null) stake = mapped
+    if (mapped != null && stake === null) {
+      stake = mapped
+      stakeSource = 'row'
+    }
     const returnsAmount = stakeIsFirst ? amounts[1] : amounts[0]
     if (returnsAmount != null) returns = returnsAmount
     break
@@ -316,15 +367,23 @@ export function parseSlipText(rawText) {
     if (byLayout.length > legs.length) legs = byLayout
   }
   // A fold's card has no total price, and its first printed price is just leg one's: multiply them.
-  if (foldHeaderMatch) stake = Number(foldHeaderMatch[1]) // the header states it outright
+  if (foldHeaderMatch) {
+    stake = Number(foldHeaderMatch[1]) // the header states it outright
+    stakeSource = 'fold'
+  }
   if (foldLegs.length >= 2) {
     odds = Math.round(foldLegs.reduce((acc, l) => acc * l.price, 1) * 100) / 100
+    oddsSource = 'legs'
   } else if (foldHeaderMatch && (foldCount ?? 1) > 1) {
     odds = null // a multi cut off after one leg: that leg's price is not the bet's price
+    oddsSource = null
   }
   // An accumulator read leg by leg whose own total price wasn't readable: the first price in the text is only leg
   // one's, so multiply the legs' prices (the returns/stake check below then pins it to the slip's own figure).
-  if (accaLegs.length >= 2 && !oddsFromTotal) odds = Math.round(accaLegs.reduce((acc, l) => acc * l.price, 1) * 100) / 100
+  if (accaLegs.length >= 2 && !oddsFromTotal) {
+    odds = Math.round(accaLegs.reduce((acc, l) => acc * l.price, 1) * 100) / 100
+    oddsSource = 'legs'
+  }
   if (stake === null && legs.length < 2) {
     const plainIdx = lines.findIndex(
       (l, i) =>
@@ -333,10 +392,27 @@ export function parseSlipText(rawText) {
         !(i < 3 && lines.length >= 8)
     )
     const currencyMatch = plainIdx >= 0 ? lines[plainIdx].match(CURRENCY_RE) : null
-    if (currencyMatch) stake = Number(currencyMatch[1])
+    if (currencyMatch) {
+      stake = Number(currencyMatch[1])
+      stakeSource = 'plain'
+    }
+  }
+  // Stake, returns and price are tied together by arithmetic: when they disagree, one number is a misread
+  // digit, and exactly one single-digit fix may repair it.
+  let moneyFixed = null
+  if (!/each[\s-]?way|\be\/w\b|free\s*bet|boost|power\s*up/i.test(text)) {
+    const fix = reconcileMoney({ odds, stake, returns })
+    if (fix) {
+      moneyFixed = fix.field
+      if (fix.field === 'stake') stake = fix.value
+      else returns = fix.value
+    }
   }
   // A price we couldn't read can often be recovered from stake + returns.
-  if (odds === null && stake && returns && returns > stake) odds = Math.round((returns / stake) * 100) / 100
+  if (odds === null && stake && returns && returns > stake) {
+    odds = Math.round((returns / stake) * 100) / 100
+    oddsSource = 'money'
+  }
   // A printed price is rounded (and a boosted one more so): "1.28/1" on a £10 stake returns £22.85, not
   // £22.80. When the slip's own stake and returns agree with the price to within 2%, trust the money.
   else if (odds !== null && stake && returns && returns > stake && !/each[\s-]?way|\be\/w\b/i.test(text)) {
@@ -395,7 +471,22 @@ export function parseSlipText(rawText) {
     market = market ?? firstFold.market
     selection = selection ?? firstFold.selection
   }
-  return { foldCount, odds, stake, selection, market, event, sport, legs, accumulator: (isAccumulator && accaLegs.length > 0) || (foldLegs.length >= 2 && (foldCount ?? 2) > 1), legsMismatch, bookmaker: detectBookmaker(text), lines }
+
+  // What was read confidently and what deserves a second look - the sheet shows this as a short review card.
+  const noMoneyMaths = /each[\s-]?way|\be\/w\b|free\s*bet/i.test(text)
+  const moneyAgrees = !noMoneyMaths && odds && stake && returns && returns > stake ? Math.abs(returns / stake - odds) / odds <= 0.02 : null
+  const priceCount = (text.match(FRACTION_RE) ?? []).length
+  /** @type {{field: 'odds'|'stake'|'money'|'legs', level: 'ok'|'check'|'missing', note: string}[]} */
+  const checks = []
+  if (odds === null) checks.push({ field: 'odds', level: 'missing', note: "Couldn't read the odds - type them in" })
+  else if (oddsSource === 'first-price' && moneyAgrees !== true && (priceCount > 1 || legs.length > 1)) checks.push({ field: 'odds', level: 'check', note: "Took the first price on the slip - check it's the bet's own price" })
+  else checks.push({ field: 'odds', level: 'ok', note: '' })
+  if (stake === null) checks.push({ field: 'stake', level: 'missing', note: "Couldn't read the stake - type it in" })
+  else if (stakeSource === 'plain') checks.push({ field: 'stake', level: 'check', note: 'Best guess for the stake - check it' })
+  else checks.push({ field: 'stake', level: 'ok', note: '' })
+  if (moneyFixed) checks.push({ field: 'money', level: 'ok', note: `Fixed a misread ${moneyFixed === 'stake' ? 'stake' : 'returns figure'} using the slip's own maths` })
+  else if (moneyAgrees === false) checks.push({ field: 'money', level: 'check', note: `Stake x odds doesn't match the £${returns} return on the slip - one of them may be misread` })
+  return { checks, moneyConfirmed: moneyAgrees === true, returns, foldCount, odds, stake, selection, market, event, sport, legs, accumulator: (isAccumulator && accaLegs.length > 0) || (foldLegs.length >= 2 && (foldCount ?? 2) > 1), legsMismatch, bookmaker: detectBookmaker(text), lines }
 }
 
 // Turns a flat list of scanned legs into separate bets: legs sharing an event belong

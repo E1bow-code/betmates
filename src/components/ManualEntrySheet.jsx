@@ -8,8 +8,8 @@ import { announceBetsChanged } from '../lib/betEvents.js'
 import { BOOKMAKERS } from '../lib/bookmakers.js'
 import { SPORT_LABEL } from '../lib/sportsConfig.js'
 import { parseOddsInput } from '../utils/oddsFormat.js'
-import { parseSlipText, groupLegsByEvent } from '../utils/betSlipOcr.js'
-import { recognizeSlipText } from '../lib/ocr.js'
+import { groupLegsByEvent } from '../utils/betSlipOcr.js'
+import { scanSlipImages } from '../lib/slipScan.js'
 import { parseBetLink, importFromLink, betLinkKey } from '../lib/betLinks.js'
 import { detectLossChasing } from '../utils/lossChasing.js'
 import { stakingPlanWarning } from '../utils/stakingPlan.js'
@@ -65,6 +65,10 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   const [scanPart, setScanPart] = useState(null)
   const [rawText, setRawText] = useState('')
   const [scanEmptyGuess, setScanEmptyGuess] = useState(false)
+  // What the last scan found and how sure it was (see parseSlipText's `checks`) - drives the "check what we read" card.
+  const [scanReview, setScanReview] = useState(null)
+  const [reportState, setReportState] = useState('idle') // idle | sending | sent | failed
+  const [touched, setTouched] = useState({}) // fields the user has since edited by hand, so their outline clears
   const [saving, setSaving] = useState(false)
   // Where this bet goes. '' = just my private Tracker; otherwise a group id, so the bet shows
   // up in that group's feed and counts on its leaderboard. Without this a bet you placed at
@@ -283,20 +287,24 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
     }
   }
 
+  // A field the scan wasn't sure of (or couldn't read) is outlined until the user touches it.
+  const needsLook = (field) => scanReview?.checks?.some((c) => c.field === field && c.level !== 'ok') && !touched[field]
+
   async function scanImage(fileOrFiles) {
     const files = (Array.isArray(fileOrFiles) ? fileOrFiles : [fileOrFiles]).filter(Boolean)
     setScanning(true)
     setScanPct(0)
-    setScanPart(files.length > 1 ? { index: 1, total: files.length } : null)
+    setScanPart({ index: 1, total: files.length, retry: false })
+    setScanReview(null)
+    setReportState('idle')
+    setTouched({})
     const ok = await runAsync(async () => {
-      const texts = []
-      for (let i = 0; i < files.length; i++) {
-        if (files.length > 1) setScanPart({ index: i + 1, total: files.length })
-        texts.push(await recognizeSlipText(files[i], (p) => setScanPct(Math.round(p * 100))))
-      }
-      const text = texts.join('\n')
+      const { text, guess, retried } = await scanSlipImages(files, {
+        onProgress: setScanPct,
+        onPart: (index, total, retry) => setScanPart({ index, total, retry })
+      })
       setRawText(text)
-      const guess = parseSlipText(text)
+      setScanReview({ checks: guess.checks, moneyConfirmed: guess.moneyConfirmed, odds: guess.odds, stake: guess.stake, retried, parsed: { odds: guess.odds, stake: guess.stake, bookmaker: guess.bookmaker, sport: guess.sport, legs: guess.legs?.length ?? 0, foldCount: guess.foldCount } })
       if (guess.odds) setOddsInput(String(guess.odds))
       if (guess.stake) setStake(String(guess.stake))
       // Only fill what's still empty - never overwrite something the user already typed.
@@ -570,13 +578,28 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
           </p>
           <label className="btn btn-secondary scan-cta-button">
             {scanning
-              ? `Reading your slip${scanPart ? ` (${scanPart.index} of ${scanPart.total})` : ''}…${scanPct > 0 ? ` ${scanPct}%` : ''}`
+              ? `${scanPart?.retry ? 'Taking a second look' : 'Reading your slip'}${scanPart?.total > 1 ? ` (${scanPart.index} of ${scanPart.total})` : ''}…${scanPct > 0 ? ` ${scanPct}%` : ''}`
               : 'Choose a photo'}
             <input type="file" accept="image/*" multiple onChange={handleScan} disabled={scanning} className="scan-cta-input" />
           </label>
           <button type="button" className="btn btn-ghost scan-cta-paste" onClick={pasteFromClipboard} disabled={scanning}>
             Paste a copied screenshot
           </button>
+          {scanReview && !scanning && (
+            <ScanReview
+              review={scanReview}
+              reportState={reportState}
+              onReport={async () => {
+                setReportState('sending')
+                try {
+                  await dataStore.logScanReport({ text: rawText, parsed: scanReview.parsed })
+                  setReportState('sent')
+                } catch {
+                  setReportState('failed')
+                }
+              }}
+            />
+          )}
           {rawText && (
             <details className="ocr-raw-text" open={scanEmptyGuess}>
               <summary>Recognised text - odds/stake below are a guess, copy the rest in yourself</summary>
@@ -755,15 +778,15 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
             + Add another leg (accumulator)
           </button>
           <div className="field-row">
-            <label className="field">
+            <label className={`field${needsLook('odds') ? ' field--check' : ''}`}>
               <span>{extraLegs.length ? 'Total odds (whole bet)' : 'Odds'}</span>
-              <input value={oddsInput} onChange={(e) => setOddsInput(e.target.value)} placeholder="2.50 or 5/2" />
+              <input value={oddsInput} onChange={(e) => { setOddsInput(e.target.value); setTouched((t) => ({ ...t, odds: true })) }} placeholder="2.50 or 5/2" />
             </label>
-            <label className="field">
+            <label className={`field${needsLook('stake') ? ' field--check' : ''}`}>
               <span>Stake (optional)</span>
               <span className="input-money">
                 <span className="input-money-prefix" aria-hidden="true">£</span>
-                <input type="number" min="0" step="0.5" placeholder="0.00" value={stake} onChange={(e) => setStake(e.target.value)} />
+                <input type="number" min="0" step="0.5" placeholder="0.00" value={stake} onChange={(e) => { setStake(e.target.value); setTouched((t) => ({ ...t, stake: true })) }} />
               </span>
             </label>
           </div>
@@ -852,6 +875,50 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
           </div>
         </form>
       </div>
+    </div>
+  )
+}
+
+const FIELD_LABEL = { odds: 'Odds', stake: 'Stake', money: 'Maths', legs: 'Selections' }
+
+// The short "here's what we read" card under the scan button: a tick per thing read with confidence, a nudge
+// (and an outlined field below) for anything that was a guess or couldn't be read, and a way to send the scanned
+// text to us when it got it wrong - the text only, not the picture - so that slip layout can be taught.
+function ScanReview({ review, reportState, onReport }) {
+  const rows = review.checks.filter((c) => c.level !== 'ok' || c.note)
+  const allGood = review.checks.every((c) => c.level === 'ok')
+  return (
+    <div className={`scan-review${allGood ? ' scan-review--good' : ''}`} role="status">
+      <p className="scan-review-title">{allGood ? 'Read it all - quick check' : 'Check what we read'}</p>
+      <ul className="scan-review-list">
+        {review.odds ? (
+          <li className="scan-review-ok">
+            <span aria-hidden="true">✓</span> Odds {review.odds}
+          </li>
+        ) : null}
+        {review.stake ? (
+          <li className="scan-review-ok">
+            <span aria-hidden="true">✓</span> Stake £{review.stake}
+          </li>
+        ) : null}
+        {review.moneyConfirmed ? (
+          <li className="scan-review-ok">
+            <span aria-hidden="true">✓</span> Stake x odds matches the return on the slip
+          </li>
+        ) : null}
+        {rows.map((c) => (
+          <li key={c.field + c.level} className={c.level === 'ok' ? 'scan-review-ok' : 'scan-review-look'}>
+            <span aria-hidden="true">{c.level === 'ok' ? '✓' : '!'}</span> <b>{FIELD_LABEL[c.field]}:</b> {c.note}
+          </li>
+        ))}
+      </ul>
+      {reportState === 'sent' ? (
+        <p className="hint">Thanks - sent. We'll teach it that slip.</p>
+      ) : (
+        <button type="button" className="link-button scan-review-report" disabled={reportState === 'sending'} onClick={onReport}>
+          {reportState === 'failed' ? "Couldn't send - try again" : 'Got it wrong? Send this scan so we can fix it'}
+        </button>
+      )}
     </div>
   )
 }

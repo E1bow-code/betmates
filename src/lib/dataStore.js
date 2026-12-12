@@ -2687,6 +2687,37 @@ export async function logClientError(entry) {
   })
 }
 
+/**
+ * "Got it wrong? Send this scan" - the scanned TEXT (never the picture) plus what the parser made of it, filed in
+ * the admin error log under route "scan-report" so a bad layout can be turned into a fixture and fixed. Reuses
+ * error_logs' open-insert policy and rate guard, so there's no new table to apply.
+ * @param {{text: string, parsed: object}} report
+ * @returns {Promise<void>}
+ */
+export async function logScanReport(report) {
+  if (!isSupabaseConfigured) return local.logScanReport(report)
+  const { data } = await supabase.auth.getSession()
+  const { error } = await supabase.from('error_logs').insert({
+    message: scanReportMessage(report),
+    stack: scanReportBody(report),
+    route: 'scan-report',
+    user_id: data.session?.user?.id ?? null,
+    user_agent: typeof navigator === 'undefined' ? null : navigator.userAgent
+  })
+  if (error) throw error
+}
+
+function scanReportMessage({ parsed }) {
+  const read = [parsed?.odds ? 'odds' : null, parsed?.stake ? 'stake' : null].filter(Boolean).join(' + ') || 'nothing'
+  return `Scan report: ${parsed?.bookmaker || 'unknown bookmaker'} - read ${read}`
+}
+
+function scanReportBody({ text, parsed }) {
+  // The stack column is capped at 4000 chars: keep the parsed summary whole and trim the text to fit.
+  const head = `${JSON.stringify(parsed ?? {})}\n---\n`
+  return (head + String(text ?? '')).slice(0, 4000)
+}
+
 /** @returns {Promise<ErrorLog[]>} */
 export async function listErrorLogs() {
   if (!isSupabaseConfigured) return local.listErrorLogs()

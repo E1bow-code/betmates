@@ -72,7 +72,7 @@ export default function AdminErrorLogsPage() {
                   style={{ marginBottom: 8 }}
                   onClick={() => setExpandedId((id) => (id === log.id ? null : log.id))}
                 >
-                  {expandedId === log.id ? 'Hide stack trace' : 'Show stack trace'}
+                  {log.route === 'scan-report' ? (expandedId === log.id ? 'Hide scanned text' : 'Show scanned text') : expandedId === log.id ? 'Hide stack trace' : 'Show stack trace'}
                 </button>
               )}
               {log.stack && expandedId === log.id && (
