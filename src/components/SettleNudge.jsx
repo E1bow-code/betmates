@@ -31,16 +31,16 @@ export default function SettleNudge({ entries, onChanged }) {
   }
 
   return (
-    <section className="settle-nudge" aria-label="Bets waiting for a result">
-      <h2 className="settle-nudge-title">How did {waiting.length === 1 ? 'this' : 'these'} go?</h2>
-      <div className="settle-nudge-list">
+    <section className="result-prompt" aria-label="Bets waiting for a result">
+      <h2 className="result-prompt-title">How did {waiting.length === 1 ? 'this' : 'these'} go?</h2>
+      <div className="result-prompt-list">
         {waiting.slice(0, SHOW).map((entry) => {
           const first = entry.selections?.[0] ?? {}
           return (
-            <div key={entry.id} className="settle-nudge-row">
-              <div className="settle-nudge-main">
-                <span className="settle-nudge-event">{first.event ?? 'Bet'}</span>
-                <span className="settle-nudge-pick">
+            <div key={entry.id} className="result-prompt-row">
+              <div className="result-prompt-main">
+                <span className="result-prompt-event">{first.event ?? 'Bet'}</span>
+                <span className="result-prompt-pick">
                   {first.selection ?? ''}
                   {entry.selections?.length > 1 ? ` +${entry.selections.length - 1} more` : ''}
                 </span>
@@ -62,7 +62,7 @@ export default function SettleNudge({ entries, onChanged }) {
         })}
       </div>
       {waiting.length > SHOW && (
-        <Link to="/tracker" className="settle-nudge-more">
+        <Link to="/tracker" className="result-prompt-more">
           {waiting.length - SHOW} more in Tracker →
         </Link>
       )}
