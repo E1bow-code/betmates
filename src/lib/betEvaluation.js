@@ -20,7 +20,23 @@ import { computeEachWayReturn } from '../utils/eachWay.js'
 const CLUB_TOKENS = new Set(['fc', 'afc', 'cf', 'sc', 'ac', 'cd', 'ec', 'fk', 'sk', 'if', 'bk', 'club', 'the'])
 // Unambiguous expansions in a sports context, so a hand-typed or OCR-scanned
 // "LA Galaxy" lines up with the feed's "Los Angeles Galaxy".
-const NAME_ALIASES = { la: 'los angeles', ny: 'new york', nyc: 'new york', sf: 'san francisco', dc: 'washington', utd: 'united', st: 'saint', intl: 'international' }
+const NAME_ALIASES = {
+  la: 'los angeles',
+  ny: 'new york',
+  nyc: 'new york',
+  sf: 'san francisco',
+  dc: 'washington',
+  utd: 'united',
+  st: 'saint',
+  intl: 'international',
+  // How bookmaker slips shorten English and European clubs ("Man City", "Spurs", "Wolves", "Nottm Forest").
+  man: 'manchester',
+  spurs: 'tottenham',
+  wolves: 'wolverhampton',
+  nottm: 'nottingham',
+  psg: 'paris saint germain',
+  barca: 'barcelona'
+}
 
 function normalizeName(name) {
   const cleaned = String(name ?? '')
@@ -64,7 +80,12 @@ export function findGame(leg, games) {
   const parts = String(leg.event ?? '').split(' v ')
   if (parts.length !== 2) return undefined
   const [legHome, legAway] = parts
-  return games.find((g) => teamsMatch(g.homeTeam, legHome) && teamsMatch(g.awayTeam, legAway))
+  return games.find(
+    (g) =>
+      (teamsMatch(g.homeTeam, legHome) && teamsMatch(g.awayTeam, legAway)) ||
+      // A bout has no home side: the bookmaker's "A v B" can list the fighters either way round.
+      (g.individual && teamsMatch(g.homeTeam, legAway) && teamsMatch(g.awayTeam, legHome))
+  )
 }
 
 // Distinct from 'won'/'lost': an each-way leg whose horse placed but didn't
@@ -134,6 +155,8 @@ function evaluateFreeText(leg, game, homeScore, awayScore) {
   const market = String(leg.market ?? '').trim()
   const selection = String(leg.selection ?? '').trim()
   if (!market || CANONICAL_MARKET.test(market)) return null
+  const stat = evaluateStatMarket(leg, game, homeScore, awayScore)
+  if (stat) return stat
   if (SCORE_BLIND.test(`${market} ${selection}`)) return 'undetermined'
   const m = market.toLowerCase()
   const actual = homeScore > awayScore ? 'home' : awayScore > homeScore ? 'away' : 'draw'
@@ -141,7 +164,7 @@ function evaluateFreeText(leg, game, homeScore, awayScore) {
 
   // The result of the match: "Match Result" / "Full Time Result" / "Match Odds" / "Money Line"... Selection is the
   // team ("Arsenal", "Arsenal to win") or "Draw".
-  if (/^(match result|full[ -]?time result|match odds|match betting|match winner|money ?line|to win)$/.test(m)) {
+  if (/^(match result|full[ -]?time result|match odds|match betting|match winner|money ?line|to win|fight winner|bout winner|fight result|fight betting|bout betting|winner)$/.test(m)) {
     const pick = selection.replace(/\s+(to win|win)$/i, '').trim()
     if (/^draw$/i.test(pick)) return actual === 'draw' ? 'won' : 'lost'
     const side = sideOf(pick, game)
@@ -200,6 +223,219 @@ function evaluateFreeText(leg, game, homeScore, awayScore) {
   return null
 }
 
+
+// --- Markets a final score can't settle: corners, cards, scorers, halves, fights -------------------------------
+// These read `game.stats` (football) or `game.fight` (UFC), which only the ESPN feed supplies (src/lib/espnResults.js).
+// Each returns 'won' | 'lost' | 'void' | 'undetermined' for a market it recognises - 'undetermined' when the data
+// it needs isn't on the game - and null for a market it doesn't, so evaluateFreeText carries on as before.
+
+const overUnder = (/** @type {string} */ selection) => {
+  const m = String(selection).match(/\b(over|under)\s*([\d.]+)/i) ?? String(selection).match(/([\d.]+)\s*(over|under)\b/i)
+  if (!m) return null
+  const [kind, line] = /^(over|under)$/i.test(m[1]) ? [m[1], m[2]] : [m[2], m[1]]
+  return { over: /^over$/i.test(kind), line: Number(line) }
+}
+
+/** Over/Under against a total; an exact hit on a whole line is a push. */
+function judgeTotal(/** @type {number} */ total, /** @type {{over: boolean, line: number}} */ pick) {
+  if (!Number.isFinite(pick.line)) return 'undetermined'
+  if (total === pick.line) return 'void'
+  return total > pick.line === pick.over ? 'won' : 'lost'
+}
+
+/** Does free text name this team? ("Arsenal Corners", "Total Corners - Arsenal") */
+function mentions(/** @type {string} */ text, /** @type {string} */ team) {
+  const t = normalizeName(team)
+  const hay = new Set(normalizeName(text).split(' '))
+  return Boolean(t) && t.split(' ').every((tok) => hay.has(tok))
+}
+
+/** Same player? Surname must match; a first name or initial, when given, must agree. */
+export function samePlayer(/** @type {string} */ typed, /** @type {string} */ full) {
+  const toks = (/** @type {string} */ x) =>
+    String(x ?? '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .replace(/[^a-z\s-]/g, ' ')
+      .replace(/-/g, ' ')
+      .split(/\s+/)
+      .filter(Boolean)
+  const a = toks(typed)
+  const b = toks(full)
+  if (!a.length || !b.length) return false
+  const surname = a[a.length - 1]
+  if (surname.length < 2 || !b.includes(surname)) return false
+  const first = a.length > 1 ? a[0] : null
+  if (!first) return true
+  return b.some((t) => t !== surname && (t.startsWith(first) || first.startsWith(t) || (first.length === 1 && t[0] === first)))
+}
+
+/** The goals and cards only count as complete when the goals add up to the final score. */
+function statsComplete(/** @type {any} */ game, /** @type {number} */ homeScore, /** @type {number} */ awayScore) {
+  const goals = game.stats?.goals
+  if (!Array.isArray(goals)) return false
+  return goals.filter((/** @type {any} */ g) => g.side === 'home').length === homeScore && goals.filter((/** @type {any} */ g) => g.side === 'away').length === awayScore
+}
+
+function halfScores(/** @type {any} */ game) {
+  const h = { 1: { home: 0, away: 0 }, 2: { home: 0, away: 0 } }
+  for (const g of game.stats.goals) if ((g.half === 1 || g.half === 2) && g.side) h[g.half][g.side]++
+  return h
+}
+
+function evaluateStatMarket(/** @type {any} */ leg, /** @type {any} */ game, /** @type {number} */ homeScore, /** @type {number} */ awayScore) {
+  const market = String(leg.market ?? '')
+  const selection = String(leg.selection ?? '')
+  const text = `${market} ${selection}`
+  const low = text.toLowerCase()
+  const m = market.toLowerCase()
+
+  // ---- fights -------------------------------------------------------------------------------------------------
+  if (game.individual) {
+    const f = game.fight
+    if (/method of victory|win method|how (will|does) .* win|method/.test(m)) {
+      if (!f?.winner) return 'undetermined'
+      const parts = selection.match(/^(.*?)\s+(?:by|via|-)\s+(.+)$/i)
+      if (!parts) return 'undetermined'
+      if (!teamsMatch(parts[1], f.winner)) return 'lost'
+      const wantsDecision = /decision|points|\bdec\b/i.test(parts[2])
+      if (f.decision) return wantsDecision ? 'won' : 'lost'
+      if (wantsDecision) return 'lost'
+      return 'undetermined' // a finish: the feed doesn't say KO/TKO vs submission
+    }
+    if (/distance/.test(low)) {
+      if (!f?.winner) return 'undetermined'
+      if (/^yes\b/i.test(selection)) return f.decision ? 'won' : 'lost'
+      if (/^no\b/i.test(selection)) return f.decision ? 'lost' : 'won'
+      return 'undetermined'
+    }
+    if (/rounds?/.test(m) && overUnder(selection)) {
+      if (!f?.winner || !Number.isFinite(f.elapsedRounds)) return 'undetermined'
+      return judgeTotal(f.elapsedRounds, /** @type {any} */ (overUnder(selection)))
+    }
+    return null
+  }
+
+  const stats = game.stats
+  if (!stats) return null
+  const sides = /** @type {const} */ (['home', 'away'])
+  const teamIn = (/** @type {string} */ t) => {
+    const hits = sides.filter((side) => mentions(t, game[side === 'home' ? 'homeTeam' : 'awayTeam']))
+    return hits.length === 1 ? hits[0] : null
+  }
+
+  // ---- corners ------------------------------------------------------------------------------------------------
+  if (/\bcorners?\b/.test(low)) {
+    if (/race|first|last|handicap|multi|1st|2nd|half|exact|\bto\b.*\bcorner/.test(low) && !/most corners/.test(low)) return 'undetermined'
+    if (!stats.corners) return 'undetermined'
+    const { home, away } = stats.corners
+    if (/most corners|corner (match )?bet|corners? 1x2/.test(low)) {
+      const actual = home > away ? 'home' : away > home ? 'away' : 'tie'
+      const pick = /^(draw|tie)\b/i.test(selection.trim()) ? 'tie' : teamIn(selection)
+      return pick ? (pick === actual ? 'won' : 'lost') : 'undetermined'
+    }
+    const pick = overUnder(selection) ?? overUnder(market)
+    if (!pick) return 'undetermined'
+    const side = teamIn(market) ?? teamIn(selection)
+    return judgeTotal(side ? stats.corners[side] : home + away, pick)
+  }
+
+  // ---- cards --------------------------------------------------------------------------------------------------
+  if (/\b(cards?|bookings?|booked|carded|sent off)\b/.test(low) && !/\bcorners?\b/.test(low)) {
+    if (/player|to be|first|handicap|half|1st|2nd|sent off|red/.test(m + ' ' + selection.toLowerCase().replace(/^(over|under).*/, ''))) {
+      // "Player to be booked" / "to be sent off" - settled below; anything else card-shaped isn't understood.
+      if (!/to be (booked|carded|sent off|shown)|player to be/.test(low)) return 'undetermined'
+    }
+    if (/to be (booked|carded|shown a (yellow|card))|player to be (booked|carded)/.test(low)) {
+      if (!statsComplete(game, homeScore, awayScore) && !stats.cards.length) return 'undetermined'
+      const who = selection.replace(/\s+to be (booked|carded).*$/i, '').trim() || market
+      const hit = stats.cards.some((/** @type {any} */ c) => c.player && samePlayer(who, c.player))
+      return hit ? 'won' : statsComplete(game, homeScore, awayScore) ? 'lost' : 'undetermined'
+    }
+    if (/to be sent off/.test(low)) {
+      const who = selection.replace(/\s+to be sent off.*$/i, '').trim()
+      const hit = stats.cards.some((/** @type {any} */ c) => c.red && c.player && samePlayer(who, c.player))
+      return hit ? 'won' : statsComplete(game, homeScore, awayScore) ? 'lost' : 'undetermined'
+    }
+    const pick = overUnder(selection) ?? overUnder(market)
+    if (!pick) return 'undetermined'
+    if (!statsComplete(game, homeScore, awayScore) && !stats.cards.length) return 'undetermined'
+    const side = teamIn(market) ?? teamIn(selection)
+    const mine = (/** @type {any} */ c) => !side || c.side === side
+    // Bookmakers differ on what a red counts for (1, or 2 on some books' "total cards"): when that changes
+    // the answer, say so rather than guess.
+    const points = /points/.test(low)
+    const yellows = stats.cards.filter((/** @type {any} */ c) => mine(c) && !c.red).length
+    const reds = stats.cards.filter((/** @type {any} */ c) => mine(c) && c.red).length
+    if (points) return judgeTotal(yellows * 10 + reds * 25, pick)
+    const a = judgeTotal(yellows + reds, pick)
+    const b = judgeTotal(yellows + reds * 2, pick)
+    return a === b ? a : 'undetermined'
+  }
+
+  // ---- goalscorers --------------------------------------------------------------------------------------------
+  if (/goal ?scorer|scorer|to score|hat[- ]?trick|brace|anytime/.test(low) && !/both teams|btts|to score (first|last)? ?(a )?penalty|\bhalf\b|1st|2nd/.test(low)) {
+    const real = stats.goals.filter((/** @type {any} */ g) => !g.ownGoal)
+    const complete = statsComplete(game, homeScore, awayScore)
+    const who = selection.replace(/\s+to score.*$/i, '').replace(/\s+(anytime|first|last).*$/i, '').trim()
+    const none = /^no (goal ?scorer|scorer)|^no goals?$|^none\b/i.test(selection.trim())
+    const kindFirst = /first/.test(low)
+    const kindLast = /last/.test(low)
+    const need = /hat[- ]?trick/.test(low) ? 3 : /brace|2 or more|two or more|2\+/.test(low) ? 2 : 1
+    if (kindFirst || kindLast) {
+      if (!complete) return 'undetermined'
+      if (!real.length) return none ? 'won' : 'lost'
+      const g = kindFirst ? real[0] : real[real.length - 1]
+      return !none && g.player && samePlayer(who, g.player) ? 'won' : 'lost'
+    }
+    if (!who || none) return 'undetermined'
+    const count = real.filter((/** @type {any} */ g) => g.player && samePlayer(who, g.player)).length
+    if (count >= need) return 'won'
+    return complete ? 'lost' : 'undetermined'
+  }
+
+  // ---- halves -------------------------------------------------------------------------------------------------
+  if (/half|1st|2nd|\bht\b|\bhtft\b/.test(m)) {
+    if (!statsComplete(game, homeScore, awayScore)) return 'undetermined'
+    const h = halfScores(game)
+    const second = /2nd|second/.test(m)
+    const sideNow = (/** @type {{home: number, away: number}} */ x) => (x.home > x.away ? 'home' : x.away > x.home ? 'away' : 'draw')
+    const pickSide = (/** @type {string} */ t) => (/^draw$|^tie$/i.test(t.trim()) ? 'draw' : teamIn(t.replace(/\s+(to win|win)$/i, '')))
+    if (/half[- ]?time\s*\/\s*full[- ]?time|\bhtft\b|ht\/ft/.test(m)) {
+      const parts = selection.split('/').map((x) => x.trim())
+      if (parts.length !== 2) return 'undetermined'
+      const ht = pickSide(parts[0])
+      const ft = pickSide(parts[1])
+      if (!ht || !ft) return 'undetermined'
+      return ht === sideNow(h[1]) && ft === sideNow({ home: homeScore, away: awayScore }) ? 'won' : 'lost'
+    }
+    const goalsLine = overUnder(selection) ?? overUnder(market)
+    if (/goals?|over\/under/.test(m) && goalsLine) {
+      const half = second ? h[2] : h[1]
+      return judgeTotal(half.home + half.away, goalsLine)
+    }
+    if (/result|winner|half[- ]?time$|^half time|^1st half$|^first half$/.test(m)) {
+      const pick = pickSide(selection)
+      if (!pick) return 'undetermined'
+      return pick === sideNow(second ? h[2] : h[1]) ? 'won' : 'lost'
+    }
+    return 'undetermined'
+  }
+
+  // ---- correct score ------------------------------------------------------------------------------------------
+  if (/correct score/.test(m)) {
+    const sc = selection.match(/(\d+)\s*[-:]\s*(\d+)/)
+    if (!sc) return 'undetermined'
+    const [a, b] = [Number(sc[1]), Number(sc[2])]
+    const side = teamIn(selection.replace(/(\d+)\s*[-:]\s*(\d+)/, ''))
+    const [h, w] = side === 'away' ? [b, a] : [a, b]
+    return h === homeScore && w === awayScore ? 'won' : 'lost'
+  }
+
+  return null
+}
+
 // 'won' | 'lost' | 'placed' | 'void' | 'undetermined' (game/race not
 // finished or found yet, or the market isn't one of the settleable shapes
 // below).
@@ -211,6 +447,8 @@ export function evaluateLeg(leg, games, raceResults) {
   const awayScore = game.scores.find((s) => s.name === game.awayTeam)?.score
   if (!Number.isFinite(homeScore) || !Number.isFinite(awayScore)) return 'undetermined'
 
+  // A knockout that went to extra time or penalties: the printed score isn't the 90-minute one markets are struck on.
+  if (game.extraTime) return 'undetermined'
   const free = evaluateFreeText(leg, game, homeScore, awayScore)
   if (free) return free
 

@@ -1,0 +1,192 @@
+{
+ "events": [
+  {
+   "id": "600061401",
+   "name": "UFC 335: Oliveira vs. Lopes",
+   "competitions": [
+    {
+     "id": "401936140",
+     "status": {
+      "clock": 300.0,
+      "displayClock": "5:00",
+      "period": 3,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      },
+      "featured": false
+     },
+     "format": {
+      "regulation": {
+       "periods": 3
+      }
+     },
+     "competitors": [
+      {
+       "order": 1,
+       "winner": true,
+       "athlete": {
+        "displayName": "Roque Concei\u00e7\u00e3o"
+       }
+      },
+      {
+       "order": 2,
+       "winner": false,
+       "athlete": {
+        "displayName": "Nilson Rojas"
+       }
+      }
+     ],
+     "details": [
+      {
+       "type": {
+        "text": "Unofficial Winner Decision"
+       }
+      },
+      {
+       "type": {
+        "text": "Results"
+       }
+      },
+      {
+       "type": {
+        "text": "Fight Over"
+       }
+      },
+      {
+       "type": {
+        "text": "Round End"
+       }
+      },
+      {
+       "type": {
+        "text": "Takedown"
+       }
+      },
+      {
+       "type": {
+        "text": "Takedown Attempt"
+       }
+      },
+      {
+       "type": {
+        "text": "Round Start"
+       }
+      },
+      {
+       "type": {
+        "text": "Round End"
+       }
+      },
+      {
+       "type": {
+        "text": "Knockdown"
+       }
+      },
+      {
+       "type": {
+        "text": "Round Start"
+       }
+      }
+     ]
+    },
+    {
+     "id": "401938971",
+     "status": {
+      "clock": 300.0,
+      "displayClock": "5:00",
+      "period": 3,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      },
+      "featured": false
+     },
+     "format": {
+      "regulation": {
+       "periods": 3
+      }
+     },
+     "competitors": [
+      {
+       "order": 1,
+       "winner": true,
+       "athlete": {
+        "displayName": "Angela Hill"
+       }
+      },
+      {
+       "order": 2,
+       "winner": false,
+       "athlete": {
+        "displayName": "Shanelle Dyer"
+       }
+      }
+     ],
+     "details": [
+      {
+       "type": {
+        "text": "Unofficial Winner Decision"
+       }
+      },
+      {
+       "type": {
+        "text": "Results"
+       }
+      },
+      {
+       "type": {
+        "text": "Fight Over"
+       }
+      },
+      {
+       "type": {
+        "text": "Round End"
+       }
+      },
+      {
+       "type": {
+        "text": "Takedown"
+       }
+      },
+      {
+       "type": {
+        "text": "Takedown Attempt"
+       }
+      },
+      {
+       "type": {
+        "text": "Round Start"
+       }
+      },
+      {
+       "type": {
+        "text": "Round End"
+       }
+      },
+      {
+       "type": {
+        "text": "Takedown Attempt"
+       }
+      },
+      {
+       "type": {
+        "text": "Takedown Attempt"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

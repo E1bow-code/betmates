@@ -55,6 +55,17 @@ import straight out of `src/lib`. It's the only code that decides what a
 bet pays - `src/lib/betEvaluation.test.js` covers it, so run `npm test`
 after touching it.
 
+**Results come from `src/lib/settleEngine.js`, ESPN first.** Both settle paths call it. It asks ESPN's free,
+keyless scoreboard (`netlify/functions/espn-results.js`, normalised in `src/lib/espnResults.js`) - which carries
+corners, cards, goalscorers (with minutes) and how a UFC bout ended as well as the score - and only falls back to
+The Odds API / SportsGameOdds for a leg ESPN couldn't place (and inside the Odds API's 3-day window), so the 500
+free credits aren't spent on every football bet. The stat markets (corners, cards, scorers, halves, correct score,
+fight method/distance/rounds) live in `betEvaluation.js` next to the score markets. They read `game.stats` /
+`game.fight` and say `undetermined` when the data's missing or doesn't add up (goals must sum to the final score
+before a "lost" is called), because a wrong automatic result is worse than a pending one. `SettleNudge` ("we
+couldn't find this result") is the last resort and only shows 24-36h after the bet should have settled. ESPN is an
+unofficial endpoint: it fails soft to "no games".
+
 **Void legs re-price the bet.** A void leg in a winning multi goes to odds
 1.00 and the accumulator is re-priced (`voidAdjustedReturn`), rather than
 paying at the price it was struck at. Both settle paths apply it.

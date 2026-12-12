@@ -10,20 +10,18 @@
 // for RLS to key off, and this needs to read/write every user's bets, not
 // just one poster's own group.
 //
-// Fetches scores/results through this project's own /api/scores and
-// /api/racing-results (same as alert-checks.js's followed-fixture results
-// check) rather than hitting the two providers directly - both are already
-// cached per src/lib/apiCache.js, so a run landing soon after a user's own
-// Tracker visit (or after alert-checks.js's own /api/scores call) shares
-// that quota instead of spending it twice.
+// Results come from src/lib/settleEngine.js: ESPN's free scoreboard first (through this project's own
+// /api/espn-results - no credits, any past day, and it carries corners/cards/scorers/fight results), then
+// /api/scores (The Odds API / SportsGameOdds, 500 free credits a month) only for a leg ESPN couldn't place, and
+// /api/racing-results for racing. All are cached per src/lib/apiCache.js, so a run landing soon after a user's own
+// visit shares that work instead of repeating it.
 // @ts-check
-import { worthCheckingScores } from '../../src/lib/settleWindow.js'
+import { worthCheckingResults } from '../../src/lib/settleWindow.js'
+import { settleOpenEntries } from '../../src/lib/settleEngine.js'
 import { createClient } from '@supabase/supabase-js'
 import { denyUnlessCron } from './_cronAuth.js'
 import { withoutPaused } from './_pushGate.js'
 import webpush from 'web-push'
-import { evaluateEntryDetailed, resolveSettlement } from '../../src/lib/betEvaluation.js'
-import { apiKeysForSport, sgoEventIdForLeg } from '../../src/lib/sportsConfig.js'
 import { notifyDiscord } from '../../src/lib/discordNotify.js'
 import { agentEnabled } from '../../src/lib/agentSettings.js'
 
@@ -48,28 +46,6 @@ const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
 const VAPID_PUBLIC_KEY = process.env.VITE_VAPID_PUBLIC_KEY
 const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY
 const SITE_URL = process.env.URL || 'https://slipmates.co.uk'
-
-/**
- * @param {string[]} apiSportKeys
- * @param {string[]} sgoIds
- * @returns {Promise<any[]>}
- */
-async function fetchScores(apiSportKeys, sgoIds) {
-  if (!apiSportKeys.length && !sgoIds.length) return []
-  const params = new URLSearchParams()
-  if (apiSportKeys.length) params.set('keys', apiSportKeys.join(','))
-  if (sgoIds.length) params.set('sgoIds', sgoIds.join(','))
-  const res = await fetch(`${SITE_URL}/api/scores?${params}`)
-  if (!res.ok) return []
-  return res.json()
-}
-
-/** @returns {Promise<any[]>} */
-async function fetchRaceResults() {
-  const res = await fetch(`${SITE_URL}/api/racing-results`)
-  if (!res.ok) return []
-  return res.json()
-}
 
 /** @param {any[]} selections */
 function eventSummary(selections) {
@@ -106,48 +82,22 @@ export default async (req) => {
     const open = [
       ...postRows.map((p) => ({ ...p, table: /** @type {const} */ ('bet_posts') })),
       ...manualRows.map((m) => ({ ...m, table: /** @type {const} */ ('manual_entries') }))
-    ].filter((entry) => worthCheckingScores(entry))
+    ].filter((entry) => worthCheckingResults(entry))
     if (!open.length) return new Response(JSON.stringify({ settled: 0 }), { status: 200 })
 
-    /** @type {Set<string>} */
-    const neededKeys = new Set()
-    /** @type {Set<string>} */
-    const neededSgoIds = new Set()
-    let needsRacing = false
-    for (const entry of open) {
-      for (const leg of entry.selections ?? []) {
-        if (leg.sport === 'racing') needsRacing = true
-        for (const key of apiKeysForSport(leg.sport ?? entry.sport)) neededKeys.add(key)
-        const sgoId = sgoEventIdForLeg(leg)
-        if (sgoId) neededSgoIds.add(sgoId)
-      }
-    }
-    if (!neededKeys.size && !neededSgoIds.size && !needsRacing) return new Response(JSON.stringify({ settled: 0 }), { status: 200 })
-
-    const [games, raceResults] = await Promise.all([
-      fetchScores([...neededKeys], [...neededSgoIds]),
-      needsRacing ? fetchRaceResults() : Promise.resolve([])
-    ])
-    if (!games.length && !raceResults.length) return new Response(JSON.stringify({ settled: 0 }), { status: 200 })
-
+    // ESPN first (free, any past day), the credit-limited providers only for what it can't place - see
+    // settleEngine.js. The engine never throws on a bad provider response; the try/catch below still isolates
+    // a malformed row from the rest of the run.
     /** @type {SettledEntry[]} */
     const settledEntries = []
-    for (const entry of open) {
-      // Isolate each bet: this cron settles EVERY user's bets unattended, so a
-      // single row that makes evaluation throw (a malformed/legacy leg the UI
-      // wouldn't produce) must not abort the whole run and silently halt
-      // settlement for everyone. Skip the bad row, log it, settle the rest.
-      // The client twin (settlement.js) is already shielded by TrackerPage's
-      // own .catch; this gives the passive path the same isolation.
-      try {
-        const detailed = evaluateEntryDetailed(entry, games, raceResults)
-        const resolved = resolveSettlement(entry, detailed)
-        // Only worth recording for a multi - see settlement.js's client-triggered
-        // twin, which applies the same restriction.
-        if (resolved) settledEntries.push({ ...entry, ...resolved, outcomes: (entry.selections?.length ?? 0) > 1 ? detailed.outcomes : undefined })
-      } catch (evalErr) {
-        console.error(`auto-settle: skipping ${entry.table} ${entry.id} - evaluation error:`, evalErr instanceof Error ? evalErr.message : evalErr)
+    try {
+      const results = await settleOpenEntries(open, { base: SITE_URL })
+      for (const { entry, detailed, resolved } of results) {
+        // Only worth recording for a multi - see settlement.js's client-triggered twin, which applies the same restriction.
+        settledEntries.push({ ...entry, ...resolved, outcomes: (entry.selections?.length ?? 0) > 1 ? detailed.outcomes : undefined })
       }
+    } catch (evalErr) {
+      console.error('auto-settle: evaluation error:', evalErr instanceof Error ? evalErr.message : evalErr)
     }
     if (!settledEntries.length) return new Response(JSON.stringify({ settled: 0 }), { status: 200 })
 

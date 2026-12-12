@@ -7,9 +7,9 @@ import { betsNeedingResult, isPost } from '../utils/needsResult.js'
 
 const SHOW = 3
 
-// "How did it go?" - the bets that should be over but still say Pending (the app couldn't settle them itself:
-// corners, cards, an event it can't find). One drop-down per bet, no hunting through Tracker. Renders nothing
-// when there's nothing to ask.
+// The last resort: bets that should be long over but still say Pending because no results feed could settle them
+// (an unusual market, a game nobody lists). Bets are settled automatically, so this only appears after a day of the
+// automatic check failing. One drop-down per bet, no hunting through Tracker. Renders nothing when there's nothing to ask.
 export default function SettleNudge({ entries, onChanged }) {
   const runAsync = useAsyncAction()
   const [busyId, setBusyId] = useState(null)
@@ -32,7 +32,7 @@ export default function SettleNudge({ entries, onChanged }) {
 
   return (
     <section className="result-prompt" aria-label="Bets waiting for a result">
-      <h2 className="result-prompt-title">How did {waiting.length === 1 ? 'this' : 'these'} go?</h2>
+      <h2 className="result-prompt-title">We couldn't find {waiting.length === 1 ? 'this result' : 'these results'} - how did {waiting.length === 1 ? 'it' : 'they'} go?</h2>
       <div className="result-prompt-list">
         {waiting.slice(0, SHOW).map((entry) => {
           const first = entry.selections?.[0] ?? {}

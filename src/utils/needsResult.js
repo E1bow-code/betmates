@@ -3,11 +3,14 @@
 // for the rest: corners, cards and player props the final score can't settle, an event the feed doesn't carry,
 // a bet logged with no kick-off time.
 //
-// Over when: every leg's kick-off is 3 hours back (a match, plus a margin); with no kick-off known (hand-typed or
-// scanned), 12 hours after it was logged, so a bet logged the night before a match isn't nagged mid-game.
+// Results are settled automatically (src/lib/settleEngine.js: free ESPN scoreboard first, then the credit-limited
+// providers), so this is the LAST resort and is deliberately slow to speak up: it only appears once the automatic
+// check has had a full day-plus of chances and still found nothing - an unusual market, a game no feed lists.
+// Over when: every leg's kick-off is 24 hours back; with no kick-off known (hand-typed or scanned), 36 hours after it
+// was logged, so a bet logged the night before a match isn't nagged mid-game.
 const HOUR = 60 * 60 * 1000
-export const OVER_AFTER_KICKOFF_MS = 3 * HOUR
-export const OVER_AFTER_LOGGED_MS = 12 * HOUR
+export const OVER_AFTER_KICKOFF_MS = 24 * HOUR
+export const OVER_AFTER_LOGGED_MS = 36 * HOUR
 
 export function isProbablyOver(entry, now = Date.now()) {
   const kickoffs = (entry.selections ?? [])

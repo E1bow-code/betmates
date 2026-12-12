@@ -17,23 +17,53 @@ export const FINISHED_AFTER_MS = 3 * 60 * 60 * 1000
 // scores.js asks the Odds API for daysFrom=3, its free-tier maximum.
 export const LOOKBACK_MS = 4 * 24 * 60 * 60 * 1000
 
-/**
- * Accepts both row shapes: snake_case from the DB (auto-settle.js) and the camelCase
- * the app uses client-side (settlement.js).
- * @param {{ created_at?: string|null, createdAt?: string|null, selections?: Array<{kickoff?: string|null}>|null }} entry
- * @param {number} [now]
- * @returns {boolean}
- */
-export function worthCheckingScores(entry, now = Date.now()) {
+// ESPN's scoreboard can be asked about any past day for free, so bets stay checkable far longer than The Odds
+// API's 3 days allows (see espnResults.js).
+export const RESULTS_LOOKBACK_MS = 22 * 24 * 60 * 60 * 1000
+
+/** @typedef {{ created_at?: string|null, createdAt?: string|null, selections?: Array<{kickoff?: string|null}>|null }} WindowEntry */
+
+/** @param {WindowEntry} entry @returns {number} ms since logged, NaN if unknown */
+function ageOf(entry, now) {
   const createdRaw = entry.created_at ?? entry.createdAt
   const created = createdRaw ? new Date(createdRaw).getTime() : NaN
-  if (Number.isFinite(created) && now - created > LOOKBACK_MS) return false
+  return Number.isFinite(created) ? now - created : NaN
+}
 
+/** Should the games have finished by now? Kickoffs when known; otherwise how long ago the bet was logged. */
+function shouldBeOver(/** @type {WindowEntry} */ entry, /** @type {number} */ now) {
   const kickoffs = (entry.selections ?? [])
     .map((leg) => (leg?.kickoff ? new Date(leg.kickoff).getTime() : NaN))
     .filter((t) => Number.isFinite(t))
   if (kickoffs.length) return kickoffs.every((t) => now - t >= FINISHED_AFTER_MS)
-
   // No kickoff recorded (a manual entry, say): all we know is when it was logged.
-  return Number.isFinite(created) ? now - created >= FINISHED_AFTER_MS : true
+  const age = ageOf(entry, now)
+  return Number.isFinite(age) ? age >= FINISHED_AFTER_MS : true
+}
+
+/**
+ * Is this open bet worth looking up AT ALL - should its games be over, and is it recent enough for the free
+ * results feed? The Odds API has its own, much shorter limit (worthCheckingScores below), applied per provider.
+ * @param {WindowEntry} entry
+ * @param {number} [now]
+ * @returns {boolean}
+ */
+export function worthCheckingResults(entry, now = Date.now()) {
+  const age = ageOf(entry, now)
+  if (Number.isFinite(age) && age > RESULTS_LOOKBACK_MS) return false
+  return shouldBeOver(entry, now)
+}
+
+/**
+ * Same question for The Odds API, whose free tier only looks back 3 days and costs credits per call.
+ * Accepts both row shapes: snake_case from the DB (auto-settle.js) and the camelCase
+ * the app uses client-side (settlement.js).
+ * @param {WindowEntry} entry
+ * @param {number} [now]
+ * @returns {boolean}
+ */
+export function worthCheckingScores(entry, now = Date.now()) {
+  const age = ageOf(entry, now)
+  if (Number.isFinite(age) && age > LOOKBACK_MS) return false
+  return shouldBeOver(entry, now)
 }
