@@ -87,14 +87,24 @@ export function parseAccaLegs(lines) {
   for (let i = 0; i < lines.length - 1; i++) {
     const sel = lines[i].match(SELECTION_PRICE)
     if (!sel || TIMING_LINE.test(lines[i])) continue
-    const me = lines[i + 1].match(MARKET_EVENT)
-    if (!me) continue
-    let event = me[2].trim()
-    // A long event name wraps: keep joining lines until the kick-off line (or the next leg) shows up.
+    let me = lines[i + 1].match(MARKET_EVENT)
+    let event
     let j = i + 2
-    while (j < lines.length && !TIMING_LINE.test(lines[j]) && !SELECTION_PRICE.test(lines[j]) && !/£|^stake\b/i.test(lines[j]) && j - i < 4) {
-      event += ' ' + lines[j].trim()
-      j++
+    if (me) {
+      event = me[2].trim()
+      // A long event name wraps: keep joining lines until the kick-off line (or the next leg) shows up.
+      while (j < lines.length && !TIMING_LINE.test(lines[j]) && !SELECTION_PRICE.test(lines[j]) && !/£|^stake\b/i.test(lines[j]) && j - i < 4) {
+        event += ' ' + lines[j].trim()
+        j++
+      }
+    } else {
+      // William Hill: the market ("Bout Betting") on one line, the fixture ("A v B") on the next, then its date.
+      const market = lines[i + 1]
+      const fixture = lines[i + 2]
+      if (!market || !fixture || SELECTION_PRICE.test(market) || TIMING_LINE.test(market) || /£|^stake\b/i.test(market)) continue
+      if (!EVENT_LINE.test(fixture) || PRICE_END.test(fixture) || /£/.test(fixture)) continue
+      me = [null, market]
+      event = fixture.trim()
     }
     const [num, den] = sel[2].split('/').map((x) => Number(x.trim()))
     if (!(num > 0 && den > 0)) continue
@@ -185,6 +195,8 @@ const BOOKMAKER_CUES = [
   ['Paddy Power', /paddy\s*power|money\s*back\s*:\s*\d|\bpower\s*up\b/i],
   ['Sky Bet', /sky\s*bet/i],
   ['Betfair', /betfair/i],
+  // William Hill's open-bet card button (no "William Hill" text on it - just the logo).
+  ['William Hill', /reuse\s+open\s+selections/i],
   // Bet365's own button wording on the open-bet card (Paddy Power's reads "Reuse these bets").
   ['Bet365', /reuse\s+selections|early\s+payout/i],
   ['Ladbrokes', /ladbrokes/i],
@@ -215,6 +227,7 @@ export function parseSlipText(rawText) {
   // like: a third "/YY" segment right after it (a date), the word "odds"
   // right after it (an each-way term), or a date/time word right before it.
   let odds = null
+  let oddsFromTotal = false // a price the slip printed for the WHOLE bet, as opposed to a single leg's
   // An accumulator lists every leg's price; the one that matters is the labelled total.
   const totalLine = lines.find((l) => /(?:total|combined|acca|accumulator)\s+odds/i.test(l))
   if (totalLine) {
@@ -222,6 +235,7 @@ export function parseSlipText(rawText) {
     const dec = totalLine.match(/(\d{1,4}\.\d{1,2})\b/)
     if (frac && Number(frac[1]) > 0 && Number(frac[2]) > 0) odds = Math.round((1 + Number(frac[1]) / Number(frac[2])) * 100) / 100
     else if (dec && Number(dec[1]) > 1) odds = Number(dec[1])
+    oddsFromTotal = odds !== null
   }
   // A bet-type header carries the bet's own price, and when it was boosted the old price is printed
   // struck-through before the new one - so the LAST price on that line is the real one.
@@ -232,6 +246,7 @@ export function parseSlipText(rawText) {
     const prices = [...headerLine.matchAll(FRACTION_RE)]
     const last = prices[prices.length - 1]
     if (last && Number(last[1]) > 0 && Number(last[2]) > 0) odds = Math.round((1 + Number(last[1]) / Number(last[2])) * 100) / 100
+    oddsFromTotal = odds !== null
   }
   for (const fractionMatch of odds === null ? text.matchAll(FRACTION_RE) : []) {
     const after = text.slice(fractionMatch.index + fractionMatch[0].length, fractionMatch.index + fractionMatch[0].length + 8)
@@ -280,9 +295,9 @@ export function parseSlipText(rawText) {
     if (returnsAmount != null) returns = returnsAmount
     break
   }
-  // Receipts put it on one line: "Potential returns: £22.85".
+  // Receipts put it on one line: "Potential returns: £22.85", "Returns: £55.07".
   if (returns === null) {
-    const r = text.match(/(?:potential\s+returns?|to\s+return|possible\s+winnings)[^\d\n£]{0,6}£\s*(\d+(?:\.\d{1,2})?)/i)
+    const r = text.match(/(?:potential\s+returns?|to\s+return|possible\s+winnings|\breturns?)[^\d\n£]{0,6}£\s*(\d+(?:\.\d{1,2})?)/i)
     if (r) returns = Number(r[1])
   }
   // Last resort: a lone "£10.00" somewhere. Never trust it on a multi-bet LIST screen
@@ -307,6 +322,9 @@ export function parseSlipText(rawText) {
   } else if (foldHeaderMatch && (foldCount ?? 1) > 1) {
     odds = null // a multi cut off after one leg: that leg's price is not the bet's price
   }
+  // An accumulator read leg by leg whose own total price wasn't readable: the first price in the text is only leg
+  // one's, so multiply the legs' prices (the returns/stake check below then pins it to the slip's own figure).
+  if (accaLegs.length >= 2 && !oddsFromTotal) odds = Math.round(accaLegs.reduce((acc, l) => acc * l.price, 1) * 100) / 100
   if (stake === null && legs.length < 2) {
     const plainIdx = lines.findIndex(
       (l, i) =>
@@ -359,7 +377,7 @@ export function parseSlipText(rawText) {
   // Boxing-only wording first: a DQ result, jab / punch counts, scoring on points. "KO/TKO" and "Method of Victory" alone
   // are shared with UFC, which stays the default for a fight.
   if (/\bDQ\b|\bjabs?\b|punches landed|power punches|body punches|points decision|\bon points\b/i.test(text)) sport = 'boxing'
-  else if (/method of victory|ko\s*\/\s*tko|round betting|fight result|\bufc\b|\bmma\b/i.test(text)) sport = 'ufc'
+  else if (/method of victory|ko\s*\/\s*tko|round betting|fight result|bout betting|\bufc\b|\bmma\b/i.test(text)) sport = 'ufc'
   else if (/each[\s-]?way|\be\/w\b/i.test(text)) sport = 'racing'
 
   // If the legs' own prices don't multiply to the slip's total, a leg is probably off-screen (a long

@@ -412,3 +412,54 @@ test('a builder leg that starts with "Total" is a market, not furniture', () => 
   assert.equal(g.legs.length, 2)
   assert.equal(g.legs[0].market, 'Total Corners')
 })
+
+// A William Hill open treble of UFC bouts, as OCR returned it from a real screenshot: stake and returns on one
+// line, the price's "/" misread ("4.511"), and each leg = selection + price, market, fixture, date.
+const WH_TREBLE = `21:01 wd
+My Bets X
+Open (3) Settled
+Treble(s) (a]
+Stake: £10.00 Returns: £55.07 4.511
+Charles Oliveira 8/13
+Bout Betting
+Charles Oliveira v Diego Lopes
+13 Dec 03:20
+Alex Pereira 6/4
+Bout Betting
+Alex Pereira v Sergei Pavlovich
+13 Dec 03:00
+Brandon Moreno 4/11
+Bout Betting
+Brandon Moreno v Charles Johnson
+13 Dec 02:40
+Stake: £10.00
+Returns: £55.07
+1 Share Bet
+Bet information v
+Reuse Open Selections
+`
+
+test('William Hill treble of fights: three legs, one accumulator, the slip\'s own price, William Hill, UFC', () => {
+  const g = parseSlipText(WH_TREBLE)
+  assert.equal(g.legs.length, 3)
+  assert.deepEqual(g.legs[0], { event: 'Charles Oliveira v Diego Lopes', market: 'Bout Betting', selection: 'Charles Oliveira' })
+  assert.deepEqual(g.legs[2], { event: 'Brandon Moreno v Charles Johnson', market: 'Bout Betting', selection: 'Brandon Moreno' })
+  assert.equal(g.accumulator, true)
+  assert.equal(g.stake, 10)
+  assert.equal(g.odds, 5.507) // £55.07 / £10 - not leg one's 8/13 (1.62)
+  assert.equal(g.sport, 'ufc')
+  assert.equal(g.bookmaker, 'William Hill')
+  assert.equal(g.legsMismatch, false)
+})
+
+test('with no returns figure the treble is priced by multiplying its legs', () => {
+  const g = parseSlipText(WH_TREBLE.replace(/Returns: £55.07/g, '').replace(/Stake: £10.00 *\n/g, 'Stake: £10.00\n'))
+  assert.equal(g.legs.length, 3)
+  // 1.615 x 2.5 x 1.364 = 5.51 (each leg's 1 + fraction, rounded to 2dp first)
+  assert.equal(g.odds, Math.round(1.62 * 2.5 * 1.36 * 100) / 100)
+})
+
+test('"Stake: £10.00 Returns: £55.07" on one line gives both', () => {
+  const g = parseSlipText('Stake: £10.00 Returns: £55.07')
+  assert.equal(g.stake, 10)
+})
