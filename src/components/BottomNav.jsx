@@ -98,6 +98,7 @@ export default function BottomNav({ onAddClick }) {
   return (
     <nav className="bottom-nav">
       <Link to="/dashboard" className="sidebar-brand">
+        <img src="/favicon.svg" alt="" className="brand-mark" />
         Slipmates
       </Link>
       {LEFT_TABS.map((tab) => renderTab(tab, hasNewActivity, hasUnseenMessages, showStreak, streak, pathname))}

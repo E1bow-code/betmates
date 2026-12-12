@@ -395,7 +395,8 @@ body.slip-bar-open .app-content {
   background: var(--bg);
   border-bottom: 1px solid var(--border);
 }
-.app-header-brand { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; font-size: 1.15rem; color: var(--accent); text-decoration: none; }
+.brand-mark { width: 28px; height: 28px; flex-shrink: 0; }
+.app-header-brand { display: inline-flex; align-items: center; gap: var(--space-8); font-family: var(--font-display); font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; font-size: 1.15rem; color: var(--accent); text-decoration: none; }
 .app-header-bell { position: relative; display: flex; align-items: center; color: var(--text); background: none; border: none; padding: var(--space-6); border-radius: var(--radius-pill); }
 .app-header-bell .bottom-nav-dot { top: 4px; right: 4px; }
 
@@ -664,7 +665,9 @@ body.slip-bar-open .app-content {
   }
 
   .sidebar-brand {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
     font-family: var(--font-display);
     font-weight: 800;
     text-transform: uppercase;

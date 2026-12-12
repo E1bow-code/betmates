@@ -1,11 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <!-- Slipmates mark: a betting slip (white card, perforated tear edge) with a
-       green "settled" check, on the brand navy tile. One mark shared with the
-       PWA icons (scripts/gen-icons.mjs draws the same geometry per-pixel). -->
-  <rect width="100" height="100" rx="22" fill="#234b7a"/>
-  <rect x="28" y="23" width="44" height="54" rx="7" fill="#ffffff"/>
-  <circle cx="28" cy="37" r="3.4" fill="#234b7a"/>
-  <circle cx="28" cy="50" r="3.4" fill="#234b7a"/>
-  <circle cx="28" cy="63" r="3.4" fill="#234b7a"/>
-  <path d="M37 51 L45 59 L64 36" fill="none" stroke="#12a150" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Slipmates mark: two bet slips. The cream one behind is a mate's lost bet
+       (red cross); the gold one in front is a winner (tick). Flat colour only,
+       no text or effects, so it holds up at favicon size. The PWA PNGs in
+       public/icons are rendered from this same file by scripts/gen-icons.mjs. -->
+  <defs>
+    <mask id="tk"><rect width="200" height="280" rx="22" fill="#fff"/><circle cx="0" cy="196" r="17" fill="#000"/><circle cx="200" cy="196" r="17" fill="#000"/></mask>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#0b1426"/>
+  <g transform="translate(66 96) rotate(-12 110 154) scale(1.1)">
+    <g mask="url(#tk)"><rect width="200" height="280" fill="#eef1f6"/></g>
+    <rect x="28" y="36" width="92" height="15" rx="7.5" fill="#0b1426"/>
+    <rect x="28" y="68" width="136" height="14" rx="7" fill="#9aa8c2"/>
+    <rect x="28" y="98" width="104" height="14" rx="7" fill="#9aa8c2"/>
+    <g fill="#0b1426"><circle cx="38" cy="196" r="5"/><circle cx="66" cy="196" r="5"/><circle cx="94" cy="196" r="5"/><circle cx="122" cy="196" r="5"/><circle cx="150" cy="196" r="5"/><circle cx="178" cy="196" r="5"/></g>
+    <circle cx="54" cy="240" r="21" fill="#e5484d"/>
+    <path d="M45 231 L63 249 M63 231 L45 249" stroke="#fff" stroke-width="7.5" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(206 118) rotate(8 110 154) scale(1.1)">
+    <g transform="translate(100 140) scale(1.07) translate(-100 -140)"><g mask="url(#tk)"><rect width="200" height="280" rx="22" fill="#0b1426"/></g></g>
+    <g mask="url(#tk)"><rect width="200" height="280" fill="#f0b93a"/></g>
+    <path d="M46 102 L88 144 L158 60" fill="none" stroke="#0b1426" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+    <g fill="#0b1426"><circle cx="38" cy="196" r="5"/><circle cx="66" cy="196" r="5"/><circle cx="94" cy="196" r="5"/><circle cx="122" cy="196" r="5"/><circle cx="150" cy="196" r="5"/><circle cx="178" cy="196" r="5"/></g>
+    <rect x="28" y="224" width="144" height="34" rx="9" fill="#0b1426"/>
+    <g fill="#f0b93a"><rect x="48" y="236" width="22" height="10" rx="5"/><rect x="78" y="236" width="22" height="10" rx="5"/><rect x="108" y="236" width="44" height="10" rx="5"/></g>
+  </g>
 </svg>

@@ -16,6 +16,7 @@ export default function AppHeader() {
   return (
     <div className="app-header">
       <Link to="/dashboard" className="app-header-brand">
+        <img src="/favicon.svg" alt="" className="brand-mark" />
         Slipmates
       </Link>
       <div className="app-header-actions">
