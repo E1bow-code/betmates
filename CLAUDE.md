@@ -93,6 +93,14 @@ stop one column being written, so a trigger pins `is_admin` for any request
 arriving as `anon`/`authenticated`. Grant admin with the service-role key or
 direct SQL.
 
+## More than one person or Claude working here
+
+If you are not the owner's own session (for example a collaborator's Claude working from a fork), read
+`docs/COLLABORATION.md` first. Short version: never push to `master` (the owner merging is what deploys the
+live site), work on your own branch, keep pull requests small, run `npm test` / `npx eslint .` /
+`npm run typecheck` / `npm run build`, and ask first before touching settlement, `supabase/schema.sql`, `netlify/`
+or `.claude/settings.json`. You have no access to the live database or keys and shouldn't try to get any.
+
 ## Parked features (on purpose - don't "fix" these)
 
 Slipmates is a social leaderboard + bet-sharing page. These are hidden/off by
