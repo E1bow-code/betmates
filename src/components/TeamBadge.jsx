@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { getTeamBadge } from '../lib/teamBadges.js'
 
 function initialsFor(name) {
-  const words = name.trim().split(/\s+/).filter(Boolean)
+  const words = String(name ?? '').trim().split(/\s+/).filter(Boolean)
   if (words.length === 1) return words[0].slice(0, 3).toUpperCase()
   return words.map((w) => w[0]).join('').slice(0, 3).toUpperCase()
 }

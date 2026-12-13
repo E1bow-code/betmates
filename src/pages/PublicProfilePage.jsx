@@ -43,7 +43,12 @@ export default function PublicProfilePage() {
     const query = code ? `code=${encodeURIComponent(code)}` : `id=${encodeURIComponent(id)}`
     fetch(`/api/public-profile?${query}`)
       .then((res) => res.json())
-      .then(setData)
+      .then((body) => {
+        // The function answers `null` for "no such profile" and {error} when its lookup failed. Anything that isn't a
+        // complete profile must never reach the render below (it reads data.stats.*, which crashed the page).
+        if (body && body.error) setError(body.error)
+        else setData(body && body.stats ? body : null)
+      })
       .catch((err) => setError(err.message))
   }, [code, id])
 

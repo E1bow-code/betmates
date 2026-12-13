@@ -126,6 +126,11 @@ export default function JoinGroupPage() {
         const mine = await dataStore.listMyGroups(user.id).catch(() => [])
         if (cancelled) return
         wasMemberRef.current = mine.some((mg) => mg.id === g.id)
+        // Opening your own group's invite link (or one you already used) isn't an invitation: just go to the group.
+        if (wasMemberRef.current) {
+          navigate(`/groups/${g.id}`, { replace: true })
+          return
+        }
         if (!g.priceAmount) {
           // Free group: land on a preview card and let them tap Join,
           // rather than inserting them the instant the link opens.

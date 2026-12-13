@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { legKey, nextLegs } from '../lib/betSlipLegs.js'
 
 // Global bet-slip state so picks survive navigating between fixtures - tap
 // an outcome on the Odds tab, go look at another fixture, tap another
@@ -8,9 +9,6 @@ import { createContext, useCallback, useContext, useMemo, useState } from 'react
 
 const BetSlipContext = createContext(null)
 
-function legKey(leg) {
-  return `${leg.event}|${leg.market}|${leg.selection}`
-}
 
 export function BetSlipProvider({ children }) {
   const [legs, setLegs] = useState([])
@@ -25,8 +23,7 @@ export function BetSlipProvider({ children }) {
   // fought you on every single pick.
   const toggleLeg = useCallback((leg) => {
     setLegs((prev) => {
-      const key = legKey(leg)
-      const next = prev.some((l) => legKey(l) === key) ? prev.filter((l) => legKey(l) !== key) : [...prev, leg]
+      const next = nextLegs(prev, leg) // swaps a rival outcome of the same market in, rather than stacking both
       if (prev.length === 0 && next.length > 0) setSheetOpen(true)
       return next
     })

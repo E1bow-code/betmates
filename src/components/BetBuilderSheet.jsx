@@ -700,7 +700,7 @@ export default function BetBuilderSheet() {
           <>
             <label className="field">
               <span>Stake (optional)</span>
-              <input type="number" min="0" step="0.5" placeholder="£" value={stake} onChange={(e) => setStake(e.target.value)} />
+              <input type="number" min="0" max="100000" step="0.01" placeholder="£" value={stake} onChange={(e) => setStake(e.target.value)} />
             </label>
             {!stakeNum && groups.length > 0 && <p className="hint">No stake? It posts as a free pick for the Pick'em leaderboard.</p>}
 

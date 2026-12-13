@@ -33,6 +33,10 @@ export function formatOdds(decimal, format, nativeFraction) {
 export function parseOddsInput(input) {
   const trimmed = String(input ?? '').trim()
   if (!trimmed) return null
+  // "evens" is the commonest price in the UK and gets typed every way going: evens, evs, ev, even.
+  if (/^(evens?|evs|ev|evn)$/i.test(trimmed)) return 2
+  // A decimal comma (2,5) - what a phone keyboard set to a European layout produces.
+  if (/^\d+,\d{1,2}$/.test(trimmed)) return parseOddsInput(trimmed.replace(',', '.'))
   // A real price is always > 1.0 decimal (evens = 2.0, and a fraction's
   // parts are both positive) - anything else is a typo, and letting it
   // through produces a "payout" below the stake in the calculator rather

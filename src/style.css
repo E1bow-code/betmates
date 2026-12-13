@@ -5565,3 +5565,8 @@ a.btn,
 
 /* The group's logo beside its name on invite screens. */
 .invite-banner-title { display: flex; align-items: center; gap: var(--space-10); min-width: 0; }
+
+/* Four group tabs (Feed, Chat, Members, Settings) were 8px wider than a 360px phone: tighten them there. */
+@media (max-width: 380px) {
+  .mode-tab { padding-left: var(--space-10); padding-right: var(--space-10); }
+}

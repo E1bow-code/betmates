@@ -29,13 +29,19 @@ test('computeStats sums staked/profit and derives win rate and ROI', () => {
     e({ status: 'open', stake: 10 }) // not settled - excluded entirely
   ]
   const stats = computeStats(entries)
-  assert.equal(stats.staked, 30)
+  assert.equal(stats.staked, 20) // the void bet's stake came straight back, so it was never at risk
   assert.equal(stats.profit, 0)
   assert.equal(stats.winRate, 50)
   assert.equal(stats.roi, 0)
   assert.equal(stats.settledCount, 3)
   assert.equal(stats.openCount, 1)
   assert.equal(stats.decidedCount, 2)
+})
+
+test('a void bet does not dilute ROI', () => {
+  const stats = computeStats([e({ status: 'won', stake: 10, potentialReturn: 20 }), e({ status: 'void', stake: 90, potentialReturn: 90 })])
+  assert.equal(stats.staked, 10)
+  assert.equal(stats.roi, 100)
 })
 
 test('computeStats reports no win rate/ROI when nothing is settled', () => {

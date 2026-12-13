@@ -705,7 +705,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
                       <span>Stake (optional)</span>
                       <span className="input-money">
                         <span className="input-money-prefix" aria-hidden="true">£</span>
-                        <input type="number" min="0" step="0.5" placeholder="0.00" value={b.stake} disabled={saving} onChange={(e) => updateBet(i, 'stake', e.target.value)} />
+                        <input type="number" min="0" max="100000" step="0.01" placeholder="0.00" value={b.stake} disabled={saving} onChange={(e) => updateBet(i, 'stake', e.target.value)} />
                       </span>
                     </label>
                   </div>
@@ -786,7 +786,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
               <span>Stake (optional)</span>
               <span className="input-money">
                 <span className="input-money-prefix" aria-hidden="true">£</span>
-                <input type="number" min="0" step="0.5" placeholder="0.00" value={stake} onChange={(e) => { setStake(e.target.value); setTouched((t) => ({ ...t, stake: true })) }} />
+                <input type="number" min="0" max="100000" step="0.01" placeholder="0.00" value={stake} onChange={(e) => { setStake(e.target.value); setTouched((t) => ({ ...t, stake: true })) }} />
               </span>
             </label>
           </div>

@@ -10,8 +10,8 @@ function colorFor(name) {
 
 function initialsFor(name) {
   if (!name) return '?'
-  const parts = name.trim().split(/\s+/)
-  return parts.length > 1 ? (parts[0][0] + parts[1][0]).toUpperCase() : name.slice(0, 2).toUpperCase()
+  const parts = String(name).trim().split(/\s+/)
+  return parts.length > 1 ? (parts[0][0] + parts[1][0]).toUpperCase() : String(name).slice(0, 2).toUpperCase()
 }
 
 // tier: an optional XP-level flair ring (src/utils/xp.js's

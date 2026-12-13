@@ -2,9 +2,10 @@ import { atRisk, betProfit } from './betMoney.js'
 
 export function computeStats(entries) {
   const settled = entries.filter((e) => e.stake && ['won', 'lost', 'void'].includes(e.status))
-  const staked = settled.reduce((sum, e) => sum + atRisk(e), 0)
-  const profit = settled.reduce((sum, e) => sum + betProfit(e), 0)
   const decided = settled.filter((e) => e.status === 'won' || e.status === 'lost')
+  // A void bet hands the stake straight back: it was never at risk, so it isn't "staked" and doesn't dilute ROI.
+  const staked = decided.reduce((sum, e) => sum + atRisk(e), 0)
+  const profit = settled.reduce((sum, e) => sum + betProfit(e), 0)
   const won = decided.filter((e) => e.status === 'won').length
   const winRate = decided.length ? Math.round((won / decided.length) * 100) : null
   const roi = staked ? Math.round((profit / staked) * 1000) / 10 : null

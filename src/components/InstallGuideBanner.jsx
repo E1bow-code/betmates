@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { isIOS, isStandalone } from '../lib/platform.js'
 import { useInstallPrompt } from '../lib/useInstallPrompt.js'
 import { promptInstall } from '../lib/installPrompt.js'
@@ -16,9 +17,12 @@ const DISMISSED_KEY = 'betmates:installBannerDismissed'
 export default function InstallGuideBanner() {
   const [dismissed, setDismissed] = useState(() => localStorage.getItem(DISMISSED_KEY) === '1')
   const canInstall = useInstallPrompt()
+  const { pathname } = useLocation()
 
   // Demo mode is a throwaway session - installing it makes no sense, so no nudge.
-  if (dismissed || isStandalone() || isDemoMode) return null
+  // Only on Home: a three-step instruction card above the content of every page (odds, groups, tracker...) got in the
+  // way of whatever the person had actually come to do.
+  if (pathname !== '/dashboard' || dismissed || isStandalone() || isDemoMode) return null
   const showNative = canInstall
   const showIos = !canInstall && isIOS()
   if (!showNative && !showIos) return null

@@ -37,3 +37,13 @@ test('parseOddsInput rejects prices that cannot exist', () => {
   assert.equal(parseOddsInput(''), null)
   assert.equal(parseOddsInput(null), null)
 })
+
+test('parseOddsInput understands evens however it is typed, and a decimal comma', () => {
+  for (const evens of ['evens', 'Evens', 'EVS', 'evs', 'ev', 'even']) assert.equal(parseOddsInput(evens), 2, evens)
+  assert.equal(parseOddsInput('1/1'), 2)
+  assert.equal(parseOddsInput('2,5'), 2.5)
+  assert.equal(parseOddsInput('1,05'), 1.05)
+  assert.equal(parseOddsInput('1,000'), null) // not a price
+  assert.equal(parseOddsInput('0,5'), null)
+  assert.equal(parseOddsInput('evening'), null)
+})
