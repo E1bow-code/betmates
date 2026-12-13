@@ -144,6 +144,7 @@ export const MORE_MENU_ICONS = {
   '/messages': MessagesIcon,
   '/explore': ExploreIcon,
   '/achievements': AchievementsIcon,
+  '/cup': AchievementsIcon,
   '/insights': InsightsIcon,
   '/hall-of-fame': HallOfFameIcon,
   '/help': HelpIcon,

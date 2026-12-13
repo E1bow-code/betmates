@@ -373,7 +373,7 @@ h1, .auth-title { font-size: var(--text-3xl); }
    row of a scrolling list clears it instead of hiding underneath. Only applied
    while the bar is actually up, so pages don't carry the gap otherwise. */
 body.slip-bar-open .app-content {
-  padding-bottom: calc(132px + env(safe-area-inset-bottom, 0));
+  padding-bottom: calc(160px + env(safe-area-inset-bottom, 0));
 }
 
 /* Persistent logo + notification-bell row (src/components/AppHeader.jsx) -
@@ -856,22 +856,45 @@ body.slip-bar-open .app-content {
   position: fixed;
   left: 12px;
   right: 12px;
-  bottom: calc(64px + env(safe-area-inset-bottom, 0));
+  /* The nav's centre + button stands ~24px proud of the bar; sit above it, not on top of it. */
+  bottom: calc(92px + env(safe-area-inset-bottom, 0));
   max-width: 696px;
   margin: 0 auto;
   z-index: 25;
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  align-items: stretch;
   background: var(--accent);
   color: var(--accent-ink);
-  border: none;
   border-radius: var(--radius-sharp);
-  padding: var(--space-12) var(--space-16);
   font-weight: 700;
   font-size: 0.9rem;
   box-shadow: var(--shadow-float);
+  overflow: hidden;
 }
+.bet-slip-bar-open {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  padding: var(--space-12) var(--space-16);
+  cursor: pointer;
+}
+.bet-slip-bar-clear {
+  background: none;
+  border: none;
+  border-left: 1px solid rgba(0, 0, 0, 0.2);
+  color: inherit;
+  font-size: 1.4rem;
+  line-height: 1;
+  padding: 0 var(--space-16);
+  cursor: pointer;
+}
+/* Never float over an open sheet (the + chooser, the post sheet...): it was covering their first button. */
+body:has([role="dialog"]) .bet-slip-bar { display: none; }
 .bet-slip-bar-odds { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
 /* Auth */

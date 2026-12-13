@@ -7,6 +7,7 @@ import { useDelayedClose } from '../lib/useDelayedClose.js'
 import { MORE_MENU_ICONS } from './icons/MoreMenuIcons.jsx'
 import { backdropDismissProps } from '../lib/sheetDismiss.js'
 import { SHOW_EXTRAS } from '../lib/features.js'
+import { CUPS, cupIsOpen } from '../lib/cup.js'
 
 // One-line "what's in here" blurbs for the three top-level destinations, so
 // the menu explains where each row goes rather than making the label do all
@@ -15,7 +16,8 @@ import { SHOW_EXTRAS } from '../lib/features.js'
 const ITEM_DESC = {
   '/odds': 'Best odds across the bookies',
   '/messages': 'Chats with your mates',
-  '/explore': 'Best bettors by sport'
+  '/explore': 'Best bettors by sport',
+  '/cup': 'Free football leaderboard, 26 Dec - 1 Jan'
 }
 
 export const OPEN_MORE_EVENT = 'betmates:open-more'
@@ -162,6 +164,7 @@ function MoreMenuContents({ groups, expanded, onToggleGroup, onNavigate }) {
       <MoreMenuItem to="/odds" label="Discover" desc={ITEM_DESC['/odds']} featured onNavigate={onNavigate} />
       <MoreMenuItem to="/messages" label="Messages" desc={ITEM_DESC['/messages']} badge={hasUnseenMessages} onNavigate={onNavigate} />
       <MoreMenuItem to="/explore" label="Leaderboards" desc={ITEM_DESC['/explore']} onNavigate={onNavigate} />
+      {CUPS.some((c) => cupIsOpen(c)) && <MoreMenuItem to="/cup" label="Festive Cup" desc={ITEM_DESC['/cup']} onNavigate={onNavigate} />}
       {groups.map((group) => (
         <div key={group.key} className="more-menu-group">
           <button type="button" className="more-menu-group-toggle" onClick={() => onToggleGroup(group.key)}>
