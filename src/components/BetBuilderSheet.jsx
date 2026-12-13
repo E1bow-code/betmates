@@ -52,6 +52,9 @@ import {
 import { POST_TAGS } from '../lib/postTags.js'
 import PostPreview from './PostPreview.jsx'
 
+// How many upcoming games the pick list shows before "Show all".
+const PICKER_PREVIEW_COUNT = 4
+
 // One row in the Event picker's expanded list, or the single collapsed
 // summary row once something's picked (selected=true, which swaps the
 // click target to reopen the list and adds a "Change" hint) - a native
@@ -158,6 +161,11 @@ export default function BetBuilderSheet() {
   // "Change" button) - a native <select> can't render a photo+countdown
   // per row, which is the whole reason this replaced one.
   const [pickerEventListOpen, setPickerEventListOpen] = useState(true)
+  // The game list shows the next few games and a "show all" button, rather than a long list that scrolls inside the
+  // sheet's own scroll (two nested scrolling areas made the sheet jumpy on a phone).
+  const [pickerShowAll, setPickerShowAll] = useState(false)
+  // Tag / photo / video are rarely used: tucked behind one button so the common post is just pick + caption + post.
+  const [showExtras, setShowExtras] = useState(false)
   // The quick-pick used to vanish for good the moment one leg existed -
   // fine for "tap a price on the Odds tab" (that flow never closes, you
   // can tap as many prices as you like across as many fixtures as you
@@ -272,6 +280,18 @@ export default function BetBuilderSheet() {
   // Racing carries no `competition` field (course/raceName instead), same
   // carve-out OddsListPage.jsx's own grouping makes.
   const pickerGroups = pickerItems && pickerSport !== 'racing' ? groupByCompetition(pickerItems) : null
+  // The first few games across the league groups, until "Show all" is tapped.
+  let visibleGroups = pickerGroups
+  if (pickerGroups && !pickerShowAll) {
+    let left = PICKER_PREVIEW_COUNT
+    visibleGroups = pickerGroups
+      .map((g) => {
+        const items = g.items.slice(0, Math.max(0, left))
+        left -= items.length
+        return { ...g, items }
+      })
+      .filter((g) => g.items.length)
+  }
 
   const pickerItem = pickerItems?.find((i) => i.id === pickerEventId) ?? null
   const pickerNormalized = pickerItem ? normalizeItem(pickerSport, pickerItem) : null
@@ -533,7 +553,7 @@ export default function BetBuilderSheet() {
             <p className="quick-pick-title">Attach a pick (optional)</p>
             <label className="field">
               <span>Sport</span>
-              <select value={pickerSport} onChange={(e) => setPickerSport(e.target.value)}>
+              <select value={pickerSport} onChange={(e) => { setPickerSport(e.target.value); setPickerShowAll(false) }}>
                 {PICKER_SPORTS.map((key) => (
                   <option key={key} value={key}>
                     {SPORT_LABEL[key]}
@@ -551,8 +571,8 @@ export default function BetBuilderSheet() {
                 </div>
               ) : pickerEventListOpen ? (
                 <div className="picker-event-list">
-                  {pickerGroups
-                    ? pickerGroups.map((group) => (
+                  {visibleGroups
+                    ? visibleGroups.map((group) => (
                         <div key={group.competition} className="league-group">
                           {pickerGroups.length > 1 && <h3 className="league-group-title">{group.competition}</h3>}
                           <div className="race-list">
@@ -564,11 +584,16 @@ export default function BetBuilderSheet() {
                       ))
                     : (
                         <div className="race-list">
-                          {pickerItems.map((item) => (
+                          {(pickerShowAll ? pickerItems : pickerItems.slice(0, PICKER_PREVIEW_COUNT)).map((item) => (
                             <PickerEventRow key={item.id} sportKey={pickerSport} item={item} onSelect={selectPickerEvent} />
                           ))}
                         </div>
                       )}
+                  {!pickerShowAll && pickerItems.length > PICKER_PREVIEW_COUNT && (
+                    <button type="button" className="btn btn-ghost btn-small" onClick={() => setPickerShowAll(true)}>
+                      Show all {pickerItems.length} games
+                    </button>
+                  )}
                 </div>
               ) : (
                 pickerItem && (
@@ -644,6 +669,14 @@ export default function BetBuilderSheet() {
           />
         </label>
 
+        {!showExtras && !tag && !photoFile && !videoFile && (
+          <button type="button" className="link-button" onClick={() => setShowExtras(true)}>
+            + Add a tag, photo or video
+          </button>
+        )}
+
+        {(showExtras || tag || photoFile || videoFile) && (
+        <>
         <div className="post-tag-section">
           <span className="post-tag-label">Tag it (optional)</span>
           <div className="post-tag-row">
@@ -694,6 +727,8 @@ export default function BetBuilderSheet() {
               <input type="file" accept="video/*" onChange={handleVideoChange} className="scan-cta-input" />
             </label>
           </div>
+        )}
+        </>
         )}
 
         {hasPick && (
