@@ -200,9 +200,6 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
   const authorName = memberNames?.[post.userId] ?? post.authorName ?? 'Someone'
   const authorAvatarUrl = memberAvatars?.[post.userId] ?? post.authorAvatarUrl ?? null
 
-  // Back-this is the only thing behind More today, and it's for someone else's bet.
-  const hasMoreActions = selections.length > 0 && !isAuthor
-
   async function toggleReaction(key) {
     const { action, reaction } = await dataStore.toggleReaction(post.id, user.id, key)
     // Dedup by id on add, exactly like the realtime onReactionInsert handler
@@ -314,6 +311,8 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
   }
 
   const selections = post.selections
+  // Back-this is the only thing behind More today, and it's for someone else's bet.
+  const hasMoreActions = selections.length > 0 && !isAuthor
   const freeBet = isFreeBet(post) // stake isn't returned: show winnings, not stake + winnings
   const combinedOdds = selections.length > 1 ? selections.reduce((acc, s) => acc * s.odds, 1) : null
   // A single-leg bet with a resolvable two-sided matchup (a fight/team game) gets

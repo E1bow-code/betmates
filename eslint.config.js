@@ -32,6 +32,10 @@ export default [
       ...(react.configs.flat?.recommended?.rules ?? {}),
       ...(jsxA11y.flatConfigs?.recommended?.rules ?? {}),
       'react-hooks/rules-of-hooks': 'error', // genuine bug class - keep as error
+      // A const read in the same scope before its line has run crashes with "Cannot access 'x' before initialization" - lint
+      // can't see that, and a local test of an unrelated page won't either (it took down every bet card once).
+      // variables:false only checks same-scope reads (not closures that run later), which is the actual crash.
+      'no-use-before-define': ['error', { functions: false, classes: false, variables: false }],
       'react-hooks/exhaustive-deps': 'warn',
       // The JSX transform means React need not be in scope, and this app
       // deliberately doesn't use prop-types (it's plain JS, typed via a few
