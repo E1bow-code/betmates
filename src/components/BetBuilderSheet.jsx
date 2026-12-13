@@ -55,6 +55,18 @@ import PostPreview from './PostPreview.jsx'
 // How many upcoming games the pick list shows before "Show all".
 const PICKER_PREVIEW_COUNT = 4
 
+// Local calendar day (YYYY-MM-DD) of a kickoff, so "Boxing Day" means the viewer's 26 Dec.
+function localDayKey(iso) {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+function formatPickerDay(key) {
+  const [y, m, d] = key.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+}
+
 // One row in the Event picker's expanded list, or the single collapsed
 // summary row once something's picked (selected=true, which swaps the
 // click target to reopen the list and adds a "Change" hint) - a native
@@ -164,6 +176,10 @@ export default function BetBuilderSheet() {
   // The game list shows the next few games and a "show all" button, rather than a long list that scrolls inside the
   // sheet's own scroll (two nested scrolling areas made the sheet jumpy on a phone).
   const [pickerShowAll, setPickerShowAll] = useState(false)
+  // Find a game that isn't in the next few: type a team, or pick a day. Without it a fixture two weeks out (Boxing Day)
+  // was only reachable by scrolling the whole list.
+  const [pickerSearch, setPickerSearch] = useState('')
+  const [pickerDay, setPickerDay] = useState('')
   // Tag / photo / video are rarely used: tucked behind one button so the common post is just pick + caption + post.
   const [showExtras, setShowExtras] = useState(false)
   // The quick-pick used to vanish for good the moment one leg existed -
@@ -279,10 +295,23 @@ export default function BetBuilderSheet() {
 
   // Racing carries no `competition` field (course/raceName instead), same
   // carve-out OddsListPage.jsx's own grouping makes.
-  const pickerGroups = pickerItems && pickerSport !== 'racing' ? groupByCompetition(pickerItems) : null
-  // The first few games across the league groups, until "Show all" is tapped.
+  const pickerDayKey = (item) => (item.kickoff ?? item.offTime ? localDayKey(item.kickoff ?? item.offTime) : '')
+  const pickerDays = pickerItems ? [...new Set(pickerItems.map(pickerDayKey).filter(Boolean))].sort() : []
+  const pickerFilterActive = Boolean(pickerSearch.trim() || pickerDay)
+  const pickerQuery = pickerSearch.trim().toLowerCase()
+  const pickerFiltered = !pickerItems
+    ? pickerItems
+    : pickerItems.filter((item) => {
+        if (pickerDay && pickerDayKey(item) !== pickerDay) return false
+        if (!pickerQuery) return true
+        return [item.homeTeam, item.awayTeam, item.fighterA, item.fighterB, item.participantA, item.participantB, item.competition, item.course, item.raceName]
+          .filter(Boolean)
+          .some((n) => String(n).toLowerCase().includes(pickerQuery))
+      })
+  const pickerGroups = pickerFiltered && pickerSport !== 'racing' ? groupByCompetition(pickerFiltered) : null
+  // The first few games across the league groups, until "Show all" is tapped (or a search/day filter is on).
   let visibleGroups = pickerGroups
-  if (pickerGroups && !pickerShowAll) {
+  if (pickerGroups && !pickerShowAll && !pickerFilterActive) {
     let left = PICKER_PREVIEW_COUNT
     visibleGroups = pickerGroups
       .map((g) => {
@@ -553,7 +582,7 @@ export default function BetBuilderSheet() {
             <p className="quick-pick-title">Attach a pick (optional)</p>
             <label className="field">
               <span>Sport</span>
-              <select value={pickerSport} onChange={(e) => { setPickerSport(e.target.value); setPickerShowAll(false) }}>
+              <select value={pickerSport} onChange={(e) => { setPickerSport(e.target.value); setPickerShowAll(false); setPickerSearch(''); setPickerDay('') }}>
                 {PICKER_SPORTS.map((key) => (
                   <option key={key} value={key}>
                     {SPORT_LABEL[key]}
@@ -571,6 +600,28 @@ export default function BetBuilderSheet() {
                 </div>
               ) : pickerEventListOpen ? (
                 <div className="picker-event-list">
+                  {pickerItems.length > PICKER_PREVIEW_COUNT && (
+                    <div className="picker-event-filters">
+                      <input
+                        type="search"
+                        aria-label="Search a team or fighter"
+                        placeholder="Search a team…"
+                        value={pickerSearch}
+                        onChange={(e) => setPickerSearch(e.target.value)}
+                      />
+                      {pickerDays.length > 1 && (
+                        <select aria-label="Day" value={pickerDay} onChange={(e) => setPickerDay(e.target.value)}>
+                          <option value="">Any day</option>
+                          {pickerDays.map((d) => (
+                            <option key={d} value={d}>
+                              {formatPickerDay(d)}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
+                  )}
+                  {pickerFilterActive && !pickerFiltered.length && <div className="picker-event-status">Nothing matches that - try another team or day.</div>}
                   {visibleGroups
                     ? visibleGroups.map((group) => (
                         <div key={group.competition} className="league-group">
@@ -584,12 +635,12 @@ export default function BetBuilderSheet() {
                       ))
                     : (
                         <div className="race-list">
-                          {(pickerShowAll ? pickerItems : pickerItems.slice(0, PICKER_PREVIEW_COUNT)).map((item) => (
+                          {(pickerShowAll || pickerFilterActive ? pickerFiltered : pickerFiltered.slice(0, PICKER_PREVIEW_COUNT)).map((item) => (
                             <PickerEventRow key={item.id} sportKey={pickerSport} item={item} onSelect={selectPickerEvent} />
                           ))}
                         </div>
                       )}
-                  {!pickerShowAll && pickerItems.length > PICKER_PREVIEW_COUNT && (
+                  {!pickerShowAll && !pickerFilterActive && pickerItems.length > PICKER_PREVIEW_COUNT && (
                     <button type="button" className="btn btn-ghost btn-small" onClick={() => setPickerShowAll(true)}>
                       Show all {pickerItems.length} games
                     </button>
