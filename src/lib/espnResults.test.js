@@ -177,3 +177,16 @@ test('a team to score first is judged by the side, never as if it were a player'
   assert.equal(evaluateLeg(leg(como, 'Team to Score Last', 'Como'), serieA), 'won')
   assert.equal(evaluateLeg(leg(lecce, 'First Team to Score', 'Lecce'), serieA), 'lost')
 })
+
+test('a fight settles even when the bookmaker spells a first name differently from the results feed', () => {
+  const g = [{ individual: true, homeTeam: 'Damian Pinas', awayTeam: 'Chris Ewert', scores: [{ name: 'Damian Pinas', score: 1 }, { name: 'Chris Ewert', score: 0 }], fight: { winner: 'Damian Pinas', decision: true } }]
+  assert.equal(evaluateLeg(leg('Christopher Ewert v Damian Pinas', 'Moneyline', 'Damian Pinas', 'ufc'), g), 'won')
+  assert.equal(evaluateLeg(leg('Christopher Ewert v Damian Pinas', 'Moneyline', 'Christopher Ewert', 'ufc'), g), 'lost')
+})
+
+test('a pick on a fighter the bookmaker spells differently is judged against the right fighter', () => {
+  const g = [{ individual: true, homeTeam: 'Damian Pinas', awayTeam: 'Chris Ewert', scores: [{ name: 'Damian Pinas', score: 0 }, { name: 'Chris Ewert', score: 1 }], fight: { winner: 'Chris Ewert', decision: false, round: 1, elapsedRounds: 0.5 } }]
+  assert.equal(evaluateLeg(leg('Damian Pinas v Christopher Ewert', 'Moneyline', 'Christopher Ewert', 'ufc'), g), 'won')
+  assert.equal(evaluateLeg(leg('Damian Pinas v Christopher Ewert', 'Fight Winner', 'Christopher Ewert', 'ufc'), g), 'won')
+  assert.equal(evaluateLeg(leg('Damian Pinas v Christopher Ewert', 'Moneyline', 'Damian Pinas', 'ufc'), g), 'lost')
+})

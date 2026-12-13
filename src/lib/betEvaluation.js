@@ -83,9 +83,16 @@ export function findGame(leg, games) {
   return games.find(
     (g) =>
       (teamsMatch(g.homeTeam, legHome) && teamsMatch(g.awayTeam, legAway)) ||
-      // A bout has no home side: the bookmaker's "A v B" can list the fighters either way round.
-      (g.individual && teamsMatch(g.homeTeam, legAway) && teamsMatch(g.awayTeam, legHome))
+      // A bout has no home side: the bookmaker's "A v B" can list the fighters either way round, and spell a first
+      // name differently from the results feed ("Christopher" / "Chris").
+      (g.individual &&
+        ((sameFighter(g.homeTeam, legHome) && sameFighter(g.awayTeam, legAway)) || (sameFighter(g.homeTeam, legAway) && sameFighter(g.awayTeam, legHome))))
   )
+}
+
+/** Same fighter: the team-name rule, or the same surname with a compatible first name (Chris ~ Christopher). */
+export function sameFighter(a, b) {
+  return teamsMatch(a, b) || samePlayer(a, b) || samePlayer(b, a)
 }
 
 // Distinct from 'won'/'lost': an each-way leg whose horse placed but didn't
@@ -145,8 +152,9 @@ const CANONICAL_MARKET = /^(1X2|Moneyline|Both Teams to Score|Draw No Bet|Spread
 const SCORE_BLIND = /\b(corners?|cards?|bookings?|shots?|offsides?|throw[- ]?ins?|fouls?|assists?|scorers?|players?|minutes?|half|halves|1st|2nd|period|quarter|penalt(?:y|ies)|correct score|exact|first goal|last goal|margin|to qualify|handicap)\b/i
 
 function sideOf(name, game) {
-  const home = teamsMatch(name, game.homeTeam)
-  const away = teamsMatch(name, game.awayTeam)
+  const same = game.individual ? sameFighter : teamsMatch // fighters: Chris ~ Christopher
+  const home = same(name, game.homeTeam)
+  const away = same(name, game.awayTeam)
   if (home === away) return null // neither, or ambiguous - never guess
   return home ? 'home' : 'away'
 }
@@ -298,7 +306,7 @@ function evaluateStatMarket(/** @type {any} */ leg, /** @type {any} */ game, /**
       if (!f?.winner) return 'undetermined'
       const parts = selection.match(/^(.*?)\s+(?:by|via|-)\s+(.+)$/i)
       if (!parts) return 'undetermined'
-      if (!teamsMatch(parts[1], f.winner)) return 'lost'
+      if (!sameFighter(parts[1], f.winner)) return 'lost'
       const wantsDecision = /decision|points|\bdec\b/i.test(parts[2])
       if (f.decision) return wantsDecision ? 'won' : 'lost'
       if (wantsDecision) return 'lost'
@@ -467,7 +475,7 @@ export function evaluateLeg(leg, games, raceResults) {
   if (leg.market === '1X2' || leg.market === 'Moneyline') {
     const winner = homeScore > awayScore ? game.homeTeam : awayScore > homeScore ? game.awayTeam : 'Draw'
     if (winner === 'Draw') return leg.selection === 'Draw' ? 'won' : 'lost'
-    return teamsMatch(leg.selection, winner) ? 'won' : 'lost'
+    return (game.individual ? sameFighter : teamsMatch)(leg.selection, winner) ? 'won' : 'lost'
   }
 
   // Football's totals label always names the 2.5 line explicitly; the
