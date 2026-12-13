@@ -8,6 +8,7 @@
 // FixtureDetailPage/RaceDetailPage/FightDetailPage/GenericEventDetailPage's
 // own pick() already builds - toggleLeg() below doesn't know or care which
 // path a leg came from.
+import { dropFinished } from '../utils/liveStatus.js'
 import { fetchFixtures } from '../api/oddsClient.js'
 import { fetchRaces } from '../api/racingClient.js'
 import { fetchFights } from '../api/ufcClient.js'
@@ -36,10 +37,11 @@ export function groupByCompetition(items) {
 }
 
 export async function loadItemsForSport(sportKey) {
-  if (sportKey === 'football') return fetchFixtures()
-  if (sportKey === 'racing') return fetchRaces()
-  if (sportKey === 'ufc') return fetchFights()
-  return fetchEvents(sportKey)
+  // Games that have already finished (kickoff + the sport's typical length) are dropped: their result is public, so
+  // they must not be offered as a pick.
+  const items =
+    sportKey === 'football' ? await fetchFixtures() : sportKey === 'racing' ? await fetchRaces() : sportKey === 'ufc' ? await fetchFights() : await fetchEvents(sportKey)
+  return dropFinished(items, sportKey)
 }
 
 export function participantsFor(sportKey, item) {

@@ -9,7 +9,7 @@ import { GENERIC_SPORTS, SPORT_LABEL } from '../lib/sportsConfig.js'
 import { formatKickoff, formatCountdown } from '../utils/format.js'
 import { bestWithinFilter } from '../utils/oddsUtils.js'
 import { formatOdds } from '../utils/oddsFormat.js'
-import { isLive } from '../utils/liveStatus.js'
+import { isLive, dropFinished } from '../utils/liveStatus.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useOddsFormat } from '../context/OddsFormatContext.jsx'
 import { useOddsMovement, movementKey } from '../lib/oddsMemory.js'
@@ -198,7 +198,7 @@ export default function OddsListPage() {
 
   const bookmakerFilter = myBookiesOnly ? user?.bookmakerPrefs ?? [] : null
   const followedSet = useMemo(() => new Set(followedParticipants.map((p) => `${p.sport}::${p.name}`)), [followedParticipants])
-  const rawLoaded = itemsSport === sport ? items : null
+  const rawLoaded = itemsSport === sport ? dropFinished(items, sport) : null
   const rawLoadedResults = resultsSport === sport ? results : null
   const bySearch = filterBySearch(rawLoaded, search)
   const loaded =
@@ -215,7 +215,7 @@ export default function OddsListPage() {
     for (const s of SPORTS) {
       const list = crossSportCache[s.key]
       if (!list) continue
-      for (const item of filterBySearch(list, search)) {
+      for (const item of filterBySearch(dropFinished(list, s.key), search)) {
         if (myTeamsOnly && !participantNames(item, s.key).some((n) => followedSet.has(`${s.key}::${n}`))) continue
         all.push({ ...item, __sport: s.key })
       }

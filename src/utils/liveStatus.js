@@ -38,3 +38,11 @@ export function hasFinished(iso, sport) {
   const duration = (DURATION_MINUTES[sport] ?? 150) * 60000
   return now >= start + duration
 }
+
+// A game whose estimated duration has passed is over, and its result is public - so it shouldn't be offered as
+// something to pick (a 6-0 full-time shouldn't be a selectable "pick"). Keeps anything still to come or in progress
+// (isLive) and anything with no start time. Same estimate-not-verified caveat as hasFinished above.
+export function dropFinished(items, sport) {
+  if (!Array.isArray(items)) return items
+  return items.filter((item) => !hasFinished(item?.kickoff ?? item?.offTime, sport))
+}
