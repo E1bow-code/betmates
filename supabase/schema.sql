@@ -192,7 +192,9 @@ create policy "creator renames their group" on groups for update using (auth.uid
 -- and that may not be discoverable at all (a private group's whole point).
 -- security definer so it can read past the select policies above; the
 -- gate is knowing the real invite_code, not blanket table access - this
--- is the fix for groups being enumerable by any signed-in user.
+-- is the fix for groups being enumerable by any signed-in user. The code is
+-- matched EXACTLY (case-insensitive): an earlier ILIKE let a code of wildcards
+-- ('%' or '______') match any group's real code.
 create or replace function get_group_preview_by_code(_code text)
 returns groups
 language sql
@@ -200,7 +202,7 @@ security definer
 stable
 set search_path = public
 as $$
-  select * from groups where invite_code ilike _code limit 1;
+  select * from groups where lower(invite_code) = lower(btrim(_code)) limit 1;
 $$;
 grant execute on function get_group_preview_by_code(text) to authenticated;
 
@@ -221,7 +223,7 @@ as $$
 declare
   target groups;
 begin
-  select * into target from groups where invite_code ilike _code limit 1;
+  select * into target from groups where lower(invite_code) = lower(btrim(_code)) limit 1;
   if target.id is null then
     raise exception 'No group found with that invite code.';
   end if;
@@ -2078,11 +2080,12 @@ begin
   return _calls <= _max;
 end;
 $$;
--- authenticated only, NOT anon: the breaker is only ever called by a
--- signed-in client (coach.js / coachgpt.js reach it with a valid user token),
--- and granting anon would let an unauthenticated caller flood it to inflate the
--- daily tally and trip the breaker for everyone - a DoS on the LLM features.
-grant execute on function bump_llm_budget(integer, integer) to authenticated;
+-- service_role ONLY. The breaker is only ever called by a scheduled function with the service key
+-- (sage-propose.js), and Postgres grants EXECUTE to PUBLIC by default - so without the revoke below any
+-- signed-in (even anonymous) caller could flood it to inflate the daily tally and trip the breaker for
+-- everyone, a DoS on the LLM features. (The old comment said "authenticated only"; the live ACL also had PUBLIC.)
+revoke execute on function bump_llm_budget(integer, integer) from public, anon, authenticated;
+grant execute on function bump_llm_budget(integer, integer) to service_role;
 
 -- --- Coco: daily social-post proposals ------------------------------------
 -- netlify/functions/social-propose.js drafts a promo post from real Slipmates

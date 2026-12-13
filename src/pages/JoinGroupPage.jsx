@@ -4,6 +4,7 @@ import { analytics } from '../lib/analyticsClient.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import * as dataStore from '../lib/dataStore.js'
+import Avatar from '../components/Avatar.jsx'
 import { notifyGroup } from '../lib/notify.js'
 import { startGroupCheckout } from '../api/groupBillingClient.js'
 import { computeStats } from '../utils/trackerStats.js'
@@ -212,7 +213,10 @@ export default function JoinGroupPage() {
         <div className="paywall-card">
           <div className="paywall-owner-pitch">
             <span className="chip chip--pill chip--sm chip--outline-accent">Group invite</span>
-            <h2 style={{ margin: 0 }}>{group.name}</h2>
+            <div className="invite-banner-title">
+              <Avatar name={group.name} photoUrl={group.avatarUrl} size={48} />
+              <h2 style={{ margin: 0 }}>{group.name}</h2>
+            </div>
             <p className="hint">
               {count > 0
                 ? `${count} ${count === 1 ? 'mate is' : 'mates are'} already logging bets here. Join in and start comparing.`

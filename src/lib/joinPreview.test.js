@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { isLinkPreviewBot, isValidInviteCode, previewMeta, injectMeta, injectInvite, parseInvite } from './joinPreview.js'
+import { isLinkPreviewBot, isValidInviteCode, previewMeta, injectMeta, injectInvite, parseInvite, inviteMetaTag } from './joinPreview.js'
 import { readFileSync } from 'node:fs'
 
 test('isLinkPreviewBot recognises chat-app unfurlers but not people', () => {
@@ -49,7 +49,7 @@ test('injectInvite adds the group data as a meta tag and survives awkward names'
   // The tag round-trips through the browser's attribute decoding back to the original data.
   const content = out.match(/name="slipmates-invite" content="([^"]*)"/)[1]
     .replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
-  assert.deepEqual(parseInvite(content), { code: 'ABC123', name: 'A$&B "Lads" <b>', memberCount: 5 })
+  assert.deepEqual(parseInvite(content), { code: 'ABC123', name: 'A$&B "Lads" <b>', memberCount: 5, avatarUrl: null })
 })
 
 test('a group name with $ patterns cannot corrupt the page title', () => {
@@ -63,5 +63,37 @@ test('parseInvite rejects anything malformed', () => {
   assert.equal(parseInvite('{}'), null)
   assert.equal(parseInvite(JSON.stringify({ code: 'A', name: '' })), null)
   assert.equal(parseInvite(JSON.stringify({ code: 5, name: 'x' })), null)
-  assert.deepEqual(parseInvite(JSON.stringify({ code: 'A1B', name: 'Mates', memberCount: -3 })), { code: 'A1B', name: 'Mates', memberCount: 0 })
+  assert.deepEqual(parseInvite(JSON.stringify({ code: 'A1B', name: 'Mates', memberCount: -3 })), { code: 'A1B', name: 'Mates', memberCount: 0, avatarUrl: null })
+})
+
+// --- group logo in the link preview and invite banner ------------------------------------------------------------
+import { safeLogoUrl } from './joinPreview.js'
+
+const LOGO = 'https://jhhbhaonlvnmwkwwalbp.supabase.co/storage/v1/object/public/avatars/user-1/group-g1.png?v=1797000000000'
+
+test('only an https image from the project\'s own avatars bucket is ever used as a logo', () => {
+  assert.equal(safeLogoUrl(LOGO), LOGO)
+  assert.equal(safeLogoUrl('http://jhhbhaonlvnmwkwwalbp.supabase.co/storage/v1/object/public/avatars/a.png'), null)
+  assert.equal(safeLogoUrl('https://evil.example/storage/v1/object/public/avatars/a.png'), null)
+  assert.equal(safeLogoUrl('https://x.supabase.co/storage/v1/object/public/post-photos/a.png'), null)
+  assert.equal(safeLogoUrl('https://x.supabase.co/storage/v1/object/public/avatars/a.png"><script>'), null)
+  assert.equal(safeLogoUrl(null), null)
+})
+
+test('a group with a logo uses it as the preview picture; one without keeps the default card', () => {
+  const html = '<head><meta property="og:image" content="https://slipmates.co.uk/og-image.jpg" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta property="og:image:type" content="image/jpeg" /><meta name="twitter:image" content="https://slipmates.co.uk/og-image.jpg" /></head>'
+  const withLogo = injectMeta(html, previewMeta({ name: 'Quack Club', memberCount: 3, avatarUrl: LOGO }), 'https://x/join/ABC123')
+  assert.ok(withLogo.includes('property="og:image" content="' + LOGO.replace(/&/g, '&amp;') + '"'))
+  assert.ok(withLogo.includes('og:image:width" content="256"'))
+  const without = injectMeta(html, previewMeta({ name: 'Quack Club', memberCount: 3 }), 'https://x/join/ABC123')
+  assert.ok(without.includes('og-image.jpg'))
+  assert.ok(without.includes('og:image:width" content="1200"'))
+  assert.equal(previewMeta({ name: 'Q', avatarUrl: 'https://evil.example/a.png' }).image, undefined)
+})
+
+test('the invite data carries a safe logo through to the sign-up page', () => {
+  const tag = inviteMetaTag({ code: 'ABC123', name: 'Quack Club', memberCount: 3, avatarUrl: LOGO })
+  const content = tag.match(/content="([^"]*)"/)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&')
+  assert.equal(parseInvite(content).avatarUrl, LOGO)
+  assert.equal(parseInvite(JSON.stringify({ code: 'A', name: 'N', avatarUrl: 'javascript:alert(1)' })).avatarUrl, null)
 })

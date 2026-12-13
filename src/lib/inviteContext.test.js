@@ -8,7 +8,8 @@ test('readInviteFromPage reads the edge-function tag and ignores anything else',
   assert.deepEqual(readInviteFromPage(docWith(JSON.stringify({ code: 'ABC123', name: 'Sunday League', memberCount: 5 }))), {
     code: 'ABC123',
     name: 'Sunday League',
-    memberCount: 5
+    memberCount: 5,
+    avatarUrl: null
   })
   assert.equal(readInviteFromPage(docWith(null)), null)
   assert.equal(readInviteFromPage(docWith('garbage')), null)

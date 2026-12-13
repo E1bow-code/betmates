@@ -27,7 +27,7 @@ export default async (request, context) => {
     const key = Netlify.env.get('SUPABASE_SERVICE_ROLE_KEY')
     if (!base || !key) return
 
-    const lookup = await fetch(`${base}/rest/v1/groups?select=name,member_count&invite_code=ilike.${code}&limit=1`, {
+    const lookup = await fetch(`${base}/rest/v1/groups?select=name,member_count,avatar_url&invite_code=ilike.${code}&limit=1`, {
       headers: { apikey: key, Authorization: `Bearer ${key}` }
     })
     if (!lookup.ok) return
@@ -37,10 +37,10 @@ export default async (request, context) => {
     const page = await context.next()
     let html = await page.text()
     // Chat-app crawlers get the group's own link preview...
-    if (bot) html = injectMeta(html, previewMeta({ name: group.name, memberCount: group.member_count }), `${url.origin}${url.pathname}`)
+    if (bot) html = injectMeta(html, previewMeta({ name: group.name, memberCount: group.member_count, avatarUrl: group.avatar_url }), `${url.origin}${url.pathname}`)
     // ...and everyone (people included) gets the group's name and size as data, so the sign-up page can say
     // "You're invited to Sunday League" instead of the generic homepage.
-    const out = injectInvite(html, { code, name: group.name, memberCount: group.member_count })
+    const out = injectInvite(html, { code, name: group.name, memberCount: group.member_count, avatarUrl: group.avatar_url })
 
     const headers = new Headers(page.headers)
     headers.delete('content-length') // body changed size

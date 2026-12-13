@@ -29,13 +29,22 @@ function escapeHtml(text) {
     .replace(/'/g, '&#39;')
 }
 
-export function previewMeta({ name, memberCount }) {
+// A group's logo goes into a link preview and onto a page, and the group's creator can write that column to any string,
+// so only an https image in this project's own public avatars bucket is ever used.
+export function safeLogoUrl(url) {
+  const u = String(url ?? '')
+  return /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/avatars\/[A-Za-z0-9._/-]+(\?v=\d+)?$/.test(u) ? u : null
+}
+
+export function previewMeta({ name, memberCount, avatarUrl }) {
   const clean = String(name ?? '').trim().slice(0, 60) || 'a group'
   const n = Number(memberCount)
   const crowd = Number.isFinite(n) && n > 1 ? `${n} mates are in. ` : ''
+  const image = safeLogoUrl(avatarUrl)
   return {
     title: `Join ${clean} on Slipmates`,
-    description: `${crowd}Tap to join and see who's the best bettor in the group.`
+    description: `${crowd}Tap to join and see who's the best bettor in the group.`,
+    ...(image ? { image } : {})
   }
 }
 
@@ -49,8 +58,8 @@ function setMeta(html, attr, key, value) {
 // What the sign-up page needs to greet an invited friend by name: the group's name and size plus the
 // invite code (so the page can check it's the same one that was stashed). Carried in a plain <meta>
 // tag, which is data - never executed - so it needs no CSP change.
-export function inviteMetaTag({ code, name, memberCount }) {
-  const data = { code: String(code), name: String(name ?? '').trim().slice(0, 60), memberCount: Number(memberCount) || 0 }
+export function inviteMetaTag({ code, name, memberCount, avatarUrl }) {
+  const data = { code: String(code), name: String(name ?? '').trim().slice(0, 60), memberCount: Number(memberCount) || 0, avatarUrl: safeLogoUrl(avatarUrl) }
   return `<meta name="slipmates-invite" content="${escapeHtml(JSON.stringify(data))}" />`
 }
 
@@ -64,19 +73,28 @@ export function parseInvite(content) {
   try {
     const data = JSON.parse(content)
     if (!data || typeof data.code !== 'string' || typeof data.name !== 'string' || !data.name) return null
-    return { code: data.code, name: data.name.slice(0, 60), memberCount: Math.max(0, Number(data.memberCount) || 0) }
+    return { code: data.code, name: data.name.slice(0, 60), memberCount: Math.max(0, Number(data.memberCount) || 0), avatarUrl: safeLogoUrl(data.avatarUrl) }
   } catch {
     return null
   }
 }
 
-export function injectMeta(html, { title, description }, url) {
+export function injectMeta(html, { title, description, image }, url) {
   let out = html
   out = setMeta(out, 'property', 'og:title', title)
   out = setMeta(out, 'property', 'og:description', description)
   out = setMeta(out, 'property', 'og:url', url)
   out = setMeta(out, 'name', 'twitter:title', title)
   out = setMeta(out, 'name', 'twitter:description', description)
+  // The group's own logo as the preview picture, when it has one (otherwise the default card stays).
+  if (image) {
+    out = setMeta(out, 'property', 'og:image', image)
+    out = setMeta(out, 'name', 'twitter:image', image)
+    // The default tags describe the 1200x630 JPEG; a group logo is a 256px square PNG.
+    out = setMeta(out, 'property', 'og:image:width', '256')
+    out = setMeta(out, 'property', 'og:image:height', '256')
+    out = setMeta(out, 'property', 'og:image:type', 'image/png')
+  }
   out = out.replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(title)}</title>`)
   return out
 }
