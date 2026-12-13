@@ -170,3 +170,10 @@ test('how slips shorten club names still finds the game', () => {
   assert.equal(draw('Wolves v Nottm Forest', g('Wolverhampton Wanderers', 'Nottingham Forest')), 'won')
   assert.equal(draw('Man City v Chelsea', g('Manchester United', 'Chelsea')), 'undetermined') // not that game
 })
+
+test('a team to score first is judged by the side, never as if it were a player', () => {
+  assert.equal(evaluateLeg(leg(como, 'Team to Score First', 'Bologna'), serieA), 'won') // Ferguson, 31'
+  assert.equal(evaluateLeg(leg(como, 'Team to Score First', 'Como'), serieA), 'lost')
+  assert.equal(evaluateLeg(leg(como, 'Team to Score Last', 'Como'), serieA), 'won')
+  assert.equal(evaluateLeg(leg(lecce, 'First Team to Score', 'Lecce'), serieA), 'lost')
+})

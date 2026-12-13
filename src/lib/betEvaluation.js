@@ -382,6 +382,18 @@ function evaluateStatMarket(/** @type {any} */ leg, /** @type {any} */ game, /**
     const none = /^no (goal ?scorer|scorer)|^no goals?$|^none\b/i.test(selection.trim())
     const kindFirst = /first/.test(low)
     const kindLast = /last/.test(low)
+    // "Team to score first" / "Arsenal to score anytime": the pick is a side, not a player. An own goal counts for
+    // the side it was credited to.
+    const pickedSide = who && !none ? teamIn(who) : null
+    if (pickedSide || /\bteam\b/.test(m)) {
+      if (!pickedSide || !complete) return 'undetermined'
+      const goals = stats.goals.filter((/** @type {any} */ g) => g.side)
+      if (kindFirst || kindLast) {
+        if (!goals.length) return 'lost'
+        return (kindFirst ? goals[0] : goals[goals.length - 1]).side === pickedSide ? 'won' : 'lost'
+      }
+      return goals.some((/** @type {any} */ g) => g.side === pickedSide) ? 'won' : 'lost'
+    }
     const need = /hat[- ]?trick/.test(low) ? 3 : /brace|2 or more|two or more|2\+/.test(low) ? 2 : 1
     if (kindFirst || kindLast) {
       if (!complete) return 'undetermined'
