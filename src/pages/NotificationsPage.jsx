@@ -9,7 +9,7 @@ import { formatOdds } from '../utils/oddsFormat.js'
 import EmptyState from '../components/EmptyState.jsx'
 import SportHeroBanner from '../components/SportHeroBanner.jsx'
 import UserLink from '../components/UserLink.jsx'
-import { REACTION_EMOJIS, VOTE_OPTIONS } from '../components/BetCard.jsx'
+import { REACTION_EMOJIS, REACTION_SHORT, VOTE_OPTIONS } from '../components/BetCard.jsx'
 import { BellIcon, CommentIcon, CheckIcon, XIcon, MinusIcon } from '../components/icons/Icons.jsx'
 
 const SETTLED_ICON = { won: CheckIcon, lost: XIcon, void: MinusIcon }
@@ -18,7 +18,7 @@ const SETTLED_ICON = { won: CheckIcon, lost: XIcon, void: MinusIcon }
 // title uses - kept in one place (REACTION_EMOJIS/VOTE_OPTIONS are exported
 // from there) so the two can't silently drift on what counts as a vote.
 function reactionVerb(emoji) {
-  if (REACTION_EMOJIS.includes(emoji)) return `reacted ${emoji} to`
+  if (REACTION_EMOJIS.includes(emoji)) return `reacted ${emoji} ${REACTION_SHORT[emoji]} to`
   const label = VOTE_OPTIONS.find((o) => o.key === emoji)?.label ?? emoji
   return `voted "${label}" on`
 }

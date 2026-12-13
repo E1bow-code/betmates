@@ -25,12 +25,9 @@ import LiveScoreTag from './LiveScoreTag.jsx'
 import { useLiveScores } from '../lib/liveScores.js'
 import FixtureChatSheet from './FixtureChatSheet.jsx'
 import MatchupBanner from './MatchupBanner.jsx'
+import { popularTier } from '../utils/popularBet.js'
 import {
   FlameIcon,
-  UnsureFaceIcon,
-  ThumbsUpIcon,
-  LaughFaceIcon,
-  MoneyIcon,
   CommentIcon,
   HorseIcon,
   FootballIcon,
@@ -62,12 +59,12 @@ const POST_TAG_ICON = {
 // touching the data model.
 // Exported so NotificationsPage.jsx's "reacted" notification text can
 // share these labels instead of redeclaring its own copy that could drift.
-export const REACTION_EMOJIS = ['🔥', '👍', '😂', '😬', '💰']
-export const REACTION_LABEL = { '🔥': 'fire', '👍': 'thumbs up', '😂': 'laughing', '😬': 'grimace', '💰': 'money' }
-// The word shown next to each icon - the icons alone (a flame, a face with gritted teeth, a stack of coins) weren't
-// self-explanatory. Short on purpose so five of them fit a phone row.
-export const REACTION_SHORT = { '🔥': 'Hot', '👍': 'Nice', '😂': 'Funny', '😬': 'Ouch', '💰': 'Banker' }
-const REACTION_ICON = { '🔥': FlameIcon, '👍': ThumbsUpIcon, '😂': LaughFaceIcon, '😬': UnsureFaceIcon, '💰': MoneyIcon }
+// Ordered from "I'm on it" to "no way", then the two just-for-fun ones. (The old flame, thumbs-up and money reactions are gone:
+// the flame is now automatic - see popularBet.js - and rows left under the old emoji are simply no longer counted.)
+export const REACTION_EMOJIS = ['💯', '🤔', '👎', '😂', '😬']
+export const REACTION_LABEL = { '💯': 'definitely coming in', '🤔': 'maybe', '👎': 'no chance', '😂': 'laughing', '😬': 'grimace' }
+// The word shown under each emoji so nobody has to guess what a face means. Short on purpose so five fit a phone row.
+export const REACTION_SHORT = { '💯': 'Defo', '🤔': 'Maybe', '👎': 'No chance', '😂': 'Funny', '😬': 'Ouch' }
 export const VOTE_OPTIONS = [
   { key: 'lock_in', label: 'Lock in' },
   { key: 'not_sure', label: 'Not sure' },
@@ -471,14 +468,20 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
                     navy-tinted band that frames the matchup and colours the card. */}
                 <div className="bet-card-event-strip">
                   <span className="bet-card-ticket-tag">{post.marketType}</span>
-                  <span className={`chip chip--pill chip--sm chip--outline bet-status-pill status-${status}`}>{STATUS_LABEL[status]}</span>
+                  <span className="bet-card-ticket-flags">
+                    <PopularFlame tier={popularTier(copyCount)} copies={copyCount} />
+                    <span className={`chip chip--pill chip--sm chip--outline bet-status-pill status-${status}`}>{STATUS_LABEL[status]}</span>
+                  </span>
                 </div>
                 <MatchupBanner sport={selections[0].sport} {...matchup} winner={matchupWinner} picked={selections[0].selection} />
               </>
             ) : (
               <div className="bet-card-ticket-header">
                 <span className="bet-card-ticket-tag">{post.marketType}</span>
-                <span className={`chip chip--pill chip--sm chip--outline bet-status-pill status-${status}`}>{STATUS_LABEL[status]}</span>
+                <span className="bet-card-ticket-flags">
+                  <PopularFlame tier={popularTier(copyCount)} copies={copyCount} />
+                  <span className={`chip chip--pill chip--sm chip--outline bet-status-pill status-${status}`}>{STATUS_LABEL[status]}</span>
+                </span>
               </div>
             )}
 
@@ -563,7 +566,6 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
         ) : (
           <div className={live ? 'reaction-row reaction-row-live' : 'reaction-row'}>
             {summariseReactions(reactions, REACTION_EMOJIS, user.id).map(({ emoji, count, mine }) => {
-              const Icon = REACTION_ICON[emoji]
               return (
                 <button
                   key={emoji}
@@ -572,7 +574,9 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
                   aria-label={`${mine ? 'Remove' : 'React with'} ${REACTION_SHORT[emoji]}${count > 0 ? ` · ${count}` : ''}`}
                   aria-pressed={mine}
                 >
-                  <Icon />
+                  <span className="reaction-emoji" aria-hidden="true">
+                    {emoji}
+                  </span>
                   <span className="reaction-label">
                     {REACTION_SHORT[emoji]}
                     {count > 0 && ` ${count}`}
@@ -588,10 +592,9 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
             {summariseReactions(reactions, REACTION_EMOJIS, user.id)
               .filter((s) => s.count > 0)
               .map(({ emoji, userIds }) => {
-                const Icon = REACTION_ICON[emoji]
                 return (
                   <span key={emoji} className="reaction-names-group">
-                    <Icon /> <span className="reaction-label">{REACTION_SHORT[emoji]}</span>{' '}
+                    <span aria-hidden="true">{emoji}</span> <span className="reaction-label">{REACTION_SHORT[emoji]}</span>{' '}
                     {userIds.map((uid, i) => (
                       <span key={uid ?? i}>
                         <UserLink id={uid} displayName={resolveName(uid)} />
@@ -687,5 +690,16 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
         </div>
       )}
     </div>
+  )
+}
+
+// The corner flame on a bet lots of mates have copied. One flame for popular, two for a hot pick; the title says how many.
+function PopularFlame({ tier, copies }) {
+  if (!tier) return null
+  return (
+    <span className={`bet-card-flame bet-card-flame--${tier.level}`} title={`Copied ${copies} times`}>
+      <span aria-hidden="true">{tier.level === 2 ? '🔥🔥' : '🔥'}</span> {tier.label}
+      <span className="sr-only"> - copied {copies} times</span>
+    </span>
   )
 }
