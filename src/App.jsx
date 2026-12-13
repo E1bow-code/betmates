@@ -16,6 +16,8 @@ import MoreMenu from './components/MoreMenu.jsx'
 import AppHeader from './components/AppHeader.jsx'
 import RouteTitle from './components/RouteTitle.jsx'
 import InstallGuideBanner from './components/InstallGuideBanner.jsx'
+import CupBanner from './components/CupBanner.jsx'
+import CupToastBridge from './components/CupToastBridge.jsx'
 import RealityCheck from './components/RealityCheck.jsx'
 import BetSlipBar from './components/BetSlipBar.jsx'
 import SlipBarSpacer from './components/SlipBarSpacer.jsx'
@@ -59,6 +61,7 @@ const AdminReportsPage = lazy(() => import('./pages/AdminReportsPage.jsx'))
 const AdminErrorLogsPage = lazy(() => import('./pages/AdminErrorLogsPage.jsx'))
 const AdminSuggestionsPage = lazy(() => import('./pages/AdminSuggestionsPage.jsx'))
 const TipsterKitPage = lazy(() => import('./pages/TipsterKitPage.jsx'))
+const CupPage = lazy(() => import('./pages/CupPage.jsx'))
 const AdminAnalyticsPage = lazy(() => import('./pages/AdminAnalyticsPage.jsx'))
 const AgentHqPage = lazy(() => import('./pages/AgentHqPage.jsx'))
 const DirectMessagePage = lazy(() => import('./pages/DirectMessagePage.jsx'))
@@ -398,6 +401,8 @@ function Shell() {
           <div className="app-content">
             <AppHeader />
             <InstallGuideBanner />
+            <CupBanner />
+            <CupToastBridge />
             <Suspense fallback={<div className="loading">Loading…</div>}>
               {/* Keyed by pathname so React remounts this wrapper - and
                   replays its CSS mount animation - on every navigation,
@@ -433,6 +438,7 @@ function Shell() {
                   <Route path="/admin/errors" element={<AdminErrorLogsPage />} />
                   <Route path="/admin/suggestions" element={<AdminSuggestionsPage />} />
                   <Route path="/kit" element={<TipsterKitPage />} />
+                  <Route path="/cup" element={<CupPage />} />
                   <Route path="/admin/analytics" element={<AdminAnalyticsPage />} />
                   <Route path="/admin/agents" element={<AgentHqPage />} />
                   <Route path="/u/:code" element={<PublicProfilePage />} />

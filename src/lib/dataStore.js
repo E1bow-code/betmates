@@ -12,6 +12,7 @@ import * as local from './localBackend.js'
 import { shouldSkipErrorLog } from './errorLogThrottle.js'
 import { closingLinesFromSnapshots } from '../utils/clv.js'
 import { freezesGranted, computeStreakTransition } from '../utils/dailyStreak.js'
+import { CUPS, cupIsOpen } from './cup.js'
 
 // Raw Postgrest rows are untyped (no generated Database types - see
 // supabase/schema.sql) - these describe the shape each map* function below
@@ -1179,6 +1180,7 @@ export async function createBetPost(post) {
     .single()
   if (error) throw error
   bumpDailyStreak(post.userId)
+  autoEnterCup(post.selections)
   return mapBetPost(data)
 }
 
@@ -1784,6 +1786,7 @@ export async function addManualEntry(entry) {
     .single()
   if (error) throw error
   bumpDailyStreak(entry.userId)
+  autoEnterCup(entry.selections)
   return mapManualEntry(data)
 }
 
@@ -2807,6 +2810,107 @@ export async function listSuggestions() {
 export async function deleteSuggestion(id) {
   if (!isSupabaseConfigured) return local.deleteSuggestion(id)
   await supabase.from('suggestions').delete().eq('id', id)
+}
+
+
+// --- The Slipmates Cup (src/lib/cup.js) -----------------------------------------------------------------------
+// A public, free leaderboard that only counts picks the SERVER has verified. The browser can't write cup_entries
+// at all (no RLS write policy); it just forwards the legs of a bet someone logged to /api/cup-enter, which
+// re-derives fixture, kickoff and price from the odds feed. Needs a real (Supabase) account - local demo mode
+// has no server to check against.
+
+const cupJoinedKey = (/** @type {string} */ cupKey) => `slipmates.cup.${cupKey}.joined`
+
+/** Has this device opted in to auto-entering logged football bets in the cup? @param {string} cupKey */
+export function hasJoinedCup(cupKey) {
+  try {
+    return localStorage.getItem(cupJoinedKey(cupKey)) === '1'
+  } catch {
+    return false
+  }
+}
+
+/** @param {string} cupKey @param {boolean} joined */
+export function setJoinedCup(cupKey, joined) {
+  try {
+    if (joined) localStorage.setItem(cupJoinedKey(cupKey), '1')
+    else localStorage.removeItem(cupJoinedKey(cupKey))
+  } catch {
+    /* private mode: the flag just doesn't stick */
+  }
+}
+
+/**
+ * Ask the server to check these bet legs and record the ones that stand up as cup picks.
+ * @param {{cup: string, legs: any[], source?: 'logged'|'scanned'}} input
+ * @returns {Promise<{results: Array<{ok: boolean, reason?: string, event?: string}>}>}
+ */
+export async function enterCup({ cup, legs, source = 'logged' }) {
+  if (!isSupabaseConfigured) return { results: [{ ok: false, reason: 'The Cup needs a Slipmates account (it is checked on our server).' }] }
+  const { data } = await supabase.auth.getSession()
+  const accessToken = data.session?.access_token
+  if (!accessToken) throw new Error('Sign in to enter the cup.')
+  const res = await fetch('/api/cup-enter', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ accessToken, cup, legs, source })
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(body.error || 'Could not enter the cup.')
+  return body
+}
+
+/**
+ * Runs after a bet is logged: if this device has joined the cup, offer its football legs for checking. Never
+ * throws and never blocks logging - a bet is saved whether or not the cup takes it. Reports back through a window
+ * event so a toast can say what counted (see CupToastBridge).
+ * @param {any[]|undefined} selections
+ */
+function autoEnterCup(selections) {
+  if (typeof window === 'undefined' || !Array.isArray(selections) || !selections.length) return
+  const cup = CUPS.find((c) => cupIsOpen(c) && hasJoinedCup(c.key))
+  if (!cup) return
+  const legs = selections
+    .filter((l) => (l.sport ?? 'football') === 'football')
+    .map((l) => ({ event: l.event, market: l.market, selection: l.selection, eventId: l.eventId ?? null, sport: l.sport ?? 'football' }))
+  if (!legs.length) return
+  enterCup({ cup: cup.key, legs })
+    .then((r) => window.dispatchEvent(new CustomEvent('slipmates:cup', { detail: { cup: cup.name, results: r.results } })))
+    .catch(() => {})
+}
+
+/**
+ * Everyone's picks for a cup, with display names, for the public board and "my picks".
+ * @param {string} cupKey
+ * @returns {Promise<{entries: Array<{id: string, userId: string, event: string, selection: string, price: number, status: 'open'|'won'|'lost'|'void', kickoff: string, enteredAt: string}>, names: Record<string, string>}>}
+ */
+export async function listCupEntries(cupKey) {
+  if (!isSupabaseConfigured) return { entries: [], names: {} }
+  const { data, error } = await supabase
+    .from('cup_entries')
+    .select('id, user_id, event, selection, price, status, kickoff, entered_at')
+    .eq('cup', cupKey)
+    .order('entered_at', { ascending: false })
+    .limit(5000)
+  if (error) throw error
+  const entries = (data ?? []).map((r) => ({
+    id: r.id,
+    userId: r.user_id,
+    event: r.event,
+    selection: r.selection,
+    price: Number(r.price),
+    status: r.status,
+    kickoff: r.kickoff,
+    enteredAt: r.entered_at
+  }))
+  const ids = [...new Set(entries.map((e) => e.userId))]
+  /** @type {Record<string, string>} */
+  const names = {}
+  if (ids.length) {
+    const { data: profs } = await supabase.from('profiles').select('id, display_name').in('id', ids)
+    for (const p of profs ?? []) names[p.id] = p.display_name
+  }
+  return { entries, names }
 }
 
 /** @returns {Promise<ErrorLog[]>} */

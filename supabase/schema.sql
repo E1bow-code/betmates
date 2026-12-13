@@ -1240,6 +1240,35 @@ create trigger guard_suggestions_rate_on_insert
   before insert on suggestions
   for each row execute function guard_suggestions_rate();
 
+-- --- The Slipmates Cup (src/lib/cup.js) -------------------------------------------------------------------------
+-- A public, free leaderboard that only counts picks the SERVER has checked: netlify/functions/cup-enter.js re-derives
+-- the fixture, kickoff and price from the odds feed (never from what the player typed), stamps entered_at with the
+-- database clock, and records a flat 1-unit pick. There are deliberately NO insert/update/delete policies: clients can
+-- only read; only the service-role key (that function, and cup-settle.js) can write. So a player cannot backdate a
+-- pick, pick after kickoff, or set their own price or result.
+create table if not exists cup_entries (
+  id uuid primary key default gen_random_uuid(),
+  cup text not null,
+  user_id uuid not null references profiles(id) on delete cascade,
+  fixture_id text not null,
+  event text not null,
+  kickoff timestamptz not null,
+  market text not null default '1X2',
+  selection text not null,
+  price numeric not null check (price > 1),
+  source text not null default 'logged' check (source in ('logged', 'scanned')),
+  status text not null default 'open' check (status in ('open', 'won', 'lost', 'void')),
+  entered_at timestamptz not null default now(),
+  settled_at timestamptz,
+  unique (cup, user_id, fixture_id, market)
+);
+
+create index if not exists cup_entries_cup_idx on cup_entries (cup, user_id);
+
+alter table cup_entries enable row level security;
+
+create policy "anyone can read cup entries" on cup_entries for select using (true);
+
 -- --- Realtime ----------------------------------------------------------
 -- Live updates for chat/feed/unread-badges (src/lib/dataStore.js's
 -- subscribeX functions) - postgres_changes only fires for tables in this
