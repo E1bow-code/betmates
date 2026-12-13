@@ -419,6 +419,25 @@ export function renameGroup(groupId, name) {
   return delay(group ? withMemberCount(db, group) : null)
 }
 
+/** @param {string} groupId @param {string} userId @param {Blob|null} logo @returns {Promise<Group|null>} */
+export function setGroupAvatar(groupId, userId, logo) {
+  const db = readDb()
+  const group = db.groups.find((g) => g.id === groupId)
+  if (!group || group.createdBy !== userId) return Promise.reject(new Error('Only the group admin can change the logo.'))
+  const finish = (/** @type {string|null} */ url) => {
+    group.avatarUrl = url
+    writeDb(db)
+    return withMemberCount(db, group)
+  }
+  if (!logo) return delay(finish(null))
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(finish(/** @type {string} */ (reader.result)))
+    reader.onerror = () => reject(new Error("Couldn't read that image."))
+    reader.readAsDataURL(logo)
+  })
+}
+
 /** @param {string} groupId @param {boolean} isDiscoverable @returns {Promise<Group|null>} */
 export function setGroupDiscoverable(groupId, isDiscoverable) {
   const db = readDb()

@@ -5544,3 +5544,8 @@ a.btn,
 .kit-caption p { margin: var(--space-4) 0 var(--space-6); white-space: pre-line; font-size: var(--text-sm); }
 .kit-sources { list-style: none; margin: var(--space-6) 0 0; padding: 0; display: grid; gap: var(--space-4); }
 .kit-sources li { display: flex; justify-content: space-between; padding: var(--space-6) var(--space-12); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
+
+/* Group logo: the admin's avatar next to the group name, and its row in Settings. */
+.group-title { display: flex; align-items: center; gap: var(--space-12); min-width: 0; }
+.group-title h1 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.group-logo-actions { align-items: center; }

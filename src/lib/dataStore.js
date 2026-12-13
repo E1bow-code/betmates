@@ -54,6 +54,7 @@ import { freezesGranted, computeStreakTransition } from '../utils/dailyStreak.js
  * @property {string} priceCurrency
  * @property {string|null} stripeConnectAccountId
  * @property {boolean} stripeConnectChargesEnabled
+ * @property {string|null} [avatarUrl] the group's logo, if its admin set one
  */
 /**
  * @typedef {object} BetPost
@@ -235,7 +236,8 @@ function mapGroup(row) {
     priceAmount: row.price_amount ?? null,
     priceCurrency: row.price_currency ?? 'gbp',
     stripeConnectAccountId: row.stripe_connect_account_id ?? null,
-    stripeConnectChargesEnabled: row.stripe_connect_charges_enabled ?? false
+    stripeConnectChargesEnabled: row.stripe_connect_charges_enabled ?? false,
+    avatarUrl: row.avatar_url ?? null
   }
 }
 
@@ -651,6 +653,30 @@ export async function renameGroup(groupId, name) {
   if (!isSupabaseConfigured) return local.renameGroup(groupId, name)
   const { data, error } = await supabase.from('groups').update({ name }).eq('id', groupId).select().single()
   if (error) throw error
+  return mapGroup(data)
+}
+
+/**
+ * Sets (or, with null, removes) a group's logo. Gated to the group's creator twice over: RLS lets only the creator update the
+ * groups row, and the file goes in the creator's own folder of the avatars bucket (the same prefix rule profile photos use),
+ * so no new storage policy is needed. Needs groups.avatar_url (schema.sql); without it the update fails and says so.
+ * @param {string} groupId @param {string} userId @param {Blob|null} logo @returns {Promise<Group|null>}
+ */
+export async function setGroupAvatar(groupId, userId, logo) {
+  if (!isSupabaseConfigured) return local.setGroupAvatar(groupId, userId, logo)
+  let url = null
+  if (logo) {
+    assertUploadAllowed(logo, 2 * 1024 * 1024, ['image/png'], 'Logo')
+    const path = `${userId}/group-${groupId}.png`
+    const { error: uploadError } = await supabase.storage.from('avatars').upload(path, logo, { upsert: true, contentType: 'image/png' })
+    if (uploadError) throw uploadError
+    url = `${supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl}?v=${Date.now()}` // cache-bust so a change shows at once
+  }
+  const { data, error } = await supabase.from('groups').update({ avatar_url: url }).eq('id', groupId).select().single()
+  if (error) {
+    if (/avatar_url/.test(error.message ?? '')) throw new Error("Group logos aren't switched on yet - they need a one-time update on our side.")
+    throw error
+  }
   return mapGroup(data)
 }
 

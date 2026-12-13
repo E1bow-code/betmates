@@ -33,7 +33,8 @@ import CollapsibleSection from '../components/CollapsibleSection.jsx'
 import { startConnectOnboarding } from '../api/groupBillingClient.js'
 import { computeGroupEarnings } from '../utils/groupEarnings.js'
 import { groupSubscribersToCsv, downloadCsv } from '../lib/csvExport.js'
-import { CommentIcon } from '../components/icons/Icons.jsx'
+import { CommentIcon, PencilIcon } from '../components/icons/Icons.jsx'
+import { toSquareLogo } from '../lib/squareImage.js'
 
 const EXTRAS_EXPANDED_KEY = 'betmates:groupExtrasExpanded'
 
@@ -146,6 +147,35 @@ export default function GroupFeedPage() {
   }
 
   const isCreator = group?.createdBy === user.id
+
+  // The admin's group logo: cropped to a small square in the browser, then stored on the group (dataStore.setGroupAvatar).
+  const [logoBusy, setLogoBusy] = useState(false)
+  const [logoError, setLogoError] = useState(null)
+  async function handleLogoChange(e) {
+    const file = e.target.files?.[0]
+    e.target.value = '' // lets picking the same file again re-fire onChange
+    if (!file) return
+    setLogoBusy(true)
+    setLogoError(null)
+    try {
+      setGroup(await dataStore.setGroupAvatar(id, user.id, await toSquareLogo(file)))
+    } catch (err) {
+      setLogoError(err.message)
+    } finally {
+      setLogoBusy(false)
+    }
+  }
+  async function handleLogoRemove() {
+    setLogoBusy(true)
+    setLogoError(null)
+    try {
+      setGroup(await dataStore.setGroupAvatar(id, user.id, null))
+    } catch (err) {
+      setLogoError(err.message)
+    } finally {
+      setLogoBusy(false)
+    }
+  }
 
   useEffect(() => {
     if (isCreator && group?.priceAmount) dataStore.listGroupSubscribers(id).then(setSubscribers)
@@ -320,7 +350,21 @@ export default function GroupFeedPage() {
         <Link to="/groups" className="back">
           &larr; Groups
         </Link>
-        <h1>{group?.name ?? 'Group'}</h1>
+        <div className="group-title">
+          {group &&
+            (isCreator ? (
+              <label className="avatar-upload" title="Change group logo">
+                <Avatar name={group.name} photoUrl={group.avatarUrl} size={48} />
+                <span className="avatar-upload-badge" aria-hidden="true">
+                  {logoBusy ? '…' : <PencilIcon width={11} height={11} />}
+                </span>
+                <input type="file" accept="image/*" onChange={handleLogoChange} disabled={logoBusy} aria-label="Change group logo" hidden />
+              </label>
+            ) : (
+              <Avatar name={group.name} photoUrl={group.avatarUrl} size={48} />
+            ))}
+          <h1>{group?.name ?? 'Group'}</h1>
+        </div>
         {group && (
           <div className="group-invite-tag">
             <span>
@@ -531,6 +575,19 @@ export default function GroupFeedPage() {
 
       {tab === 'settings' && isCreator && (
         <div>
+          <div className="group-actions group-logo-actions">
+            <Avatar name={group?.name ?? 'Group'} photoUrl={group?.avatarUrl} size={40} />
+            <label className="btn btn-secondary btn-small">
+              {logoBusy ? 'Saving…' : group?.avatarUrl ? 'Change logo' : 'Add a logo'}
+              <input type="file" accept="image/*" onChange={handleLogoChange} disabled={logoBusy} hidden />
+            </label>
+            {group?.avatarUrl && (
+              <button type="button" className="btn btn-ghost btn-small" onClick={handleLogoRemove} disabled={logoBusy}>
+                Remove logo
+              </button>
+            )}
+          </div>
+          {logoError && <div className="auth-error">{logoError}</div>}
           <div className="group-actions">
             {renaming ? (
               <form className="chat-input-row" onSubmit={handleRename}>

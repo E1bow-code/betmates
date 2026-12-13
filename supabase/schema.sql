@@ -2270,3 +2270,11 @@ create trigger guard_started_bets_trigger
 -- retries the insert without it), it just means no per-channel counts until it is applied. Plain text, allowlist-shaped
 -- by the client (a-z, 0-9, _ and -, up to 24 chars); nothing reads it for access control.
 alter table profiles add column if not exists signup_source text;
+
+
+-- --- Group logos --------------------------------------------------------------------------------------------------
+-- A group's admin (its creator) can set a logo. The image lives in the existing public 'avatars' bucket, inside the
+-- creator's own folder (<uid>/group-<groupId>.png), so the existing avatar storage policies already cover it. The
+-- existing "creator renames their group" update policy on groups covers writing this column. Optional: without the
+-- column the app works as before and the "change logo" action says logos aren't switched on yet.
+alter table groups add column if not exists avatar_url text;

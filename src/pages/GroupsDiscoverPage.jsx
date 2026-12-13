@@ -1,3 +1,4 @@
+import Avatar from '../components/Avatar.jsx'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -105,6 +106,7 @@ export default function GroupsDiscoverPage() {
         <div className="discover-group-list">
           {filtered.map((g) => (
             <div key={g.id} className="discover-group-row">
+              <Avatar name={g.name} photoUrl={g.avatarUrl} size={36} />
               <div className="discover-group-row-main">
                 <div className="discover-group-row-name">
                   {g.name}

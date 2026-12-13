@@ -102,7 +102,7 @@ export default function GroupsHomePage() {
         <div className="group-chip-row">
           {groups.map((g) => (
             <Link key={g.id} to={`/groups/${g.id}`} className="group-card">
-              <Avatar name={g.name} size={40} />
+              <Avatar name={g.name} photoUrl={g.avatarUrl} size={40} />
               <span className="group-card-name">{g.name}</span>
               <span className="group-card-meta">
                 {g.memberCount} member{g.memberCount === 1 ? '' : 's'}
