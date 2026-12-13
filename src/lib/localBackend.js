@@ -31,7 +31,7 @@ import { shouldSkipErrorLog } from './errorLogThrottle.js'
 /** @typedef {import('./dataStore.js').AdminAnalytics} AdminAnalytics */
 /**
  * @typedef {object} Db
- * @property {(Profile & {referredBy: string|null})[]} users
+ * @property {(Profile & {referredBy: string|null, signupSource?: string|null})[]} users
  * @property {Group[]} groups
  * @property {{groupId: string, userId: string, joinedAt: string}[]} groupMembers
  * @property {BetPost[]} betPosts
@@ -176,10 +176,10 @@ function removeDemoContent(db) {
 }
 
 /**
- * @param {{email: string, displayName: string, dob: string, referredByCode?: string|null}} params
+ * @param {{email: string, displayName: string, dob: string, referredByCode?: string|null, signupSource?: string|null}} params
  * @returns {Promise<Profile>}
  */
-export function signUp({ email, displayName, dob, referredByCode }) {
+export function signUp({ email, displayName, dob, referredByCode, signupSource }) {
   const age = ageFromDob(dob)
   if (age < 18) return Promise.reject(new Error('You must be 18 or older to use Slipmates.'))
 
@@ -211,7 +211,8 @@ export function signUp({ email, displayName, dob, referredByCode }) {
     selfExclusionUntil: null,
     isPremium: false,
     premiumUntil: null,
-    referredBy: referrer?.id ?? null
+    referredBy: referrer?.id ?? null,
+    signupSource: signupSource ?? null
   }
   db.users.push(user)
   writeDb(db)
@@ -1206,6 +1207,15 @@ export function uploadAvatar(userId, file) {
     reader.onerror = () => reject(new Error('Could not read that file.'))
     reader.readAsDataURL(file)
   })
+}
+
+/** @param {string} userId @returns {Promise<{total: number, bySource: Record<string, number>}>} */
+export function referralBreakdown(userId) {
+  const referred = readDb().users.filter((u) => u.referredBy === userId)
+  /** @type {Record<string, number>} */
+  const bySource = {}
+  for (const u of referred) if (u.signupSource) bySource[u.signupSource] = (bySource[u.signupSource] ?? 0) + 1
+  return delay({ total: referred.length, bySource })
 }
 
 /** @param {string} userId @returns {Promise<number>} */

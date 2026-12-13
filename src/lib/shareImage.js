@@ -1209,3 +1209,118 @@ export async function shareChallengeInviteImage({ name, statLabel, statValue, co
   URL.revokeObjectURL(link.href)
   return 'downloaded'
 }
+
+// A "join my league" card sized for TikTok / Reels / Stories (9:16) or a feed post (4:5) - the creator kit's
+// headline asset (TipsterKitPage). Flat navy and gold like the logo, no effects. Unlike the cards above this one is
+// drawn at its real pixel size (1080 wide) because it's posted straight to a platform rather than a chat bubble.
+const LEAGUE_FORMATS = { story: { height: 1920, file: 'slipmates-league-story.png' }, post: { height: 1350, file: 'slipmates-league-post.png' } }
+
+function loadImage(src) {
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = () => resolve(null) // the card still renders without the mark
+    img.src = src
+  })
+}
+
+export async function renderLeagueCardImage({ league, inviter, code, linkText, format = 'story' }) {
+  const spec = LEAGUE_FORMATS[format] ?? LEAGUE_FORMATS.story
+  const W = 1080
+  const H = spec.height
+  const pad = 90
+  await document.fonts?.ready
+  const logo = await loadImage('/favicon.svg')
+
+  const canvas = document.createElement('canvas')
+  canvas.width = W
+  canvas.height = H
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = COLORS.bg
+  ctx.fillRect(0, 0, W, H)
+
+  // A story has ~570px more to spend than a post: give most of it to the top, where the thumb-safe zone starts.
+  const extra = H - 1350
+  let y = pad + extra * 0.35
+
+  if (logo) ctx.drawImage(logo, pad, y, 120, 120)
+  ctx.textBaseline = 'alphabetic'
+  ctx.font = '900 78px "Big Shoulders Display", sans-serif'
+  ctx.fillStyle = COLORS.text
+  ctx.fillText('SLIP', pad + 150, y + 92)
+  ctx.fillStyle = COLORS.accent
+  ctx.fillText('MATES', pad + 150 + ctx.measureText('SLIP').width, y + 92)
+  y += 120 + 70 + extra * 0.1
+
+  ctx.fillStyle = COLORS.text
+  ctx.font = '900 190px "Big Shoulders Display", sans-serif'
+  y += 150
+  ctx.fillText('JOIN MY', pad, y)
+  y += 160
+  ctx.fillText('LEAGUE', pad, y)
+
+  y += 100
+  ctx.fillStyle = COLORS.accent
+  ctx.font = '800 84px "Big Shoulders Display", sans-serif'
+  for (const line of wrapText(ctx, String(league || 'My league').toUpperCase(), W - pad * 2).slice(0, 2)) {
+    ctx.fillText(line, pad, y)
+    y += 92
+  }
+
+  y += 12
+  ctx.fillStyle = COLORS.textDim
+  ctx.font = '500 38px "IBM Plex Mono", monospace'
+  ctx.fillText(`HOSTED BY ${String(inviter || 'A MATE').toUpperCase()}`, pad, y)
+
+  y += 78
+  ctx.fillStyle = COLORS.text
+  ctx.font = '500 46px "IBM Plex Sans", sans-serif'
+  for (const line of wrapText(ctx, 'Log your bets. The leaderboard settles who is actually good.', W - pad * 2)) {
+    ctx.fillText(line, pad, y)
+    y += 62
+  }
+
+  // The call to action: the join code, big, and the link underneath it.
+  y += 40
+  const chipH = 190
+  ctx.fillStyle = COLORS.surface
+  ctx.strokeStyle = COLORS.accent
+  ctx.lineWidth = 4
+  ctx.beginPath()
+  ctx.roundRect(pad, y, W - pad * 2, chipH, 22)
+  ctx.fill()
+  ctx.stroke()
+  ctx.fillStyle = COLORS.textDim
+  ctx.font = '600 30px "IBM Plex Sans", sans-serif'
+  ctx.fillText('JOIN WITH CODE', pad + 44, y + 66)
+  ctx.fillStyle = COLORS.accent
+  ctx.font = '600 96px "IBM Plex Mono", monospace'
+  ctx.fillText(String(code || '').toUpperCase(), pad + 44, y + 156)
+  y += chipH + 56
+  if (linkText) {
+    ctx.fillStyle = COLORS.text
+    ctx.font = '500 36px "IBM Plex Mono", monospace'
+    ctx.fillText(linkText, pad, y)
+  }
+
+  ctx.fillStyle = COLORS.textDim
+  ctx.font = '500 27px "IBM Plex Sans", sans-serif'
+  ctx.fillText('Slipmates does not place bets or hold funds. 18+. Gamble responsibly.', pad, H - 70)
+
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
+}
+
+export async function shareLeagueCard({ league, inviter, code, linkText, url, format }) {
+  const blob = await renderLeagueCardImage({ league, inviter, code, linkText, format })
+  const file = new File([blob], (LEAGUE_FORMATS[format] ?? LEAGUE_FORMATS.story).file, { type: 'image/png' })
+  if (navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file], title: 'Join my Slipmates league', text: `Join my league on Slipmates: ${url}`, url })
+    return 'shared'
+  }
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = file.name
+  a.click()
+  URL.revokeObjectURL(a.href)
+  return 'downloaded'
+}

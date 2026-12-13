@@ -6,7 +6,7 @@ import { requestPasswordReset, signInWithGoogle } from '../lib/dataStore.js'
 import { isSupabaseConfigured } from '../lib/supabaseClient.js'
 import { GOOGLE_SIGNIN_ENABLED } from '../lib/features.js'
 import { fetchSportPhoto } from '../api/photoClient.js'
-import { PENDING_REFERRAL_KEY } from '../lib/referral.js'
+import { PENDING_REFERRAL_KEY, PENDING_SOURCE_KEY, cleanSource } from '../lib/referral.js'
 import LandingPitch from '../components/LandingPitch.jsx'
 import InviteBanner from '../components/InviteBanner.jsx'
 import { readInviteFromPage, inviteMatchesPending } from '../lib/inviteContext.js'
@@ -102,10 +102,12 @@ export default function AuthPage() {
       if (age == null) throw new Error('Please enter a valid date of birth.')
       if (age < 18) throw new Error('You must be 18 or older to use Slipmates.')
       const referredByCode = localStorage.getItem(PENDING_REFERRAL_KEY)
+      const signupSource = cleanSource(localStorage.getItem(PENDING_SOURCE_KEY))
       localStorage.removeItem(PENDING_REFERRAL_KEY)
-      const newUser = await completeProfile({ displayName: displayName || pendingProfile.suggestedName, dob, referredByCode })
+      localStorage.removeItem(PENDING_SOURCE_KEY)
+      const newUser = await completeProfile({ displayName: displayName || pendingProfile.suggestedName, dob, referredByCode, signupSource })
       analytics.identify(newUser.id)
-      analytics.capture('user_signed_up', { referred: !!referredByCode, method: 'google' })
+      analytics.capture('user_signed_up', { referred: !!referredByCode, method: 'google', source: signupSource })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -124,10 +126,12 @@ export default function AuthPage() {
         if (age == null) throw new Error('Please enter a valid date of birth.')
         if (age < 18) throw new Error('You must be 18 or older to use Slipmates.')
         const referredByCode = localStorage.getItem(PENDING_REFERRAL_KEY)
+        const signupSource = cleanSource(localStorage.getItem(PENDING_SOURCE_KEY))
         localStorage.removeItem(PENDING_REFERRAL_KEY)
-        const newUser = await signUp({ email, password, displayName, dob, referredByCode })
+        localStorage.removeItem(PENDING_SOURCE_KEY)
+        const newUser = await signUp({ email, password, displayName, dob, referredByCode, signupSource })
         analytics.identify(newUser.id)
-        analytics.capture('user_signed_up', { referred: !!referredByCode })
+        analytics.capture('user_signed_up', { referred: !!referredByCode, source: signupSource })
       } else {
         const existing = await signIn({ email, password })
         analytics.identify(existing.id)

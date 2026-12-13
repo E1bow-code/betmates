@@ -313,11 +313,11 @@ export async function getAccessToken() {
 }
 
 /**
- * @param {{email: string, password: string, displayName: string, dob: string, referredByCode?: string|null}} params
+ * @param {{email: string, password: string, displayName: string, dob: string, referredByCode?: string|null, signupSource?: string|null}} params
  * @returns {Promise<Profile|null>}
  */
-export async function signUp({ email, password, displayName, dob, referredByCode }) {
-  if (!isSupabaseConfigured) return local.signUp({ email, displayName, dob, referredByCode })
+export async function signUp({ email, password, displayName, dob, referredByCode, signupSource }) {
+  if (!isSupabaseConfigured) return local.signUp({ email, displayName, dob, referredByCode, signupSource })
 
   const age = Math.floor((Date.now() - new Date(dob).getTime()) / (365.25 * 24 * 3600 * 1000))
   if (age < 18) throw new Error('You must be 18 or older to use Slipmates.')
@@ -327,7 +327,7 @@ export async function signUp({ email, password, displayName, dob, referredByCode
   const authUser = data.user
   if (!authUser) throw new Error('Sign-up failed - check your inbox to confirm your email, then sign in.')
 
-  return createProfileRows({ id: authUser.id, email, displayName, dob, referredByCode })
+  return createProfileRows({ id: authUser.id, email, displayName, dob, referredByCode, signupSource })
 }
 
 /**
@@ -335,10 +335,10 @@ export async function signUp({ email, password, displayName, dob, referredByCode
  * Supabase user. Shared by the email/password signUp above and by Google
  * sign-in's "one last step" (completeProfile) - both end the same way, so the
  * 18+ date of birth and accepted-terms stamp are recorded identically.
- * @param {{id: string, email: string, displayName: string, dob: string, referredByCode?: string|null}} params
+ * @param {{id: string, email: string, displayName: string, dob: string, referredByCode?: string|null, signupSource?: string|null}} params
  * @returns {Promise<Profile|null>}
  */
-async function createProfileRows({ id, email, displayName, dob, referredByCode }) {
+async function createProfileRows({ id, email, displayName, dob, referredByCode, signupSource }) {
   // A bad/stale referral code should never block sign-up - look it up
   // best-effort and just leave referred_by null if it doesn't resolve.
   let referredBy = null
@@ -351,16 +351,17 @@ async function createProfileRows({ id, email, displayName, dob, referredByCode }
     referredBy = referrer?.id ?? null
   }
 
-  const { data: profile, error: profileError } = await supabase
+  const baseRow = { id, display_name: displayName, accepted_terms_at: new Date().toISOString(), referred_by: referredBy }
+  // The channel tag (profiles.signup_source) only exists once its SQL has been applied. If that column isn't there
+  // yet the insert is retried without it - a sign-up must never fail over a marketing tag.
+  let { data: profile, error: profileError } = await supabase
     .from('profiles')
-    .insert({
-      id,
-      display_name: displayName,
-      accepted_terms_at: new Date().toISOString(),
-      referred_by: referredBy
-    })
+    .insert(signupSource ? { ...baseRow, signup_source: signupSource } : baseRow)
     .select()
     .single()
+  if (profileError && signupSource && /signup_source/.test(profileError.message ?? '')) {
+    ;({ data: profile, error: profileError } = await supabase.from('profiles').insert(baseRow).select().single())
+  }
   if (profileError) throw profileError
 
   const { data: privateProfile, error: privateError } = await supabase
@@ -402,17 +403,17 @@ export async function getPendingProfileUser() {
 // The 18+ gate for Google sign-ups, which skip the sign-up form's date of
 // birth box: same age rule and the same stamped rows as signUp.
 /**
- * @param {{displayName: string, dob: string, referredByCode?: string|null}} params
+ * @param {{displayName: string, dob: string, referredByCode?: string|null, signupSource?: string|null}} params
  * @returns {Promise<Profile|null>}
  */
-export async function completeProfile({ displayName, dob, referredByCode }) {
+export async function completeProfile({ displayName, dob, referredByCode, signupSource }) {
   if (!isSupabaseConfigured) throw new Error('Not connected to a backend.')
   const age = Math.floor((Date.now() - new Date(dob).getTime()) / (365.25 * 24 * 3600 * 1000))
   if (!(age >= 18)) throw new Error('You must be 18 or older to use Slipmates.')
   const { data } = await supabase.auth.getSession()
   const authUser = data.session?.user
   if (!authUser) throw new Error('Your Google sign-in expired - please try again.')
-  return createProfileRows({ id: authUser.id, email: authUser.email ?? '', displayName, dob, referredByCode })
+  return createProfileRows({ id: authUser.id, email: authUser.email ?? '', displayName, dob, referredByCode, signupSource })
 }
 
 /**
@@ -2010,6 +2011,22 @@ export async function countReferrals(userId) {
   const { data, error } = await supabase.from('profiles').select('referral_count').eq('id', userId).maybeSingle()
   if (error) throw error
   return data?.referral_count ?? 0
+}
+
+/**
+ * Where a creator's referrals came from, for the creator kit: { total, bySource: { tiktok: 3, ... } }. Falls back to the
+ * total alone when the signup_source column hasn't been added yet (see schema.sql) or can't be read.
+ * @param {string} userId
+ * @returns {Promise<{total: number, bySource: Record<string, number>}>}
+ */
+export async function referralBreakdown(userId) {
+  if (!isSupabaseConfigured) return local.referralBreakdown(userId)
+  const total = await countReferrals(userId)
+  /** @type {Record<string, number>} */
+  const bySource = {}
+  const { data, error } = await supabase.from('profiles').select('signup_source').eq('referred_by', userId)
+  if (!error) for (const row of data ?? []) if (row.signup_source) bySource[row.signup_source] = (bySource[row.signup_source] ?? 0) + 1
+  return { total, bySource }
 }
 
 // --- Push subscriptions -------------------------------------------------

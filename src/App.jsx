@@ -57,6 +57,7 @@ const InsightsPage = lazy(() => import('./pages/InsightsPage.jsx'))
 const HallOfFamePage = lazy(() => import('./pages/HallOfFamePage.jsx'))
 const AdminReportsPage = lazy(() => import('./pages/AdminReportsPage.jsx'))
 const AdminErrorLogsPage = lazy(() => import('./pages/AdminErrorLogsPage.jsx'))
+const TipsterKitPage = lazy(() => import('./pages/TipsterKitPage.jsx'))
 const AdminAnalyticsPage = lazy(() => import('./pages/AdminAnalyticsPage.jsx'))
 const AgentHqPage = lazy(() => import('./pages/AgentHqPage.jsx'))
 const DirectMessagePage = lazy(() => import('./pages/DirectMessagePage.jsx'))
@@ -66,7 +67,7 @@ import NewsTickerBar from './components/NewsTickerBar.jsx'
 import ScatteredSportPhotos from './components/ScatteredSportPhotos.jsx'
 import NewsSidebar from './components/NewsSidebar.jsx'
 import { fetchSportsNews } from './api/newsClient.js'
-import { PENDING_REFERRAL_KEY } from './lib/referral.js'
+import { PENDING_REFERRAL_KEY, PENDING_SOURCE_KEY, cleanReferralCode, cleanSource } from './lib/referral.js'
 import { installSheetA11y } from './lib/sheetA11y.js'
 
 const NEWS_REFRESH_MS = 10 * 60 * 1000
@@ -117,9 +118,16 @@ export default function App() {
 // Shell below picks it back up once they're authenticated.
 function StashJoinCode() {
   const { code } = useParams()
+  const { search } = useLocation()
   useEffect(() => {
     if (code) safeSetItem(PENDING_JOIN_KEY, code)
-  }, [code])
+    // A creator's league link (TipsterKitPage) also credits them as the referrer and tags the channel it was posted on.
+    const params = new URLSearchParams(search)
+    const ref = cleanReferralCode(params.get('ref'))
+    const src = cleanSource(params.get('src'))
+    if (ref) safeSetItem(PENDING_REFERRAL_KEY, ref)
+    if (src) safeSetItem(PENDING_SOURCE_KEY, src)
+  }, [code, search])
   return <Navigate to="/" replace />
 }
 
@@ -130,9 +138,12 @@ function StashJoinCode() {
 // directly when the sign-up form submits.
 function StashReferralCode() {
   const { code } = useParams()
+  const { search } = useLocation()
   useEffect(() => {
     if (code) safeSetItem(PENDING_REFERRAL_KEY, code)
-  }, [code])
+    const src = cleanSource(new URLSearchParams(search).get('src'))
+    if (src) safeSetItem(PENDING_SOURCE_KEY, src)
+  }, [code, search])
   return <Navigate to="/" replace />
 }
 
@@ -419,6 +430,7 @@ function Shell() {
                   <Route path="/account" element={<AccountPage />} />
                   <Route path="/admin/reports" element={<AdminReportsPage />} />
                   <Route path="/admin/errors" element={<AdminErrorLogsPage />} />
+                  <Route path="/kit" element={<TipsterKitPage />} />
                   <Route path="/admin/analytics" element={<AdminAnalyticsPage />} />
                   <Route path="/admin/agents" element={<AgentHqPage />} />
                   <Route path="/u/:code" element={<PublicProfilePage />} />

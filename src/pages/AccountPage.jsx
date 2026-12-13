@@ -1074,6 +1074,9 @@ export default function AccountPage() {
           </button>
         </div>
         {referralShareStatus && <div className="hint">{referralShareStatus}</div>}
+        <p className="hint">
+          Run a tipster page or a big group? <Link to="/kit">Open the creator kit</Link> - links per platform, share cards and captions.
+        </p>
       </div>
 
       <AccountGroup id="more" title="More" expanded={expandedGroups} onToggle={toggleGroup}>

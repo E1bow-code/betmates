@@ -2262,3 +2262,11 @@ drop trigger if exists guard_started_bets_trigger on bet_posts;
 create trigger guard_started_bets_trigger
   before update or delete on bet_posts
   for each row execute function guard_started_bets();
+
+
+-- --- Creator kit: which channel a sign-up came from ---------------------------------------------------------------
+-- A creator's links carry ?src=tiktok / instagram / x ... (src/lib/referral.js). The tag is stored on the new profile
+-- so the Creator kit page can show "3 from TikTok, 1 from X". Optional: sign-ups work without this column (the app
+-- retries the insert without it), it just means no per-channel counts until it is applied. Plain text, allowlist-shaped
+-- by the client (a-z, 0-9, _ and -, up to 24 chars); nothing reads it for access control.
+alter table profiles add column if not exists signup_source text;

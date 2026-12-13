@@ -5530,3 +5530,14 @@ a.btn,
 .scan-review-look > span { display: inline-block; width: 1.1em; text-align: center; margin-right: var(--space-4); color: var(--accent-ink); background: var(--accent); border-radius: 50%; font-weight: 700; font-size: 0.75rem; }
 .scan-review-report { margin-top: var(--space-8); font-size: 0.8rem; }
 .field--check input { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.25); }
+
+/* Creator kit (TipsterKitPage) */
+.kit-links { display: flex; flex-direction: column; gap: var(--space-8); }
+.kit-link-row { display: flex; align-items: center; gap: var(--space-10); padding: var(--space-8) var(--space-12); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
+.kit-link-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.kit-link { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kit-captions { display: flex; flex-direction: column; gap: var(--space-8); margin: var(--space-8) 0; }
+.kit-caption { padding: var(--space-10) var(--space-12); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
+.kit-caption p { margin: var(--space-4) 0 var(--space-6); white-space: pre-line; font-size: var(--text-sm); }
+.kit-sources { list-style: none; margin: var(--space-6) 0 0; padding: 0; display: grid; gap: var(--space-4); }
+.kit-sources li { display: flex; justify-content: space-between; padding: var(--space-6) var(--space-12); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
