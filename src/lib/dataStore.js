@@ -2761,6 +2761,54 @@ function scanReportBody({ text, parsed }) {
   return (head + String(text ?? '')).slice(0, 4000)
 }
 
+/**
+ * "Suggest a change" box on the Account page. One row per note in `suggestions` (not error_logs: those are
+ * rate-limited globally and pruned after 30 days, which would eat real requests). Signed-in only - RLS pins
+ * user_id to the caller - and only an admin can read the list back, so the box can't be used to read anyone's notes.
+ * @param {{message: string, page?: string|null}} input
+ * @returns {Promise<void>}
+ */
+export async function submitSuggestion(input) {
+  if (!isSupabaseConfigured) return local.submitSuggestion(input)
+  const message = String(input.message ?? '').trim().slice(0, 2000)
+  if (message.length < 3) throw new Error('Write a few words about what to change.')
+  const { data } = await supabase.auth.getSession()
+  const userId = data.session?.user?.id
+  if (!userId) throw new Error('Sign in to send a suggestion.')
+  const { error } = await supabase.from('suggestions').insert({
+    user_id: userId,
+    message,
+    page: input.page ? String(input.page).slice(0, 200) : null,
+    user_agent: typeof navigator === 'undefined' ? null : navigator.userAgent.slice(0, 300)
+  })
+  if (error) throw new Error(/too many/i.test(error.message) ? 'That is a lot of suggestions in a short time - try again in a bit.' : error.message)
+}
+
+/** @returns {Promise<{id: string, userId: string|null, displayName: string|null, message: string, page: string|null, createdAt: string}[]>} */
+export async function listSuggestions() {
+  if (!isSupabaseConfigured) return local.listSuggestions()
+  const { data, error } = await supabase
+    .from('suggestions')
+    .select('id, user_id, message, page, created_at, profiles(display_name)')
+    .order('created_at', { ascending: false })
+    .limit(200)
+  if (error) throw error
+  return /** @type {any[]} */ (data).map((r) => ({
+    id: r.id,
+    userId: r.user_id ?? null,
+    displayName: r.profiles?.display_name ?? null,
+    message: r.message,
+    page: r.page ?? null,
+    createdAt: r.created_at
+  }))
+}
+
+/** @param {string} id @returns {Promise<void>} */
+export async function deleteSuggestion(id) {
+  if (!isSupabaseConfigured) return local.deleteSuggestion(id)
+  await supabase.from('suggestions').delete().eq('id', id)
+}
+
 /** @returns {Promise<ErrorLog[]>} */
 export async function listErrorLogs() {
   if (!isSupabaseConfigured) return local.listErrorLogs()

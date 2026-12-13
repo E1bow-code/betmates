@@ -150,5 +150,6 @@ export const MORE_MENU_ICONS = {
   '/legal': LegalIcon,
   '/admin/reports': ReportsIcon,
   '/admin/errors': ErrorsIcon,
+  '/admin/suggestions': HelpIcon,
   '/admin/analytics': AnalyticsIcon
 }

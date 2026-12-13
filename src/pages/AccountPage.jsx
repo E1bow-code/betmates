@@ -1,3 +1,4 @@
+import SuggestionBox from '../components/SuggestionBox.jsx'
 import { useEffect, useState } from 'react'
 import { MONETISATION_ENABLED } from '../lib/features.js'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -1111,6 +1112,8 @@ export default function AccountPage() {
             </p>
           )}
         </div>
+
+        <SuggestionBox />
 
         <div className="account-section">
           <Link to="/legal" className="back">

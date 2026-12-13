@@ -54,6 +54,7 @@ import { shouldSkipErrorLog } from './errorLogThrottle.js'
  * @property {Predictor[]} predictors
  * @property {PredictorEntry[]} predictorEntries
  * @property {ErrorLog[]} errorLogs
+ * @property {{id: string, userId: string|null, message: string, page: string|null, createdAt: string}[]} suggestions
  * @property {{id: string, challengerId: string, opponentId: string, metric: 'profit'|'roi'|'pickem', startsAt: string, endsAt: string, createdAt: string}[]} challenges
  * @property {{id: string, groupId: string, name: string, metric: 'profit'|'roi', startsAt: string, endsAt: string, createdBy: string, createdAt: string}[]} groupTournaments
  */
@@ -85,6 +86,7 @@ const EMPTY_DB = {
   predictors: [],
   predictorEntries: [],
   errorLogs: [],
+  suggestions: [],
   challenges: [],
   groupTournaments: []
 }
@@ -1750,6 +1752,44 @@ export function logScanReport(report) {
     userAgent: typeof navigator === 'undefined' ? null : navigator.userAgent,
     createdAt: new Date().toISOString()
   })
+  writeDb(db)
+  return delay(undefined)
+}
+
+// --- Suggestions ("Suggest a change" box) ------------------------------
+
+/** @param {{message: string, page?: string|null}} input @returns {Promise<void>} */
+export function submitSuggestion(input) {
+  const message = String(input.message ?? '').trim().slice(0, 2000)
+  if (message.length < 3) return Promise.reject(new Error('Write a few words about what to change.'))
+  const db = readDb()
+  const sessionRaw = localStorage.getItem(SESSION_KEY)
+  db.suggestions.push({
+    id: uid('sug'),
+    userId: sessionRaw ? JSON.parse(sessionRaw).id : null,
+    message,
+    page: input.page ?? null,
+    createdAt: new Date().toISOString()
+  })
+  writeDb(db)
+  return delay(undefined)
+}
+
+/** @returns {Promise<{id: string, userId: string|null, displayName: string|null, message: string, page: string|null, createdAt: string}[]>} */
+export function listSuggestions() {
+  const db = readDb()
+  return delay(
+    [...db.suggestions]
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .slice(0, 200)
+      .map((x) => ({ ...x, displayName: db.users.find((u) => u.id === x.userId)?.displayName ?? null }))
+  )
+}
+
+/** @param {string} id @returns {Promise<void>} */
+export function deleteSuggestion(id) {
+  const db = readDb()
+  db.suggestions = db.suggestions.filter((x) => x.id !== id)
   writeDb(db)
   return delay(undefined)
 }

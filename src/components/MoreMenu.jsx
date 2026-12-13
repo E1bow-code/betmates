@@ -86,6 +86,7 @@ export default function MoreMenu() {
             { to: '/admin/agents', label: 'Agent HQ' },
             { to: '/admin/reports', label: 'Reported posts' },
             { to: '/admin/errors', label: 'Error logs' },
+            { to: '/admin/suggestions', label: 'Suggestions' },
             { to: '/admin/analytics', label: 'Analytics' }
           ]
         }

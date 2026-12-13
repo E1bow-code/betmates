@@ -57,6 +57,7 @@ const InsightsPage = lazy(() => import('./pages/InsightsPage.jsx'))
 const HallOfFamePage = lazy(() => import('./pages/HallOfFamePage.jsx'))
 const AdminReportsPage = lazy(() => import('./pages/AdminReportsPage.jsx'))
 const AdminErrorLogsPage = lazy(() => import('./pages/AdminErrorLogsPage.jsx'))
+const AdminSuggestionsPage = lazy(() => import('./pages/AdminSuggestionsPage.jsx'))
 const TipsterKitPage = lazy(() => import('./pages/TipsterKitPage.jsx'))
 const AdminAnalyticsPage = lazy(() => import('./pages/AdminAnalyticsPage.jsx'))
 const AgentHqPage = lazy(() => import('./pages/AgentHqPage.jsx'))
@@ -430,6 +431,7 @@ function Shell() {
                   <Route path="/account" element={<AccountPage />} />
                   <Route path="/admin/reports" element={<AdminReportsPage />} />
                   <Route path="/admin/errors" element={<AdminErrorLogsPage />} />
+                  <Route path="/admin/suggestions" element={<AdminSuggestionsPage />} />
                   <Route path="/kit" element={<TipsterKitPage />} />
                   <Route path="/admin/analytics" element={<AdminAnalyticsPage />} />
                   <Route path="/admin/agents" element={<AgentHqPage />} />

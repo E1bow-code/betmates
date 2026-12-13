@@ -1192,6 +1192,54 @@ create trigger guard_error_logs_rate_on_insert
   before insert on error_logs
   for each row execute function guard_error_logs_rate();
 
+-- --- Suggestions ("Suggest a change" box on the Account page) ----------------
+-- A plain inbox the operator reads (AdminSuggestionsPage, or SQL). Its own table
+-- rather than error_logs: those are rate-limited for everyone together and pruned
+-- after 30 days, which would silently eat real requests. Signed-in members insert
+-- as themselves only; only an admin can read or clear them.
+create table if not exists suggestions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references profiles(id) on delete set null,
+  message text not null check (char_length(message) between 3 and 2000),
+  page text,
+  user_agent text,
+  created_at timestamptz not null default now()
+);
+
+alter table suggestions enable row level security;
+
+create policy "members send suggestions" on suggestions for insert to authenticated
+  with check (auth.uid() = user_id);
+create policy "admins read suggestions" on suggestions for select using (
+  exists (select 1 from profiles p where p.id = auth.uid() and p.is_admin)
+);
+create policy "admins delete suggestions" on suggestions for delete using (
+  exists (select 1 from profiles p where p.id = auth.uid() and p.is_admin)
+);
+
+-- 10 notes an hour per person is plenty; stops a script (or a stuck button) filling the inbox.
+create or replace function guard_suggestions_rate()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.role() in ('anon', 'authenticated')
+     and (select count(*) from suggestions where user_id = new.user_id and created_at > now() - interval '1 hour') >= 10 then
+    raise exception 'Too many suggestions - try again later';
+  end if;
+  return new;
+end;
+$$;
+
+revoke execute on function guard_suggestions_rate() from public, anon, authenticated;
+
+drop trigger if exists guard_suggestions_rate_on_insert on suggestions;
+create trigger guard_suggestions_rate_on_insert
+  before insert on suggestions
+  for each row execute function guard_suggestions_rate();
+
 -- --- Realtime ----------------------------------------------------------
 -- Live updates for chat/feed/unread-badges (src/lib/dataStore.js's
 -- subscribeX functions) - postgres_changes only fires for tables in this
