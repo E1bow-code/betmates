@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useActivity } from '../context/ActivityContext.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
+import Avatar from './Avatar.jsx'
 import { AlertsIcon, MoreIcon } from './icons/NavIcons.jsx'
 import { OPEN_MORE_EVENT } from './MoreMenu.jsx'
 
@@ -12,6 +14,7 @@ import { OPEN_MORE_EVENT } from './MoreMenu.jsx'
 // >=880px rules in style.css.
 export default function AppHeader() {
   const { hasUnseenNotifications, hasUnseenMessages } = useActivity()
+  const { user } = useAuth()
 
   return (
     <div className="app-header">
@@ -20,6 +23,12 @@ export default function AppHeader() {
         Slipmates
       </Link>
       <div className="app-header-actions">
+        {/* On a phone this is the way into Account/settings (the bottom bar keeps two tabs either side of the + for balance). */}
+        {user && (
+          <Link to="/account" className="app-header-profile" aria-label="Your account and settings">
+            <Avatar name={user.displayName} photoUrl={user.avatarUrl} size={30} />
+          </Link>
+        )}
         <Link to="/alerts" className="app-header-bell" aria-label={`Alerts${hasUnseenNotifications ? ' - unread' : ''}`}>
           <AlertsIcon />
           {hasUnseenNotifications && <span className="bottom-nav-dot" />}

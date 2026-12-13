@@ -52,7 +52,7 @@ function loadExpandedGroups() {
 // the genuinely long-or-numerous stretches on this page - grouped behind a
 // collapsed-by-default toggle (same idea as MoreMenu.jsx's groups) so the
 // page opens short and each is still one tap away. Short, single-purpose
-// sections (share profile, invite, danger zone, sign out) stay plain -
+// sections (share profile, invite, sign out) stay plain -
 // collapsing a two-line block just adds a click for no real space saved.
 function AccountGroup({ id, title, expanded, onToggle, children }) {
   const open = expanded.has(id)
@@ -620,6 +620,7 @@ export default function AccountPage() {
       </div>
       )}
 
+      <h2 className="market-title settings-heading">Settings</h2>
       <AccountGroup id="preferences" title="Preferences" expanded={expandedGroups} onToggle={toggleGroup}>
         <div className="account-section">
           <h2 className="market-title">Appearance</h2>
@@ -1079,7 +1080,7 @@ export default function AccountPage() {
         </p>
       </div>
 
-      <AccountGroup id="more" title="More" expanded={expandedGroups} onToggle={toggleGroup}>
+      <AccountGroup id="more" title="Help, legal & account" expanded={expandedGroups} onToggle={toggleGroup}>
         {blockedUsers && blockedUsers.length > 0 && (
           <div className="account-section">
             <h2 className="market-title">Blocked accounts</h2>
@@ -1116,52 +1117,48 @@ export default function AccountPage() {
             Terms &amp; Responsible Gambling
           </Link>
         </div>
-      </AccountGroup>
 
-      <div className="account-section danger-zone">
-        <h2 className="market-title">Danger zone</h2>
-        {confirmingDelete ? (
-          <>
-            <p className="hint">
-              This permanently deletes your account and everything tied to it - bets, comments, groups you created (ownership
-              passes to another member, or the group's deleted if you were the only one in it). Type <strong>DELETE</strong> to
-              confirm.
-            </p>
-            <div className="inline-form">
-              <input
-                value={deleteConfirmText}
-                onChange={(e) => setDeleteConfirmText(e.target.value)}
-                placeholder="DELETE"
-                disabled={deleting}
-                autoFocus /* eslint-disable-line jsx-a11y/no-autofocus -- deliberate: focus the DELETE-confirmation field when the delete dialog opens */
-              />
+        <div className="account-section">
+          <h2 className="market-title">Delete account</h2>
+          {confirmingDelete ? (
+            <>
+              <p className="hint">
+                This permanently deletes your account and everything tied to it - bets, comments, groups you created (ownership
+                passes to another member, or the group's deleted if you were the only one in it). Type <strong>DELETE</strong> to
+                confirm.
+              </p>
+              <div className="inline-form">
+                <input
+                  value={deleteConfirmText}
+                  onChange={(e) => setDeleteConfirmText(e.target.value)}
+                  placeholder="DELETE"
+                  disabled={deleting}
+                  autoFocus /* eslint-disable-line jsx-a11y/no-autofocus -- deliberate: focus the DELETE-confirmation field when the delete dialog opens */
+                />
+                <button className="btn btn-danger" onClick={handleDeleteAccount} disabled={deleting || deleteConfirmText !== 'DELETE'}>
+                  {deleting ? 'Deleting…' : 'Delete my account'}
+                </button>
+              </div>
+              {deleteError && <div className="auth-error">{deleteError}</div>}
               <button
-                className="btn btn-danger"
-                onClick={handleDeleteAccount}
-                disabled={deleting || deleteConfirmText !== 'DELETE'}
+                className="btn btn-ghost btn-small"
+                disabled={deleting}
+                onClick={() => {
+                  setConfirmingDelete(false)
+                  setDeleteConfirmText('')
+                  setDeleteError(null)
+                }}
               >
-                {deleting ? 'Deleting…' : 'Delete my account'}
+                Cancel
               </button>
-            </div>
-            {deleteError && <div className="auth-error">{deleteError}</div>}
-            <button
-              className="btn btn-ghost btn-small"
-              disabled={deleting}
-              onClick={() => {
-                setConfirmingDelete(false)
-                setDeleteConfirmText('')
-                setDeleteError(null)
-              }}
-            >
-              Cancel
+            </>
+          ) : (
+            <button type="button" className="link-button delete-account-link" onClick={() => setConfirmingDelete(true)}>
+              Delete my account…
             </button>
-          </>
-        ) : (
-          <button className="btn btn-danger-outline" onClick={() => setConfirmingDelete(true)}>
-            Delete account
-          </button>
-        )}
-      </div>
+          )}
+        </div>
+      </AccountGroup>
 
       <button className="btn btn-secondary" onClick={signOut}>
         Sign out

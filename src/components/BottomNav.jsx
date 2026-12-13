@@ -8,8 +8,9 @@ import { HomeIcon, SocialIcon, TrackerIcon, AccountIcon, PlusIcon } from './icon
 import { FlameIcon, TrophyIcon } from './icons/Icons.jsx'
 import { backdropDismissProps } from '../lib/sheetDismiss.js'
 
-// Home / Mates / + / Ranks / Tracker / You - Alerts moved to the notification bell
-// in AppHeader.jsx. Tracker used to have no nav slot at all (only a teaser
+// Home / Mates / + / Ranks / Tracker - two tabs either side of the + so the bar is balanced. "You" lives in the
+// header (the avatar, AppHeader.jsx) on a phone and stays a sidebar row on desktop, where there's room. Alerts moved
+// to the notification bell in AppHeader.jsx. Tracker used to have no nav slot at all (only a teaser
 // link buried in Account) despite being the app's core "how am I doing"
 // view, so it takes the slot Discover previously held; Discover moved to
 // MoreMenu.jsx as a top-level item instead, one tap away either way.
@@ -21,9 +22,10 @@ const LEFT_TABS = [
 // half the reason to open the app. Short label because six slots share a phone-width bar.
 const RIGHT_TABS = [
   { to: '/explore', label: 'Ranks', Icon: TrophyIcon },
-  { to: '/tracker', label: 'Tracker', Icon: TrackerIcon },
-  { to: '/account', label: 'You', Icon: AccountIcon }
+  { to: '/tracker', label: 'Tracker', Icon: TrackerIcon }
 ]
+// Shown only in the desktop sidebar (CSS): on a phone the header avatar is the way into Account.
+const DESKTOP_ONLY_TABS = [{ to: '/account', label: 'You', Icon: AccountIcon, desktopOnly: true }]
 
 function renderTab(tab, hasNewActivity, hasUnseenMessages, showStreak, streak, pathname) {
   // Mates now covers two destinations (see MatesSwitcher.jsx) - /groups and
@@ -37,7 +39,7 @@ function renderTab(tab, hasNewActivity, hasUnseenMessages, showStreak, streak, p
     <NavLink
       key={tab.to}
       to={tab.to}
-      className={({ isActive }) => (isActive || extraActive ? 'bottom-nav-item active' : 'bottom-nav-item')}
+      className={({ isActive }) => `bottom-nav-item${isActive || extraActive ? ' active' : ''}${tab.desktopOnly ? ' bottom-nav-item--desktop-only' : ''}`}
     >
       <span className="bottom-nav-icon">
         <tab.Icon />
@@ -106,6 +108,7 @@ export default function BottomNav({ onAddClick }) {
         <PlusIcon />
       </button>
       {RIGHT_TABS.map((tab) => renderTab(tab, hasNewActivity, hasUnseenMessages, showStreak, streak, pathname))}
+      {DESKTOP_ONLY_TABS.map((tab) => renderTab(tab, hasNewActivity, hasUnseenMessages, showStreak, streak, pathname))}
       {showChooser && (
         <AddChooserSheet
           onClose={() => setShowChooser(false)}

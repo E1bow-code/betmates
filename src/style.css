@@ -5432,10 +5432,15 @@ a.btn,
 /* A leaderboard category nobody has results in yet: still tappable, just quieter. */
 .mode-tab.is-empty:not(.active) { opacity: 0.6; }
 
-/* Five tabs plus the + button share a phone-width bar: tighten the per-tab side padding so labels fit. */
-@media (max-width: 480px) {
-  .bottom-nav-item { padding-left: var(--space-6); padding-right: var(--space-6); }
+/* Four tabs plus the + button share a phone-width bar. Equal-width columns either side keep the + exactly centred. */
+@media (max-width: 879px) {
+  .bottom-nav-item { flex: 1 1 0; min-width: 0; padding-left: var(--space-6); padding-right: var(--space-6); }
+  .bottom-nav-item--desktop-only { display: none; }
 }
+.app-header-profile { display: flex; align-items: center; text-decoration: none; padding: var(--space-4); border-radius: var(--radius-pill); }
+@media (min-width: 880px) { .app-header-profile { display: none; } } /* the sidebar already has You */
+.settings-heading { margin-top: var(--space-8); }
+.delete-account-link { color: var(--bad); font-size: var(--text-sm); }
 
 /* "Paste a bet link" under the scanner, and the Open bet link on a bet card. */
 .bet-link-paste { margin-top: var(--space-10); }

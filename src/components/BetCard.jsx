@@ -200,6 +200,9 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
   const authorName = memberNames?.[post.userId] ?? post.authorName ?? 'Someone'
   const authorAvatarUrl = memberAvatars?.[post.userId] ?? post.authorAvatarUrl ?? null
 
+  // Back-this is the only thing behind More today, and it's for someone else's bet.
+  const hasMoreActions = selections.length > 0 && !isAuthor
+
   async function toggleReaction(key) {
     const { action, reaction } = await dataStore.toggleReaction(post.id, user.id, key)
     // Dedup by id on add, exactly like the realtime onReactionInsert handler
@@ -636,7 +639,8 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
               )}
             </>
           )}
-          {variant === 'group' && (
+          {/* More only exists when it has something in it - for your own bet it used to open an empty menu. */}
+          {variant === 'group' && hasMoreActions && (
             <button
               className="btn btn-ghost btn-small icon-row"
               type="button"
@@ -648,9 +652,9 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
             </button>
           )}
         </div>
-        {variant === 'group' && showMoreActions && (
+        {variant === 'group' && hasMoreActions && showMoreActions && (
           <div className="bet-card-more-menu">
-            {selections.length > 0 && !isAuthor && <BackBetButton post={post} />}
+            <BackBetButton post={post} />
           </div>
         )}
       </div>
