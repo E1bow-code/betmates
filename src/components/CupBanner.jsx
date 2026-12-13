@@ -11,7 +11,7 @@ export default function CupBanner() {
   const cup = CUPS.find((c) => cupIsOpen(c))
   if (pathname !== '/dashboard' || !cup || isDemoMode) return null
   return (
-    <Link to="/cup" className="invite-banner" style={{ display: 'block', textDecoration: 'none', margin: '8px 16px' }}>
+    <Link to="/cup" className="invite-banner cup-banner">
       <span className="invite-banner-eyebrow icon-row">
         <TrophyIcon width={14} height={14} /> {cup.name}
       </span>

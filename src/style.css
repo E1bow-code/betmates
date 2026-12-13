@@ -5394,6 +5394,10 @@ a.btn,
 .invite-banner-eyebrow { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
 .invite-banner-name { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.15; overflow-wrap: anywhere; }
 .invite-banner-sub { font-size: var(--text-sm); color: var(--text-dim); }
+/* Home's Festive Cup strip reuses the invite banner's stacked layout (eyebrow / headline / sub-line); the link must
+   stay a flex column - overriding its display ran the three lines together on one row. */
+.cup-banner { text-decoration: none; color: inherit; margin: var(--space-8) 0 var(--space-12); }
+.cup-banner .invite-banner-name { font-size: 1.15rem; }
 
 /* Account -> Pause all notifications. */
 .pause-notifications-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
