@@ -1,3 +1,4 @@
+import { unusualBetMessage } from '../utils/unusualBet.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { analytics } from '../lib/analyticsClient.js'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -422,6 +423,8 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
       setError(`These would take you over your £${Number(user.stakeLimitAmount).toFixed(2)} limit, which you've set as a hard limit.`)
       return
     }
+    const oddPick = parsed.map((b) => unusualBetMessage({ stake: freeBet ? null : b.stakeN, odds: b.price })).find(Boolean)
+    if (oddPick && !window.confirm(oddPick)) return
     setSaving(true)
     setError(null)
     try {
@@ -526,6 +529,8 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
       )
       return
     }
+    const oddOne = unusualBetMessage({ stake: freeBet ? null : stakeNum, odds })
+    if (oddOne && !window.confirm(oddOne)) return
     setSaving(true)
     setError(null)
     try {

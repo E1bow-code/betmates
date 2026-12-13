@@ -33,15 +33,19 @@ function daysLeft(endsAt) {
 // same shape as ChallengeSection.jsx's 1v1 challenges, just ranking every
 // group member instead of two people.
 export default function GroupTournamentSection({ groupId, groupName, posts, memberNames, currentUserId, isCreator }) {
-  const [expanded, setExpanded] = useState(false)
+  // A group's creator is offered the current themed contest (e.g. Festive football) with it already picked and the
+  // section open, so starting a league's headline contest is one tap rather than "More -> Tournaments -> pick one".
+  // Everyone else (and a creator once no contest is on offer) still gets the collapsed section.
+  const offered = upcomingTemplates()
+  const [expanded, setExpanded] = useState(Boolean(isCreator && offered.length))
   const [tournaments, setTournaments] = useState(null)
   const [name, setName] = useState('')
   const [metric, setMetric] = useState('profit')
   const [days, setDays] = useState(14)
   const [starting, setStarting] = useState(false)
   // A themed contest picked from the drop-down (null = a custom one). It supplies the name and fixed dates.
-  const [templateKey, setTemplateKey] = useState('')
-  const templates = upcomingTemplates()
+  const [templateKey, setTemplateKey] = useState(isCreator ? (offered[0]?.key ?? '') : '')
+  const templates = offered
   const template = templates.find((t) => t.key === templateKey) ?? null
   const runAsync = useAsyncAction()
 
@@ -148,7 +152,7 @@ export default function GroupTournamentSection({ groupId, groupName, posts, memb
               </div>
               )}
               <button className="btn btn-primary btn-small" type="submit" disabled={starting || (!template && !name.trim())}>
-                {starting ? 'Starting…' : 'Start tournament'}
+                {starting ? 'Starting…' : template ? `Start ${template.name}` : 'Start tournament'}
               </button>
             </form>
           )}
