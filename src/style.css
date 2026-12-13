@@ -3238,7 +3238,10 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
   padding-top: var(--space-8);
 }
 
-.reaction-row { display: flex; gap: var(--space-6); }
+/* Five equal tiles - icon over its word - so every reaction is labelled and all five fit one row on a phone. */
+.reaction-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-6); }
+.reaction-row .reaction-btn { flex-direction: column; gap: 2px; padding: var(--space-6) var(--space-4); border-radius: var(--radius-lg); min-height: 52px; }
+.reaction-label { font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
 /* Quiet highlight while the bet's fixture is live (see LiveBadge next to
    the status pill) - same --bad tone as the badge's pulse, but no motion
    of its own; the dot already carries the "happening now" cue. */

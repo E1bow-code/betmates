@@ -64,6 +64,9 @@ const POST_TAG_ICON = {
 // share these labels instead of redeclaring its own copy that could drift.
 export const REACTION_EMOJIS = ['🔥', '👍', '😂', '😬', '💰']
 export const REACTION_LABEL = { '🔥': 'fire', '👍': 'thumbs up', '😂': 'laughing', '😬': 'grimace', '💰': 'money' }
+// The word shown next to each icon - the icons alone (a flame, a face with gritted teeth, a stack of coins) weren't
+// self-explanatory. Short on purpose so five of them fit a phone row.
+export const REACTION_SHORT = { '🔥': 'Hot', '👍': 'Nice', '😂': 'Funny', '😬': 'Ouch', '💰': 'Banker' }
 const REACTION_ICON = { '🔥': FlameIcon, '👍': ThumbsUpIcon, '😂': LaughFaceIcon, '😬': UnsureFaceIcon, '💰': MoneyIcon }
 export const VOTE_OPTIONS = [
   { key: 'lock_in', label: 'Lock in' },
@@ -566,10 +569,14 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
                   key={emoji}
                   className={mine ? 'reaction-btn active' : 'reaction-btn'}
                   onClick={() => toggleReaction(emoji)}
-                  aria-label={`${mine ? 'Remove' : 'React with'} ${REACTION_LABEL[emoji]}${count > 0 ? ` · ${count}` : ''}`}
+                  aria-label={`${mine ? 'Remove' : 'React with'} ${REACTION_SHORT[emoji]}${count > 0 ? ` · ${count}` : ''}`}
                   aria-pressed={mine}
                 >
-                  <Icon /> {count > 0 && count}
+                  <Icon />
+                  <span className="reaction-label">
+                    {REACTION_SHORT[emoji]}
+                    {count > 0 && ` ${count}`}
+                  </span>
                 </button>
               )
             })}
@@ -584,7 +591,7 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
                 const Icon = REACTION_ICON[emoji]
                 return (
                   <span key={emoji} className="reaction-names-group">
-                    <Icon />{' '}
+                    <Icon /> <span className="reaction-label">{REACTION_SHORT[emoji]}</span>{' '}
                     {userIds.map((uid, i) => (
                       <span key={uid ?? i}>
                         <UserLink id={uid} displayName={resolveName(uid)} />
