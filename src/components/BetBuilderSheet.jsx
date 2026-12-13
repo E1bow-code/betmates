@@ -17,21 +17,8 @@ import { useEscapeKey } from '../lib/useEscapeKey.js'
 import { useDelayedClose } from '../lib/useDelayedClose.js'
 import { computeStats } from '../utils/trackerStats.js'
 import { tipsterBadge } from '../utils/tipsterBadge.js'
-import {
-  PICKER_SPORTS,
-  SPORT_LABEL,
-  loadItemsForSport,
-  normalizeItem,
-  groupByCompetition,
-  participantsFor,
-  participantTypeFor
-} from '../lib/quickPick.js'
 import { backdropDismissProps } from '../lib/sheetDismiss.js'
-import { formatKickoff, formatCountdown } from '../utils/format.js'
-import { isLive } from '../utils/liveStatus.js'
-import TeamBadge from './TeamBadge.jsx'
-import PlayerPhoto from './PlayerPhoto.jsx'
-import LiveBadge from './LiveBadge.jsx'
+import GamePicker from './GamePicker.jsx'
 import {
   LinkIcon,
   CameraIcon,
@@ -51,72 +38,6 @@ import {
 } from './icons/Icons.jsx'
 import { POST_TAGS } from '../lib/postTags.js'
 import PostPreview from './PostPreview.jsx'
-
-// How many upcoming games the pick list shows before "Show all".
-const PICKER_PREVIEW_COUNT = 4
-
-// Local calendar day (YYYY-MM-DD) of a kickoff, so "Boxing Day" means the viewer's 26 Dec.
-function localDayKey(iso) {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
-function formatPickerDay(key) {
-  const [y, m, d] = key.split('-').map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
-}
-
-// One row in the Event picker's expanded list, or the single collapsed
-// summary row once something's picked (selected=true, which swaps the
-// click target to reopen the list and adds a "Change" hint) - a native
-// <select> can't render a photo/countdown per option, which is the whole
-// reason this replaced one. Reuses the exact .race-card/.fixture-team
-// markup OddsListPage's own FixtureCard/FightCard/EventCard rows already
-// use, just as a <button> instead of a <Link> (this doesn't navigate) and
-// without the odds column (nothing's been priced yet at this point in the
-// flow - Market/Selection are separate steps below).
-function PickerEventRow({ sportKey, item, onSelect, selected }) {
-  const participantType = participantTypeFor(sportKey)
-  const kickoff = sportKey === 'racing' ? item.offTime : item.kickoff
-  const Photo = participantType === 'player' ? PlayerPhoto : TeamBadge
-  const photoProp = participantType === 'player' ? 'name' : 'team'
-  const [a, b] = sportKey === 'racing' ? [null, null] : participantsFor(sportKey, item)
-
-  return (
-    <button
-      type="button"
-      className={selected ? 'race-card picker-event-row selected' : 'race-card picker-event-row'}
-      onClick={() => onSelect(item.id)}
-    >
-      <div className="race-card-time">
-        <span className="off-time">{formatKickoff(kickoff)}</span>
-        {isLive(kickoff, sportKey) ? <LiveBadge /> : <span className="countdown">{formatCountdown(kickoff)}</span>}
-      </div>
-      <div className="race-card-main">
-        {sportKey === 'racing' ? (
-          <div className="race-card-title">
-            {item.course} · {item.raceName}
-          </div>
-        ) : (
-          <div className="race-card-title fixture-teams-row">
-            <span className="fixture-team">
-              {participantType && a && <Photo {...{ [photoProp]: a }} sport={sportKey} size={20} />}
-              <span>{a}</span>
-            </span>
-            <span className="fixture-vs">v</span>
-            <span className="fixture-team">
-              {participantType && b && <Photo {...{ [photoProp]: b }} sport={sportKey} size={20} />}
-              <span>{b}</span>
-            </span>
-          </div>
-        )}
-        <div className="race-card-meta">{sportKey === 'racing' ? `${item.runners?.length ?? 0} runners` : item.competition}</div>
-      </div>
-      {selected && <span className="race-card-fav picker-event-change">Change</span>}
-    </button>
-  )
-}
 
 const POST_TAG_ICON = {
   horse: HorseIcon,
@@ -163,24 +84,10 @@ export default function BetBuilderSheet() {
   const [error, setError] = useState(null)
   const [entries, setEntries] = useState(null)
   const [showPreview, setShowPreview] = useState(false)
-  const [pickerSport, setPickerSport] = useState('football')
-  const [pickerItems, setPickerItems] = useState(null)
-  const [pickerLoading, setPickerLoading] = useState(false)
-  const [pickerEventId, setPickerEventId] = useState('')
-  const [pickerMarketKey, setPickerMarketKey] = useState('')
   // The Event picker shows itself as an expanded list until something's
   // picked, then collapses to a single summary row (reopened via its own
   // "Change" button) - a native <select> can't render a photo+countdown
   // per row, which is the whole reason this replaced one.
-  const [pickerEventListOpen, setPickerEventListOpen] = useState(true)
-  // The game list shows the next few games and a "show all" button, rather than a long list that scrolls inside the
-  // sheet's own scroll (two nested scrolling areas made the sheet jumpy on a phone).
-  const [pickerShowAll, setPickerShowAll] = useState(false)
-  // Find a game that isn't in the next few: type a team, or pick a day. Without it a fixture two weeks out (Boxing Day)
-  // was only reachable by scrolling the whole list.
-  const [pickerSearch, setPickerSearch] = useState('')
-  const [pickerDay, setPickerDay] = useState('')
-  // Tag / photo / video are rarely used: tucked behind one button so the common post is just pick + caption + post.
   const [showExtras, setShowExtras] = useState(false)
   // The quick-pick used to vanish for good the moment one leg existed -
   // fine for "tap a price on the Odds tab" (that flow never closes, you
@@ -209,35 +116,6 @@ export default function BetBuilderSheet() {
       if (gs.length) setGroupId(gs[0].id)
     })
   }, [user.id, sheetOpen])
-
-  // Loads the Event dropdown's options whenever the sheet is showing the
-  // picker (zero legs) and either just opened or the Sport dropdown
-  // changed. Reset on every load so a stale Event/Market selection from a
-  // previous sport never lingers - see quickPick.js for why this is a
-  // single list-fetch per sport with no further network calls needed to
-  // populate Market/Selection.
-  useEffect(() => {
-    if (hasPick || !sheetOpen) return
-    let cancelled = false
-    setPickerLoading(true)
-    setPickerItems(null)
-    setPickerEventId('')
-    setPickerMarketKey('')
-    setPickerEventListOpen(true)
-    loadItemsForSport(pickerSport)
-      .then((items) => {
-        if (!cancelled) setPickerItems(items)
-      })
-      .catch(() => {
-        if (!cancelled) setPickerItems([])
-      })
-      .finally(() => {
-        if (!cancelled) setPickerLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [pickerSport, hasPick, sheetOpen])
 
   // Fetched unconditionally now - both the spend-limit heads-up below and
   // the loss-chasing nudge need the same recent history, and neither is a
@@ -293,60 +171,9 @@ export default function BetBuilderSheet() {
     : legs
   const canSubmit = hasPick || caption.trim() || photoFile || videoFile
 
-  // Racing carries no `competition` field (course/raceName instead), same
-  // carve-out OddsListPage.jsx's own grouping makes.
-  const pickerDayKey = (item) => (item.kickoff ?? item.offTime ? localDayKey(item.kickoff ?? item.offTime) : '')
-  const pickerDays = pickerItems ? [...new Set(pickerItems.map(pickerDayKey).filter(Boolean))].sort() : []
-  const pickerFilterActive = Boolean(pickerSearch.trim() || pickerDay)
-  const pickerQuery = pickerSearch.trim().toLowerCase()
-  const pickerFiltered = !pickerItems
-    ? pickerItems
-    : pickerItems.filter((item) => {
-        if (pickerDay && pickerDayKey(item) !== pickerDay) return false
-        if (!pickerQuery) return true
-        return [item.homeTeam, item.awayTeam, item.fighterA, item.fighterB, item.participantA, item.participantB, item.competition, item.course, item.raceName]
-          .filter(Boolean)
-          .some((n) => String(n).toLowerCase().includes(pickerQuery))
-      })
-  const pickerGroups = pickerFiltered && pickerSport !== 'racing' ? groupByCompetition(pickerFiltered) : null
-  // The first few games across the league groups, until "Show all" is tapped (or a search/day filter is on).
-  let visibleGroups = pickerGroups
-  if (pickerGroups && !pickerShowAll && !pickerFilterActive) {
-    let left = PICKER_PREVIEW_COUNT
-    visibleGroups = pickerGroups
-      .map((g) => {
-        const items = g.items.slice(0, Math.max(0, left))
-        left -= items.length
-        return { ...g, items }
-      })
-      .filter((g) => g.items.length)
-  }
-
-  const pickerItem = pickerItems?.find((i) => i.id === pickerEventId) ?? null
-  const pickerNormalized = pickerItem ? normalizeItem(pickerSport, pickerItem) : null
-  const pickerMarket = pickerNormalized?.markets.find((m) => m.key === pickerMarketKey) ?? null
-
-  function pickOutcome(outcome) {
-    toggleLeg(outcome.leg)
-    setAddingPick(false)
-  }
-
-  function selectPickerEvent(id) {
-    setPickerEventId(id)
-    setPickerMarketKey('')
-    setPickerEventListOpen(false)
-  }
-
-  // Reopening the quick-pick for a second leg shouldn't leave it parked on
-  // whatever fight/market the FIRST leg came from - confirmed live, that
-  // read as "nothing happened" since the panel reappears looking almost
-  // identical to how it was left. Resets the Event/Market selection back
-  // to a blank picker (same sport, no refetch needed - pickerItems is
-  // still fresh) rather than the fuller sport-change reset above.
+  // Reopening the picker for a second leg mounts GamePicker afresh, so it comes back as a blank picker rather than
+  // parked on the game the FIRST leg came from.
   function startAddingPick() {
-    setPickerEventId('')
-    setPickerMarketKey('')
-    setPickerEventListOpen(true)
     setAddingPick(true)
   }
 
@@ -578,120 +405,14 @@ export default function BetBuilderSheet() {
         )}
 
         {(!hasPick || addingPick) && (
-          <div className="quick-pick">
-            <p className="quick-pick-title">Attach a pick (optional)</p>
-            <label className="field">
-              <span>Sport</span>
-              <select value={pickerSport} onChange={(e) => { setPickerSport(e.target.value); setPickerShowAll(false); setPickerSearch(''); setPickerDay('') }}>
-                {PICKER_SPORTS.map((key) => (
-                  <option key={key} value={key}>
-                    {SPORT_LABEL[key]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="field">
-              <span>Event</span>
-              {pickerLoading ? (
-                <div className="picker-event-status">Loading…</div>
-              ) : !pickerItems?.length ? (
-                <div className="picker-event-status">
-                  No upcoming {SPORT_LABEL[pickerSport] ?? ''} events to pick from right now. You can still log this bet yourself - use Log a bet in the Tracker and type it in.
-                </div>
-              ) : pickerEventListOpen ? (
-                <div className="picker-event-list">
-                  {pickerItems.length > PICKER_PREVIEW_COUNT && (
-                    <div className="picker-event-filters">
-                      <input
-                        type="search"
-                        aria-label="Search a team or fighter"
-                        placeholder="Search a team…"
-                        value={pickerSearch}
-                        onChange={(e) => setPickerSearch(e.target.value)}
-                      />
-                      {pickerDays.length > 1 && (
-                        <select aria-label="Day" value={pickerDay} onChange={(e) => setPickerDay(e.target.value)}>
-                          <option value="">Any day</option>
-                          {pickerDays.map((d) => (
-                            <option key={d} value={d}>
-                              {formatPickerDay(d)}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                    </div>
-                  )}
-                  {pickerFilterActive && !pickerFiltered.length && <div className="picker-event-status">Nothing matches that - try another team or day.</div>}
-                  {visibleGroups
-                    ? visibleGroups.map((group) => (
-                        <div key={group.competition} className="league-group">
-                          {pickerGroups.length > 1 && <h3 className="league-group-title">{group.competition}</h3>}
-                          <div className="race-list">
-                            {group.items.map((item) => (
-                              <PickerEventRow key={item.id} sportKey={pickerSport} item={item} onSelect={selectPickerEvent} />
-                            ))}
-                          </div>
-                        </div>
-                      ))
-                    : (
-                        <div className="race-list">
-                          {(pickerShowAll || pickerFilterActive ? pickerFiltered : pickerFiltered.slice(0, PICKER_PREVIEW_COUNT)).map((item) => (
-                            <PickerEventRow key={item.id} sportKey={pickerSport} item={item} onSelect={selectPickerEvent} />
-                          ))}
-                        </div>
-                      )}
-                  {!pickerShowAll && !pickerFilterActive && pickerItems.length > PICKER_PREVIEW_COUNT && (
-                    <button type="button" className="btn btn-ghost btn-small" onClick={() => setPickerShowAll(true)}>
-                      Show all {pickerItems.length} games
-                    </button>
-                  )}
-                </div>
-              ) : (
-                pickerItem && (
-                  <div className="race-list">
-                    <PickerEventRow
-                      sportKey={pickerSport}
-                      item={pickerItem}
-                      onSelect={() => setPickerEventListOpen(true)}
-                      selected
-                    />
-                  </div>
-                )
-              )}
-            </div>
-            {pickerNormalized && (
-              <label className="field">
-                <span>Market</span>
-                <select value={pickerMarketKey} onChange={(e) => setPickerMarketKey(e.target.value)}>
-                  <option value="">Choose a market</option>
-                  {pickerNormalized.markets.map((m) => (
-                    <option key={m.key} value={m.key}>
-                      {m.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {pickerMarket && (
-              <label className="field">
-                <span>Selection</span>
-                <select
-                  value=""
-                  onChange={(e) => {
-                    const outcome = pickerMarket.outcomes.find((o) => o.name === e.target.value)
-                    if (outcome) pickOutcome(outcome)
-                  }}
-                >
-                  <option value="">Choose a selection</option>
-                  {pickerMarket.outcomes.map((o) => (
-                    <option key={o.name} value={o.name} disabled={!o.best}>
-                      {o.name} {o.best ? `· ${formatOdds(o.best.decimal, format)}` : '(no price)'}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-          </div>
+          <GamePicker
+            title="Attach a pick (optional)"
+            emptyHint="You can still log this bet yourself - use Log a bet in the Tracker and type it in."
+            onPick={(leg) => {
+              toggleLeg(leg)
+              setAddingPick(false)
+            }}
+          />
         )}
 
 

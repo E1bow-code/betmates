@@ -1180,7 +1180,7 @@ export async function createBetPost(post) {
     .single()
   if (error) throw error
   bumpDailyStreak(post.userId)
-  autoEnterCup(post.selections)
+  autoEnterCup(post.selections, post.sport)
   return mapBetPost(data)
 }
 
@@ -1786,7 +1786,7 @@ export async function addManualEntry(entry) {
     .single()
   if (error) throw error
   bumpDailyStreak(entry.userId)
-  autoEnterCup(entry.selections)
+  autoEnterCup(entry.selections, entry.sport)
   return mapManualEntry(data)
 }
 
@@ -2864,15 +2864,15 @@ export async function enterCup({ cup, legs, source = 'logged' }) {
  * Runs after a bet is logged: if this device has joined the cup, offer its football legs for checking. Never
  * throws and never blocks logging - a bet is saved whether or not the cup takes it. Reports back through a window
  * event so a toast can say what counted (see CupToastBridge).
- * @param {any[]|undefined} selections
+ * @param {any[]|undefined} selections @param {string} [entrySport] the bet's own sport, for legs that don't carry one
  */
-function autoEnterCup(selections) {
+function autoEnterCup(selections, entrySport) {
   if (typeof window === 'undefined' || !Array.isArray(selections) || !selections.length) return
   const cup = CUPS.find((c) => cupIsOpen(c) && hasJoinedCup(c.key))
   if (!cup) return
   const legs = selections
-    .filter((l) => (l.sport ?? 'football') === 'football')
-    .map((l) => ({ event: l.event, market: l.market, selection: l.selection, eventId: l.eventId ?? null, sport: l.sport ?? 'football' }))
+    .filter((l) => (l.sport ?? entrySport ?? 'football') === 'football')
+    .map((l) => ({ event: l.event, market: l.market, selection: l.selection, eventId: l.eventId ?? null, sport: 'football' }))
   if (!legs.length) return
   enterCup({ cup: cup.key, legs })
     .then((r) => window.dispatchEvent(new CustomEvent('slipmates:cup', { detail: { cup: cup.name, results: r.results } })))

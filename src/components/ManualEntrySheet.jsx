@@ -20,6 +20,7 @@ import { useAsyncAction } from '../lib/useAsyncAction.js'
 import { useEscapeKey } from '../lib/useEscapeKey.js'
 import { CameraIcon, SparkIcon, WarningIcon, EyesIcon, RulerIcon, TrendUpIcon } from './icons/Icons.jsx'
 import { useDelayedClose } from '../lib/useDelayedClose.js'
+import GamePicker from './GamePicker.jsx'
 import { backdropDismissProps } from '../lib/sheetDismiss.js'
 
 const SPORT_OPTIONS = Object.entries(SPORT_LABEL).filter(([key]) => key !== 'multi')
@@ -39,6 +40,12 @@ const PUBLIC = 'public'
 // A bet posted to a real group has a group id; a public one has none.
 const groupOf = (dest) => (dest && dest !== PUBLIC ? dest : null)
 
+// Kickoff / feed id from a game-picker leg, only while the event text still matches what was picked.
+function pickedFields(meta, eventText) {
+  if (!meta || !eventText || meta.event?.trim() !== eventText.trim()) return {}
+  return { ...(meta.kickoff ? { kickoff: meta.kickoff } : {}), ...(meta.eventId ? { eventId: meta.eventId } : {}) }
+}
+
 export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGroupId, initialImage, initialLink }) {
   const { user, refreshUser } = useAuth()
   const { showToast } = useToast()
@@ -46,6 +53,11 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   const [event, setEvent] = useState('')
   const [market, setMarket] = useState('')
   const [selection, setSelection] = useState('')
+  // Set when the first leg came from the game picker (not typed): the fixture's kickoff + feed id ride along on the saved
+  // leg so settlement and the Cup can find the game. { event, kickoff, eventId } - ignored if the event text is edited.
+  const [firstMeta, setFirstMeta] = useState(null)
+  // The type-it-yourself fields stay tucked away until they're needed (nothing picked/scanned yet and the person asks).
+  const [showHand, setShowHand] = useState(false)
   // Further legs of an accumulator / multi. The first leg lives in the event/market/
   // selection fields above, as it always has; these are legs 2+. A multi's price is the
   // bet's TOTAL (what the slip prints), so there's no per-leg price to type.
@@ -202,6 +214,8 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   }
 
   const odds = parseOddsInput(oddsInput)
+  // The typed event/market/selection fields: shown once something is in them (picked, scanned or typed) or on request.
+  const showLegFields = showHand || Boolean(event || market || selection) || extraLegs.length > 0 || scannedLegs.length > 0
   const stakeNum = stake ? Number(stake) : null
   // What this bet takes out of the user's own pocket - a free bet takes nothing, so it must not trip
   // the spend limit or the "big stake" nudges.
@@ -508,6 +522,27 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
     setExtraLegs((legs) => legs.map((l, idx) => (idx === i ? { ...l, [field]: value } : l)))
   }
 
+  // A finished pick from the game picker fills the form: the first pick becomes the bet's first leg, later ones are
+  // added as extra legs (an accumulator) with the total price multiplied up. The price is the best one we have - the
+  // person changes it to what their bookmaker actually gave them.
+  function fillFromPick(leg) {
+    if (SPORT_OPTIONS.some(([key]) => key === leg.sport)) setSport(leg.sport)
+    if (leg.bookmaker && BOOKMAKERS.includes(leg.bookmaker)) setBookmaker(leg.bookmaker)
+    const meta = { event: leg.event, kickoff: leg.kickoff ?? null, eventId: leg.eventId ?? null }
+    if (!event && !market && !selection) {
+      setEvent(leg.event)
+      setMarket(leg.market)
+      setSelection(leg.selection)
+      setFirstMeta(meta)
+      setOddsInput(String(leg.odds))
+    } else {
+      setExtraLegs((legs) => [...legs, { event: leg.event, market: leg.market, selection: leg.selection, kickoff: meta.kickoff, eventId: meta.eventId }])
+      const prev = parseOddsInput(oddsInput)
+      setOddsInput(String(Math.round((prev || 1) * leg.odds * 100) / 100))
+    }
+    setError(null)
+  }
+
   async function handleSave(e) {
     e.preventDefault()
     // A leg left completely blank is just ignored; a half-filled one is an error.
@@ -542,10 +577,10 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
         // right), flagged totalOnly so it doesn't print a made-up per-leg price.
         selections: filledExtras.length
           ? [
-              { event: event.trim(), market: market.trim(), selection: selection.trim(), odds, bookmaker, totalOnly: true, ...freeFlag },
-              ...filledExtras.map((l) => ({ event: l.event.trim(), market: l.market.trim(), selection: l.selection.trim(), odds: 1, bookmaker, totalOnly: true }))
+              { event: event.trim(), market: market.trim(), selection: selection.trim(), odds, bookmaker, totalOnly: true, ...pickedFields(firstMeta, event), ...freeFlag },
+              ...filledExtras.map((l) => ({ event: l.event.trim(), market: l.market.trim(), selection: l.selection.trim(), odds: 1, bookmaker, totalOnly: true, ...pickedFields(l, l.event) }))
             ]
-          : [{ event: event.trim(), market: market.trim(), selection: selection.trim(), odds, bookmaker, ...freeFlag }],
+          : [{ event: event.trim(), market: market.trim(), selection: selection.trim(), odds, bookmaker, ...pickedFields(firstMeta, event), ...freeFlag }],
         stake: stakeNum,
         potentialReturn
       })
@@ -648,8 +683,17 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
             have to type the event/market/selection" note that used to be a
             standalone paragraph above the form. */}
         <div className="sheet-or-divider">
-          <span>or enter it by hand</span>
+          <span>or pick the game</span>
         </div>
+        <GamePicker title="Pick the game, then your selection" emptyHint="Nothing listed for that sport right now - enter the bet by hand below." onPick={fillFromPick} />
+        {!showHand && !event && !market && !selection && (
+          <p className="hint">
+            Can&apos;t find it?{' '}
+            <button type="button" className="link-button" onClick={() => setShowHand(true)}>
+              Enter it by hand
+            </button>
+          </p>
+        )}
 
         <form onSubmit={bets ? handleSaveSeparate : handleSave}>
           {/* Short fields paired onto rows so the form reads as a tidy block
@@ -726,18 +770,22 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
               </button>
             </p>
           )}
-          <label className="field">
-            <span>Event</span>
-            <input value={event} onChange={(e) => setEvent(e.target.value)} placeholder="Arsenal v Chelsea" maxLength={120} />
-          </label>
-          <label className="field">
-            <span>Market</span>
-            <input value={market} onChange={(e) => setMarket(e.target.value)} placeholder="Match Result" maxLength={80} />
-          </label>
-          <label className="field">
-            <span>Selection</span>
-            <input value={selection} onChange={(e) => setSelection(e.target.value)} placeholder="Arsenal to win" maxLength={120} />
-          </label>
+          {showLegFields && (
+            <>
+              <label className="field">
+                <span>Event</span>
+                <input value={event} onChange={(e) => setEvent(e.target.value)} placeholder="Arsenal v Chelsea" maxLength={120} />
+              </label>
+              <label className="field">
+                <span>Market</span>
+                <input value={market} onChange={(e) => setMarket(e.target.value)} placeholder="Match Result" maxLength={80} />
+              </label>
+              <label className="field">
+                <span>Selection</span>
+                <input value={selection} onChange={(e) => setSelection(e.target.value)} placeholder="Arsenal to win" maxLength={120} />
+              </label>
+            </>
+          )}
           {foldShort ? (
             <p className="hint legs-note">
               This looks like a {foldShort.total}-fold, but only {foldShort.read} selection{foldShort.read === 1 ? '' : 's'} could be read - the rest may be off-screen. Scan the other part too (pick all the screenshots together), or add the missing legs below with the total price.
@@ -779,9 +827,11 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
               </div>
             </fieldset>
           ))}
-          <button type="button" className="btn btn-ghost btn-small add-leg" onClick={() => setExtraLegs((legs) => [...legs, { event: '', market: '', selection: '' }])}>
-            + Add another leg (accumulator)
-          </button>
+          {showLegFields && (
+            <button type="button" className="btn btn-ghost btn-small add-leg" onClick={() => setExtraLegs((legs) => [...legs, { event: '', market: '', selection: '' }])}>
+              + Add another leg by hand (accumulator)
+            </button>
+          )}
           <div className="field-row">
             <label className={`field${needsLook('odds') ? ' field--check' : ''}`}>
               <span>{extraLegs.length ? 'Total odds (whole bet)' : 'Odds'}</span>
