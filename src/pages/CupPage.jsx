@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useToast } from '../context/ToastContext.jsx'
@@ -34,6 +34,22 @@ export default function CupPage() {
       .catch((err) => setError(err.message))
   }, [])
 
+  // Someone who joined before this existed (or logged bets earlier) has an empty "My picks": try their open football
+  // bets once per visit. Safe to repeat - the server refuses anything already entered or already kicked off.
+  const triedBackfill = useRef(false)
+  useEffect(() => {
+    if (!data || !joined || triedBackfill.current || data.entries.some((e) => e.userId === user.id)) return
+    triedBackfill.current = true
+    dataStore
+      .enterExistingBetsInCup(cup.key, user.id)
+      .then(({ entered }) => {
+        if (!entered) return
+        showToast(`${entered} of your existing ${entered === 1 ? 'bet was' : 'bets were'} entered in the cup.`)
+        return dataStore.listCupEntries(cup.key).then(setData)
+      })
+      .catch(() => {})
+  }, [data, joined, user.id, showToast])
+
   const board = useMemo(() => (data ? computeCupBoard(data.entries, data.names) : []), [data])
   const mine = useMemo(() => (data ? data.entries.filter((e) => e.userId === user.id) : []), [data, user.id])
   const started = Date.now() >= new Date(cup.startsAt).getTime()
@@ -45,6 +61,17 @@ export default function CupPage() {
     dataStore.setJoinedCup(cup.key, next)
     setJoined(next)
     showToast(next ? "You're in. Football bets you log before kickoff will be checked for the cup." : 'Left the cup on this device.')
+    if (next) {
+      // Bets already logged for games still to come count too (checked on our side exactly like a new one).
+      dataStore
+        .enterExistingBetsInCup(cup.key, user.id)
+        .then(({ entered }) => {
+          if (!entered) return
+          showToast(`${entered} of your existing ${entered === 1 ? 'bet was' : 'bets were'} entered in the cup.`)
+          return dataStore.listCupEntries(cup.key).then(setData)
+        })
+        .catch(() => {})
+    }
   }
 
   return (

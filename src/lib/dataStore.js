@@ -2880,6 +2880,36 @@ function autoEnterCup(selections, entrySport) {
 }
 
 /**
+ * When someone joins a cup, offer their existing, still-open football bets for checking too - otherwise a bet logged
+ * before tapping Join never counts and the first thing they see is an empty "My picks". The server applies exactly the
+ * same rules as for a fresh bet (game still to kick off, inside the cup's dates, one pick per game), so nothing here
+ * can backdate anything: it just asks.
+ * @param {string} cupKey @param {string} userId
+ * @returns {Promise<{entered: number, tried: number}>}
+ */
+export async function enterExistingBetsInCup(cupKey, userId) {
+  if (!isSupabaseConfigured) return { entered: 0, tried: 0 }
+  const [posted, manual] = await Promise.all([listBetPostsByUser(userId), listManualEntries(userId)])
+  const now = Date.now()
+  /** @type {any[]} */
+  const legs = []
+  for (const entry of [...posted, ...manual]) {
+    if (entry.status !== 'open') continue
+    for (const l of entry.selections ?? []) {
+      if ((l.sport ?? entry.sport ?? 'football') !== 'football') continue
+      if (l.kickoff && new Date(l.kickoff).getTime() <= now) continue
+      legs.push({ event: l.event, market: l.market, selection: l.selection, eventId: l.eventId ?? null, sport: 'football' })
+    }
+  }
+  let entered = 0
+  for (let i = 0; i < legs.length; i += 12) {
+    const { results } = await enterCup({ cup: cupKey, legs: legs.slice(i, i + 12) })
+    entered += results.filter((r) => r.ok).length
+  }
+  return { entered, tried: legs.length }
+}
+
+/**
  * Everyone's picks for a cup, with display names, for the public board and "my picks".
  * @param {string} cupKey
  * @returns {Promise<{entries: Array<{id: string, userId: string, event: string, selection: string, price: number, status: 'open'|'won'|'lost'|'void', kickoff: string, enteredAt: string}>, names: Record<string, string>}>}
