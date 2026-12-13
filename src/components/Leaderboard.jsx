@@ -15,7 +15,7 @@ import ReferralTierBadge from './ReferralTierBadge.jsx'
 import WinStreakBadge from './WinStreakBadge.jsx'
 import PremiumGate from './PremiumGate.jsx'
 import { useToast } from '../context/ToastContext.jsx'
-import { TargetIcon, TrophyIcon } from './icons/Icons.jsx'
+import { CrownIcon, TargetIcon, TrophyIcon } from './icons/Icons.jsx'
 
 // Section 2C's "aggregate group leaderboard" - ranks members of a single
 // group by P&L using the same computeStats math as the personal Tracker,
@@ -182,6 +182,7 @@ export default function Leaderboard({ posts, memberNames, currentUserId, closes 
                   <Avatar name={row.name} size={24} />
                   <UserLink id={row.userId} className="leaderboard-name">
                     {row.name}
+                    {row.rank === 1 && rows.length > 1 && <CrownIcon className="leader-crown" width={15} height={15} aria-label="Top of the board" />}
                     <ReferralTierBadge count={referralCounts[row.userId]} />
                     <WinStreakBadge count={row.winStreak} />
                   </UserLink>
@@ -252,7 +253,9 @@ export default function Leaderboard({ posts, memberNames, currentUserId, closes 
                   <div key={s.period} className="season-champions-entry">
                     <div className="season-champions-row">
                       <span className="season-champions-period">{formatPeriod(s.period)}</span>
-                      <span className="season-champions-name">{s.winnerName}</span>
+                      <span className="season-champions-name icon-row">
+                        <CrownIcon className="leader-crown" width={14} height={14} aria-hidden="true" /> {s.winnerName}
+                      </span>
                       <span className={`season-champions-profit ${s.profit >= 0 ? 'tone-good' : 'tone-bad'}`}>
                         {s.profit >= 0 ? '+' : ''}£{s.profit.toFixed(2)}
                       </span>

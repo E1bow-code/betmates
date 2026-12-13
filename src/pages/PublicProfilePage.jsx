@@ -9,7 +9,7 @@ import { tipsterBadge } from '../utils/tipsterBadge.js'
 import ReferralTierBadge from '../components/ReferralTierBadge.jsx'
 import BadgeChip from '../components/BadgeChip.jsx'
 import { useAsyncAction } from '../lib/useAsyncAction.js'
-import { TargetIcon, BadgeCheckIcon } from '../components/icons/Icons.jsx'
+import { TargetIcon, BadgeCheckIcon, CrownIcon } from '../components/icons/Icons.jsx'
 
 const TIPSTER_BADGE_ICON = { sharp: TargetIcon, reliable: BadgeCheckIcon }
 
@@ -159,6 +159,16 @@ export default function PublicProfilePage() {
               </div>
             )}
           </div>
+
+          {data.titles?.length > 0 && (
+            <div className="profile-badges" aria-label="Titles">
+              {data.titles.map((t) => (
+                <span key={t.key} className="chip chip--pill chip--md chip--filled-accent icon-row" title="Awarded by Slipmates from verified results">
+                  <CrownIcon width={14} height={14} /> {t.label}
+                </span>
+              ))}
+            </div>
+          )}
 
           {data.badges?.length > 0 && (
             <div className="profile-badges" aria-label="Badges">

@@ -2906,6 +2906,8 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
   text-align: right;
 }
 .leaderboard-name { flex: 1; font-weight: 600; }
+/* A small gold crown for whoever is top of a board (and for past champions): the app awards it, nobody sets it. */
+.leader-crown { color: var(--accent); vertical-align: -2px; margin-left: var(--space-4); flex: none; }
 .leaderboard-pnl { font-weight: 700; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .leaderboard-pnl.tone-good { color: var(--good); }
 .leaderboard-pnl.tone-bad { color: var(--bad); }

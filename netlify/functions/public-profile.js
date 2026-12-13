@@ -12,6 +12,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { computeStats } from '../../src/utils/trackerStats.js'
 import { earnedBadges } from '../../src/utils/achievements.js'
+import { CUPS, computeCupBoard } from '../../src/lib/cup.js'
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -61,6 +62,24 @@ export default async (req) => {
       }))
     const badges = earnedBadges(badgeEntries, 8)
 
+    // Titles: honours the app itself awarded, never self-reported. Monthly champions come from the archived
+    // season_results rows (season-rollover.js); a Cup title is whoever tops the verified board once the cup is over.
+    // Best effort - a failure here must never take the whole profile down.
+    /** @type {{key: string, label: string}[]} */
+    const titles = []
+    try {
+      const { count } = await supabase.from('season_results').select('id', { count: 'exact', head: true }).eq('winner_user_id', profile.id)
+      if (count) titles.push({ key: 'monthly', label: count > 1 ? `Monthly champion x${count}` : 'Monthly champion' })
+      for (const cup of CUPS) {
+        if (new Date(cup.endsAt).getTime() > Date.now()) continue
+        const { data: rows } = await supabase.from('cup_entries').select('user_id,status,price').eq('cup', cup.key).limit(5000)
+        const board = computeCupBoard((rows ?? []).map((r) => ({ userId: r.user_id, status: r.status, price: Number(r.price) })), {})
+        if (board[0]?.qualified && board[0].userId === profile.id) titles.push({ key: cup.key, label: `${cup.name} champion` })
+      }
+    } catch {
+      /* titles are a bonus */
+    }
+
     const recent = (posts ?? [])
       .filter((p) => !p.stake_hidden && ['won', 'lost'].includes(p.status))
       .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
@@ -76,6 +95,7 @@ export default async (req) => {
         referralCount: profile.referral_count,
         stats,
         badges,
+        titles,
         recent
       }),
       { status: 200, headers: { 'content-type': 'application/json' } }

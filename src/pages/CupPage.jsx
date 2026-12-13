@@ -10,7 +10,7 @@ import { formatRelativeTime } from '../utils/format.js'
 import Avatar from '../components/Avatar.jsx'
 import UserLink from '../components/UserLink.jsx'
 import EmptyState from '../components/EmptyState.jsx'
-import { TrophyIcon } from '../components/icons/Icons.jsx'
+import { CrownIcon, TrophyIcon } from '../components/icons/Icons.jsx'
 
 const cup = CUPS[0]
 
@@ -64,7 +64,7 @@ export default function CupPage() {
         <div className="report-card">
           <div className="report-card-meta">Winner</div>
           <div className="report-card-title icon-row">
-            <TrophyIcon width={18} height={18} /> {winner.name} · {winner.points > 0 ? '+' : ''}
+            <CrownIcon className="leader-crown" width={18} height={18} /> {winner.name} - {cup.name} champion · {winner.points > 0 ? '+' : ''}
             {winner.points.toFixed(2)} pts from {winner.settled} picks
           </div>
         </div>
@@ -111,6 +111,7 @@ export default function CupPage() {
                 <span className="leaderboard-rank">{row.qualified ? `#${i + 1}` : '–'}</span>
                 <Avatar name={row.name} size={24} />
                 <UserLink id={row.userId} displayName={row.name} className="leaderboard-name" />
+                {i === 0 && row.qualified && <CrownIcon className="leader-crown" width={15} height={15} aria-label="Top of the board" />}
                 <span className={row.points >= 0 ? 'leaderboard-pnl tone-good' : 'leaderboard-pnl tone-bad'}>
                   {row.points > 0 ? '+' : ''}
                   {row.points.toFixed(2)} pts
