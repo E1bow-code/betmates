@@ -1,6 +1,8 @@
 # Working on Slipmates with more than one person (and more than one Claude)
 
 Two people - the owner and a collaborator (Ryan) - may each have their own Claude working on this codebase.
+New collaborator? Start with `docs/SETUP-FOR-RYAN.md` (getting set up from scratch).
+
 These rules keep the two from colliding and keep the live site safe. They apply to **every** Claude session
 and person that is not the owner's own main session. CLAUDE.md points here.
 
