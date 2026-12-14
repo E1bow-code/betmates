@@ -93,6 +93,11 @@ stop one column being written, so a trigger pins `is_admin` for any request
 arriving as `anon`/`authenticated`. Grant admin with the service-role key or
 direct SQL.
 
+## Current status and working style
+
+`docs/HANDOVER.md` records what's live, the decisions made (including what NOT to do on TikTok/X), the owner's working rules
+("nothing goes live without 'ship it'") and the open to-do list. Read it at the start of a session.
+
 ## More than one person or Claude working here
 
 If you are not the owner's own session (for example a collaborator's Claude working from a fork), read
