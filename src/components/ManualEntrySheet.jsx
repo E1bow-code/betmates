@@ -215,7 +215,12 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
 
   const odds = parseOddsInput(oddsInput)
   // The typed event/market/selection fields: shown once something is in them (picked, scanned or typed) or on request.
-  const showLegFields = showHand || Boolean(event || market || selection) || extraLegs.length > 0 || scannedLegs.length > 0
+  // A first leg that came from the picker and hasn't been edited since is shown as a card under the picker, not as three
+  // typed boxes (which made a picked bet look like something you had to type).
+  const pickedFirst = Boolean(firstMeta) && firstMeta.event?.trim() === event.trim() && firstMeta.market === market && firstMeta.selection === selection
+  const showFirstFields = showHand || scannedLegs.length > 0 || (Boolean(event || market || selection) && !pickedFirst)
+  const typedExtras = extraLegs.some((l) => !l.picked)
+  const summaryLegs = [...(pickedFirst ? [{ event, market, selection }] : []), ...extraLegs.filter((l) => l.picked)]
   const stakeNum = stake ? Number(stake) : null
   // What this bet takes out of the user's own pocket - a free bet takes nothing, so it must not trip
   // the spend limit or the "big stake" nudges.
@@ -528,7 +533,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   function fillFromPick(leg) {
     if (SPORT_OPTIONS.some(([key]) => key === leg.sport)) setSport(leg.sport)
     if (leg.bookmaker && BOOKMAKERS.includes(leg.bookmaker)) setBookmaker(leg.bookmaker)
-    const meta = { event: leg.event, kickoff: leg.kickoff ?? null, eventId: leg.eventId ?? null }
+    const meta = { event: leg.event, kickoff: leg.kickoff ?? null, eventId: leg.eventId ?? null, market: leg.market, selection: leg.selection, price: leg.odds }
     if (!event && !market && !selection) {
       setEvent(leg.event)
       setMarket(leg.market)
@@ -536,11 +541,46 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
       setFirstMeta(meta)
       setOddsInput(String(leg.odds))
     } else {
-      setExtraLegs((legs) => [...legs, { event: leg.event, market: leg.market, selection: leg.selection, kickoff: meta.kickoff, eventId: meta.eventId }])
+      setExtraLegs((legs) => [...legs, { event: leg.event, market: leg.market, selection: leg.selection, kickoff: meta.kickoff, eventId: meta.eventId, picked: true, price: leg.odds }])
       const prev = parseOddsInput(oddsInput)
       setOddsInput(String(Math.round((prev || 1) * leg.odds * 100) / 100))
     }
     setError(null)
+  }
+
+  // Total price from the picks' own prices, when every leg has one (a typed leg has none, so then the field is left to the person).
+  function repriceFrom(firstPrice, extras) {
+    const prices = [firstPrice, ...extras.map((l) => l.price)]
+    if (prices.every((x) => Number.isFinite(x) && x > 1)) setOddsInput(String(Math.round(prices.reduce((a, b) => a * b, 1) * 100) / 100))
+  }
+
+  // i indexes summaryLegs: the picked first leg (when shown) then the picked extras, in order.
+  function removePicked(i) {
+    if (pickedFirst && i === 0) {
+      const next = extraLegs.findIndex((l) => l.picked)
+      if (next === -1) {
+        setEvent('')
+        setMarket('')
+        setSelection('')
+        setFirstMeta(null)
+        setOddsInput('')
+        return
+      }
+      const nx = extraLegs[next]
+      const rest = extraLegs.filter((_, k) => k !== next)
+      setEvent(nx.event)
+      setMarket(nx.market)
+      setSelection(nx.selection)
+      setFirstMeta({ event: nx.event, kickoff: nx.kickoff, eventId: nx.eventId, market: nx.market, selection: nx.selection, price: nx.price })
+      setExtraLegs(rest)
+      repriceFrom(nx.price, rest)
+      return
+    }
+    const pickedIdx = extraLegs.map((l, k) => (l.picked ? k : -1)).filter((k) => k >= 0)
+    const target = pickedIdx[pickedFirst ? i - 1 : i]
+    const rest = extraLegs.filter((_, k) => k !== target)
+    setExtraLegs(rest)
+    if (pickedFirst) repriceFrom(firstMeta.price, rest)
   }
 
   async function handleSave(e) {
@@ -686,6 +726,25 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
           <span>or pick the game</span>
         </div>
         <GamePicker title="Pick the game, then your selection" emptyHint="Nothing listed for that sport right now - enter the bet by hand below." onPick={fillFromPick} />
+        {summaryLegs.length > 0 && (
+          <div className="picked-legs">
+            <p className="picked-legs-title">{summaryLegs.length > 1 ? `Your bet - ${summaryLegs.length} selections` : 'Your bet'}</p>
+            {summaryLegs.map((l, i) => (
+              <div key={`${l.event}|${l.market}|${l.selection}|${i}`} className="picked-leg">
+                <div className="picked-leg-text">
+                  <strong>{l.selection}</strong>
+                  <span>
+                    {l.market} · {l.event}
+                  </span>
+                </div>
+                <button type="button" className="btn btn-ghost btn-small" onClick={() => removePicked(i)} aria-label={`Remove ${l.selection}`}>
+                  ✕
+                </button>
+              </div>
+            ))}
+            <p className="hint">Add another market above to build it up (same game or a different one), then check the total odds and your stake below.</p>
+          </div>
+        )}
         {!showHand && !event && !market && !selection && (
           <p className="hint">
             Can&apos;t find it?{' '}
@@ -770,7 +829,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
               </button>
             </p>
           )}
-          {showLegFields && (
+          {showFirstFields && (
             <>
               <label className="field">
                 <span>Event</span>
@@ -800,7 +859,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
                   : `Found ${legsNote} selections on that screen. If they're one accumulator, add the total price below. If they're separate bets, remove the extra legs and log them one at a time.`}
             </p>
           ) : null}
-          {extraLegs.map((leg, i) => (
+          {extraLegs.map((leg, i) => leg.picked ? null : (
             <fieldset key={i} className="extra-leg">
               <legend>Leg {i + 2}</legend>
               <button
@@ -827,7 +886,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
               </div>
             </fieldset>
           ))}
-          {showLegFields && (
+          {(showFirstFields || typedExtras) && (
             <button type="button" className="btn btn-ghost btn-small add-leg" onClick={() => setExtraLegs((legs) => [...legs, { event: '', market: '', selection: '' }])}>
               + Add another leg by hand (accumulator)
             </button>

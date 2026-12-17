@@ -3171,6 +3171,14 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
 .extra-market-note { color: var(--text-dim); font-size: 0.8rem; margin: 0; }
 .extra-market-row { display: flex; gap: var(--space-10); }
 .extra-market-row .field { flex: 1; min-width: 0; }
+.picker-added { margin: 0; padding: var(--space-8) var(--space-12); border-radius: var(--radius-md); background: rgba(var(--accent-rgb), 0.12); color: var(--text); font-size: 0.85rem; line-height: 1.4; }
+.picked-legs { display: flex; flex-direction: column; gap: var(--space-8); margin: var(--space-12) 0; padding: var(--space-12); border: 1px solid var(--accent); border-radius: var(--radius-lg); background: var(--surface); }
+.picked-legs-title { margin: 0; font-weight: 700; }
+.picked-leg { display: flex; align-items: center; justify-content: space-between; gap: var(--space-10); padding: var(--space-8) 0; border-top: 1px solid var(--border); }
+.picked-leg:first-of-type { border-top: 0; }
+.picked-leg-text { display: flex; flex-direction: column; min-width: 0; }
+.picked-leg-text span { color: var(--text-dim); font-size: 0.8rem; overflow-wrap: anywhere; }
+.picked-legs .hint { padding: 0; }
 .picker-event-list .league-group-title { margin: var(--space-10) 0 var(--space-4); }
 .picker-event-list .league-group:first-child .league-group-title { margin-top: 0; }
 .picker-event-row {

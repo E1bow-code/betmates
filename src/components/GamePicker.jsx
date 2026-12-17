@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useOddsFormat } from '../context/OddsFormatContext.jsx'
 import {
   PICKER_SPORTS,
@@ -232,7 +232,7 @@ function ExtraMarketForm({ market, fixture, onAdd }) {
 // has to type a fixture by hand. It fetches the upcoming list for the chosen sport when it mounts, so mount it only
 // while it's wanted. `onPick` gets the finished leg ({event, market, selection, odds, bookmaker, sport, kickoff,
 // eventId, ...}); after a pick the Market choice resets so a second leg can be chosen from the same game.
-export default function GamePicker({ onPick, title = 'Pick a game', emptyHint = 'You can still enter the bet by hand.', initialSport = 'football' }) {
+export default function GamePicker({ onPick, title = 'Pick a game', emptyHint = 'You can still enter the bet by hand.', initialSport = 'football', startEventId = '' }) {
   const { format } = useOddsFormat()
   const [pickerSport, setPickerSport] = useState(initialSport)
   const [pickerItems, setPickerItems] = useState(null)
@@ -243,6 +243,11 @@ export default function GamePicker({ onPick, title = 'Pick a game', emptyHint = 
   const [pickerShowAll, setPickerShowAll] = useState(false)
   const [pickerSearch, setPickerSearch] = useState('')
   const [pickerDay, setPickerDay] = useState('')
+  // The last pick made here, so the person sees it landed and knows they can add another market from the same game
+  // (a same-game multi / bet builder) rather than the form just going quiet.
+  const [lastAdded, setLastAdded] = useState(null)
+  // Read once when the games arrive: the game to open on (adding a second market to the first pick's game).
+  const startEventRef = useRef(startEventId)
 
   useEffect(() => {
     let cancelled = false
@@ -251,9 +256,17 @@ export default function GamePicker({ onPick, title = 'Pick a game', emptyHint = 
     setPickerEventId('')
     setPickerMarketKey('')
     setPickerEventListOpen(true)
+    setLastAdded(null)
     loadItemsForSport(pickerSport)
       .then((items) => {
-        if (!cancelled) setPickerItems(items)
+        if (cancelled) return
+        setPickerItems(items)
+        const start = startEventRef.current
+        startEventRef.current = ''
+        if (start && items.some((i) => i.id === start)) {
+          setPickerEventId(start)
+          setPickerEventListOpen(false)
+        }
       })
       .catch(() => {
         if (!cancelled) setPickerItems([])
@@ -304,15 +317,18 @@ export default function GamePicker({ onPick, title = 'Pick a game', emptyHint = 
 
   function handlePick(outcome) {
     onPick(outcome.leg)
+    setLastAdded(outcome.leg)
     setPickerMarketKey('')
   }
 
   function handleExtraPick(leg) {
     onPick(leg)
+    setLastAdded(leg)
     setPickerMarketKey('')
   }
 
   function selectPickerEvent(id) {
+    setLastAdded(null)
     setPickerEventId(id)
     setPickerMarketKey('')
     setPickerEventListOpen(false)
@@ -400,11 +416,16 @@ export default function GamePicker({ onPick, title = 'Pick a game', emptyHint = 
           )
         )}
       </div>
+      {lastAdded && pickerNormalized && (
+        <p className="picker-added" role="status">
+          ✓ Added {lastAdded.selection} ({lastAdded.market}). Pick another market from this game below, or tap Change to choose another game.
+        </p>
+      )}
       {pickerNormalized && (
         <label className="field">
           <span>Market</span>
           <select value={pickerMarketKey} onChange={(e) => setPickerMarketKey(e.target.value)}>
-            <option value="">Choose a market</option>
+            <option value="">{lastAdded ? 'Add another market from this game' : 'Choose a market'}</option>
             {extraGroups.length ? (
               <>
                 {pickerNormalized.markets.length > 0 && (

@@ -400,12 +400,15 @@ export default function BetBuilderSheet() {
 
         {hasPick && !addingPick && (
           <button type="button" className="btn btn-ghost btn-small add-another-pick" onClick={startAddingPick}>
-            + Add another pick
+            + Add another market or game
           </button>
         )}
 
         {(!hasPick || addingPick) && (
           <GamePicker
+            key={addingPick ? `more-${legs.length}` : 'first'}
+            startEventId={addingPick ? legs[legs.length - 1]?.eventId : ''}
+            initialSport={addingPick ? (legs[legs.length - 1]?.sport ?? 'football') : 'football'}
             title="Attach a pick (optional)"
             emptyHint="You can still log this bet yourself - use Log a bet in the Tracker and type it in."
             onPick={(leg) => {
