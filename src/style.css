@@ -5117,6 +5117,24 @@ a.btn,
 }
 .cookie-consent p { margin: 0; font-size: var(--text-base); color: var(--text-dim); line-height: 1.5; }
 .cookie-consent-actions { display: flex; gap: var(--space-10); justify-content: flex-end; }
+.update-banner {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(8px + env(safe-area-inset-top, 0));
+  z-index: 120;
+  width: min(520px, calc(100% - 32px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  background: var(--surface);
+  border: 1px solid var(--accent, var(--border));
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-float);
+  padding: var(--space-10) var(--space-14);
+  font-size: var(--text-base);
+}
 @media (min-width: 880px) {
   .cookie-consent { bottom: 24px; }
 }

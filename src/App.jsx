@@ -18,6 +18,7 @@ import RouteTitle from './components/RouteTitle.jsx'
 import InstallGuideBanner from './components/InstallGuideBanner.jsx'
 import CupBanner from './components/CupBanner.jsx'
 import CupToastBridge from './components/CupToastBridge.jsx'
+import UpdateBanner from './components/UpdateBanner.jsx'
 import RealityCheck from './components/RealityCheck.jsx'
 import BetSlipBar from './components/BetSlipBar.jsx'
 import SlipBarSpacer from './components/SlipBarSpacer.jsx'
@@ -106,6 +107,7 @@ export default function App() {
               <BrowserRouter>
                 <Shell />
                 <CookieConsent />
+                <UpdateBanner />
               </BrowserRouter>
             </QuickAddProvider>
           </ToastProvider>
