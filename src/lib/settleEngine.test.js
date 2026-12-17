@@ -5,7 +5,9 @@ import { settleOpenEntries } from './settleEngine.js'
 import { normalizeScoreboard } from './espnResults.js'
 
 const espn = normalizeScoreboard(JSON.parse(readFileSync(new URL('./fixtures/espn-serie-a.json', import.meta.url), 'utf8')), 'football')
-const NOW = new Date('2026-12-12T22:00:00Z').getTime()
+// The real clock, not a fixed date: settleOpenEntries ages bets against Date.now(), so a hard-coded NOW made the
+// "inside the Odds API's 3-day window" test fail once the calendar moved on.
+const NOW = Date.now()
 const hoursAgo = (h) => new Date(NOW - h * 3600 * 1000).toISOString()
 const bet = (id, selections, createdAt = hoursAgo(10)) => ({ id, createdAt, stake: 10, selections })
 const leg = (event, market, selection, sport = 'football', extra = {}) => ({ sport, event, market, selection, odds: 2, ...extra })

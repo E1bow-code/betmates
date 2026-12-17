@@ -9,7 +9,15 @@ import {
   participantsFor,
   participantTypeFor
 } from '../lib/quickPick.js'
-import { formatOdds } from '../utils/oddsFormat.js'
+import { formatOdds, parseOddsInput } from '../utils/oddsFormat.js'
+import {
+  FOOTBALL_MARKETS_BY_ID,
+  KIND_FIELDS,
+  MARGIN_OPTIONS,
+  AT_LEAST_OPTIONS,
+  extraFootballMarketGroups,
+  buildFootballLeg
+} from '../utils/footballMarkets.js'
 import { formatKickoff, formatCountdown } from '../utils/format.js'
 import { isLive } from '../utils/liveStatus.js'
 import TeamBadge from './TeamBadge.jsx'
@@ -83,6 +91,142 @@ function PickerEventRow({ sportKey, item, onSelect, selected }) {
 }
 
 
+// The form for a football market our feed doesn't price (corners, cards, shots, handicaps ...): the person picks the
+// line / team / player and types the odds they were offered. Keyed by market in the parent so it starts blank each time.
+function ExtraMarketForm({ market, fixture, onAdd }) {
+  const [fields, setFields] = useState(() => ({ side: 'Over', line: market.line != null ? String(market.line) : '', atLeast: '1' }))
+  const [oddsText, setOddsText] = useState('')
+  const [error, setError] = useState('')
+  const set = (name, value) => {
+    setFields((f) => ({ ...f, [name]: value }))
+    setError('')
+  }
+  const { homeTeam, awayTeam } = fixture
+  const has = (name) => KIND_FIELDS[market.kind].includes(name)
+  const teamChoices = market.kind === 'result3' || market.kind === 'margin' ? [homeTeam, 'Draw', awayTeam] : [homeTeam, awayTeam]
+
+  function submit() {
+    const res = buildFootballLeg({ market, fixture, fields, odds: parseOddsInput(oddsText) })
+    if ('error' in res) {
+      setError(res.error)
+      return
+    }
+    onAdd(res.leg)
+  }
+
+  return (
+    <div className="extra-market-form">
+      <p className="extra-market-note">
+        Not priced here - enter the line and the odds you were offered. We settle it for you when we can find the result; if not, you can mark it off yourself.
+      </p>
+      {has('pick') && (
+        <label className="field">
+          <span>Selection</span>
+          <select value={fields.pick ?? ''} onChange={(e) => set('pick', e.target.value)}>
+            <option value="">Choose</option>
+            {(market.kind === 'yesno' ? ['Yes', 'No'] : teamChoices).map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {has('team') && (
+        <label className="field">
+          <span>Team</span>
+          <select value={fields.team ?? ''} onChange={(e) => set('team', e.target.value)}>
+            <option value="">Choose a team</option>
+            {teamChoices.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {has('margin') && fields.team !== 'Draw' && (
+        <label className="field">
+          <span>Winning margin</span>
+          <select value={fields.margin ?? ''} onChange={(e) => set('margin', e.target.value)}>
+            <option value="">Choose</option>
+            {MARGIN_OPTIONS.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {has('side') && (
+        <div className="extra-market-row">
+          <label className="field">
+            <span>Over / Under</span>
+            <select value={fields.side} onChange={(e) => set('side', e.target.value)}>
+              <option value="Over">Over</option>
+              <option value="Under">Under</option>
+            </select>
+          </label>
+          <label className="field">
+            <span>Line</span>
+            <input type="text" inputMode="decimal" placeholder="e.g. 9.5" value={fields.line} onChange={(e) => set('line', e.target.value)} />
+          </label>
+        </div>
+      )}
+      {market.kind === 'handicap' && (
+        <label className="field">
+          <span>Handicap</span>
+          <input type="text" inputMode="decimal" placeholder="e.g. -1.5 or +1" value={fields.line} onChange={(e) => set('line', e.target.value)} />
+        </label>
+      )}
+      {has('player') && (
+        <label className="field">
+          <span>Player</span>
+          <input type="text" placeholder={market.hint ?? "Player's name"} value={fields.player ?? ''} onChange={(e) => set('player', e.target.value)} />
+        </label>
+      )}
+      {has('atLeast') && (
+        <label className="field">
+          <span>How many (or more)</span>
+          <select value={fields.atLeast} onChange={(e) => set('atLeast', e.target.value)}>
+            {AT_LEAST_OPTIONS.map((n) => (
+              <option key={n} value={String(n)}>
+                {n}+
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {has('home') && (
+        <div className="extra-market-row">
+          <label className="field">
+            <span>{homeTeam}</span>
+            <input type="number" inputMode="numeric" min="0" max="20" value={fields.home ?? ''} onChange={(e) => set('home', e.target.value)} />
+          </label>
+          <label className="field">
+            <span>{awayTeam}</span>
+            <input type="number" inputMode="numeric" min="0" max="20" value={fields.away ?? ''} onChange={(e) => set('away', e.target.value)} />
+          </label>
+        </div>
+      )}
+      {has('text') && (
+        <label className="field">
+          <span>Your selection</span>
+          <input type="text" placeholder={market.hint ?? 'Describe it'} value={fields.text ?? ''} onChange={(e) => set('text', e.target.value)} />
+        </label>
+      )}
+      <label className="field">
+        <span>Your odds</span>
+        <input type="text" inputMode="text" placeholder="e.g. 2.5 or 6/4" value={oddsText} onChange={(e) => { setOddsText(e.target.value); setError('') }} />
+      </label>
+      {error && <div className="auth-error" role="alert">{error}</div>}
+      <button type="button" className="btn btn-primary" onClick={submit}>
+        Add to slip
+      </button>
+    </div>
+  )
+}
+
 // The Sport -> Event -> Market -> Selection picker, as boxes and dropdowns with a team search and a day filter -
 // shared by the post sheet (BetBuilderSheet) and the "Log a bet you've placed" sheet (ManualEntrySheet), so nobody
 // has to type a fixture by hand. It fetches the upcoming list for the chosen sport when it mounts, so mount it only
@@ -154,8 +298,17 @@ export default function GamePicker({ onPick, title = 'Pick a game', emptyHint = 
   const pickerNormalized = pickerItem ? normalizeItem(pickerSport, pickerItem) : null
   const pickerMarket = pickerNormalized?.markets.find((m) => m.key === pickerMarketKey) ?? null
 
+  // Football only: the markets a bookmaker lists that our feed doesn't price, offered as "enter your own odds".
+  const extraGroups = pickerSport === 'football' && pickerNormalized ? extraFootballMarketGroups(pickerNormalized.markets.map((m) => m.label)) : []
+  const extraMarket = pickerMarketKey.startsWith('x:') ? FOOTBALL_MARKETS_BY_ID[pickerMarketKey.slice(2)] ?? null : null
+
   function handlePick(outcome) {
     onPick(outcome.leg)
+    setPickerMarketKey('')
+  }
+
+  function handleExtraPick(leg) {
+    onPick(leg)
     setPickerMarketKey('')
   }
 
@@ -252,13 +405,39 @@ export default function GamePicker({ onPick, title = 'Pick a game', emptyHint = 
           <span>Market</span>
           <select value={pickerMarketKey} onChange={(e) => setPickerMarketKey(e.target.value)}>
             <option value="">Choose a market</option>
-            {pickerNormalized.markets.map((m) => (
-              <option key={m.key} value={m.key}>
-                {m.label}
-              </option>
-            ))}
+            {extraGroups.length ? (
+              <>
+                {pickerNormalized.markets.length > 0 && (
+                  <optgroup label="Priced by bookmakers">
+                    {pickerNormalized.markets.map((m) => (
+                      <option key={m.key} value={m.key}>
+                        {m.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {extraGroups.map((g) => (
+                  <optgroup key={g.group} label={`${g.group} - enter your own odds`}>
+                    {g.markets.map((m) => (
+                      <option key={m.id} value={`x:${m.id}`}>
+                        {m.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </>
+            ) : (
+              pickerNormalized.markets.map((m) => (
+                <option key={m.key} value={m.key}>
+                  {m.label}
+                </option>
+              ))
+            )}
           </select>
         </label>
+      )}
+      {extraMarket && pickerItem && (
+        <ExtraMarketForm key={extraMarket.id} market={extraMarket} fixture={pickerItem} onAdd={handleExtraPick} />
       )}
       {pickerMarket && (
         <label className="field">

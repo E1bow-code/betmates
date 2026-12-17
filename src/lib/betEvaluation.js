@@ -228,6 +228,10 @@ function evaluateFreeText(leg, game, homeScore, awayScore) {
     return side === actual ? 'won' : 'lost'
   }
 
+  // Combos ("Match Odds & Over/Under Goals", "Score Combinations") are two bets in one. Left to fall through, a
+  // selection like "Over 2.5 & Arsenal" would be read as a plain goals total further down, so say so here.
+  if (/&|\band\b|\bcombo|combination/.test(m)) return 'undetermined'
+
   return null
 }
 
