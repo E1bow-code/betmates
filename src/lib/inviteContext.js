@@ -1,4 +1,4 @@
-import { parseInvite } from './joinPreview.js'
+import { parseInvite, parseMissingInvite } from './joinPreview.js'
 
 // The invite data the edge function (netlify/edge-functions/join-preview.js) adds to the page for anyone
 // who opens /join/CODE: the group's name and size. Read once on the sign-up screen so a friend is greeted
@@ -13,4 +13,15 @@ export function readInviteFromPage(doc = document) {
 // like the database lookup) - never greet someone with a group they aren't about to join.
 export function inviteMatchesPending(invite, pendingCode) {
   return Boolean(invite && pendingCode && invite.code.toLowerCase() === String(pendingCode).toLowerCase())
+}
+
+// "No group has this code" - set by the edge function only when it looked the code up and found nothing.
+export function readMissingInviteFromPage(doc = document) {
+  const content = doc.querySelector('meta[name="slipmates-invite-missing"]')?.getAttribute('content')
+  return content ? parseMissingInvite(content) : null
+}
+
+// Same rule as inviteMatchesPending: only speak about the link this visitor is actually following.
+export function missingInviteMatchesPending(missingCode, pendingCode) {
+  return Boolean(missingCode && pendingCode && missingCode.toLowerCase() === String(pendingCode).toLowerCase())
 }

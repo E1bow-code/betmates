@@ -9,7 +9,7 @@ import { fetchSportPhoto } from '../api/photoClient.js'
 import { PENDING_REFERRAL_KEY, PENDING_SOURCE_KEY, cleanSource } from '../lib/referral.js'
 import LandingPitch from '../components/LandingPitch.jsx'
 import InviteBanner from '../components/InviteBanner.jsx'
-import { readInviteFromPage, inviteMatchesPending } from '../lib/inviteContext.js'
+import { readInviteFromPage, inviteMatchesPending, readMissingInviteFromPage, missingInviteMatchesPending } from '../lib/inviteContext.js'
 
 function todayMinusYears(years) {
   const d = new Date()
@@ -45,6 +45,25 @@ export default function AuthPage() {
       /* ignore */
     }
     return inviteMatchesPending(found, pending) ? found : null
+  })
+  // The link they followed points at no group (mistyped, or the group was deleted): say so, and don't carry the dead code
+  // through sign-up, which would end on a "Couldn't join" page.
+  const [linkIsDead] = useState(() => {
+    let pending = null
+    try {
+      pending = localStorage.getItem('betmates:pendingJoinCode')
+    } catch {
+      /* ignore */
+    }
+    const dead = missingInviteMatchesPending(readMissingInviteFromPage(), pending)
+    if (dead) {
+      try {
+        localStorage.removeItem('betmates:pendingJoinCode')
+      } catch {
+        /* ignore */
+      }
+    }
+    return dead
   })
   const [mode, setMode] = useState('signup')
   const [email, setEmail] = useState('')
@@ -239,6 +258,15 @@ export default function AuthPage() {
       <div className="auth-page-scrim" />
       <div className="auth-layout">
         <InviteBanner invite={invite} />
+        {linkIsDead && (
+          <div className="invite-banner invite-banner-dead" role="status">
+            <strong className="invite-banner-name">That invite link isn't working</strong>
+            <span className="invite-banner-sub">
+              It may have been copied wrongly, or the group no longer exists. Ask your mate to send the link again. You can still sign up and
+              start your own group.
+            </span>
+          </div>
+        )}
         {/* An invited friend sees the sign-up form straight away; the pitch moves below it. */}
         {mode === 'signup' && !invite && pitch}
         <div className="auth-card" id="auth-form">

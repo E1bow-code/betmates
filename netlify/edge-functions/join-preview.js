@@ -13,7 +13,7 @@
 // and selects just name + member_count: the visitor already has the invite code
 // to be on this URL, so this reveals nothing new. Without the Supabase env vars
 // it simply does nothing (the "missing keys degrade, don't crash" contract).
-import { isLinkPreviewBot, isValidInviteCode, previewMeta, injectMeta, injectInvite } from '../../src/lib/joinPreview.js'
+import { isLinkPreviewBot, isValidInviteCode, previewMeta, injectMeta, injectInvite, injectMissingInvite } from '../../src/lib/joinPreview.js'
 
 export default async (request, context) => {
   try {
@@ -32,7 +32,16 @@ export default async (request, context) => {
     })
     if (!lookup.ok) return
     const [group] = await lookup.json()
-    if (!group?.name) return
+    if (!group?.name) {
+      // The lookup worked and found nothing: a mistyped or deleted invite. Tell the sign-up page so it can say so.
+      // Never cached - the group may be created a moment later, and a stale "no such group" would be wrong.
+      const missing = await context.next()
+      const headers = new Headers(missing.headers)
+      headers.delete('content-length')
+      headers.set('content-type', 'text/html; charset=utf-8')
+      headers.set('cache-control', 'no-store')
+      return new Response(injectMissingInvite(await missing.text(), code), { status: 200, headers })
+    }
 
     const page = await context.next()
     let html = await page.text()

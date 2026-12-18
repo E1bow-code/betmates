@@ -5687,3 +5687,6 @@ a.btn,
 .winner-week-cta { font-size: 0.74rem; color: var(--accent); font-weight: 600; margin-top: 2px; }
 .winner-week-open:active { filter: brightness(0.9); }
 @media (pointer: coarse) { .winner-week { min-height: 56px; } }
+
+.invite-banner-dead { border-color: var(--border); }
+.invite-banner-dead .invite-banner-name { font-size: 1.2rem; }

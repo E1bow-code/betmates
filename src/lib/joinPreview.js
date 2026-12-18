@@ -98,3 +98,19 @@ export function injectMeta(html, { title, description, image }, url) {
   out = out.replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(title)}</title>`)
   return out
 }
+
+// The opposite case: the lookup worked and there is NO group with this code (typed wrong, or the group was deleted).
+// Said as data on the page so the sign-up screen can tell the friend, instead of showing the plain homepage as if
+// nothing was wrong. Only added when the lookup itself succeeded - a failed lookup says nothing either way.
+export function missingInviteMetaTag(code) {
+  return `<meta name="slipmates-invite-missing" content="${escapeHtml(String(code))}" />`
+}
+
+export function injectMissingInvite(html, code) {
+  return html.replace('</head>', () => `${missingInviteMetaTag(code)}</head>`)
+}
+
+// Returns the code, or null for anything that isn't a plausible invite code.
+export function parseMissingInvite(content) {
+  return isValidInviteCode(content) ? String(content) : null
+}

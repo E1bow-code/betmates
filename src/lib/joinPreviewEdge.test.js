@@ -61,8 +61,16 @@ test('does nothing when keys are missing, the code is odd, or the group is unkno
     assert.equal(await handler(req('/join/a%25b', WHATSAPP), ctx()), undefined)
     assert.equal(await handler(req('/join/', WHATSAPP), ctx()), undefined)
   })
+})
+
+// The lookup worked and found no group: the page is served with a note saying so (never cached).
+test('an unknown invite code marks the page as a dead link, uncached', async () => {
   await withEnv(ENV, async () => new Response('[]', { status: 200 }), async () => {
-    assert.equal(await handler(req('/join/NOPE12', WHATSAPP), ctx()), undefined)
+    const res = await handler(req('/join/NOPE12', PHONE), ctx())
+    const html = await res.text()
+    assert.match(html, /<meta name="slipmates-invite-missing" content="NOPE12"/)
+    assert.doesNotMatch(html, /slipmates-invite"/)
+    assert.equal(res.headers.get('cache-control'), 'no-store')
   })
 })
 
