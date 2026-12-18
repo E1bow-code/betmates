@@ -163,10 +163,27 @@ test('corners, cards and scorer markets settle themselves from the match stats',
   assert.equal(settle('match-odds', { pick: 'Everton' }), 'lost')
   assert.equal(settle('btts', { pick: 'No' }), 'won')
   assert.equal(settle('draw-no-bet', { pick: 'Spurs' }), 'won')
+  // markets a score settles (3-0): margin, handicap, win to nil, combos, score combinations
+  assert.equal(settle('winning-margin', { team: 'Spurs', margin: '3 goals' }), 'won')
+  assert.equal(settle('winning-margin', { team: 'Spurs', margin: '2 goals' }), 'lost')
+  assert.equal(settle('winning-margin', { team: 'Draw' }), 'lost')
+  assert.equal(settle('handicap', { team: 'Everton', line: '+1.5' }), 'lost')
+  assert.equal(settle('handicap', { team: 'Spurs', line: '-2.5' }), 'won')
+  assert.equal(settle('handicap', { team: 'Spurs', line: '-3' }), 'void')
+  assert.equal(settle('corners-handicap', { team: 'Spurs', line: '-2.5' }), 'won') // 9-2 corners
+  assert.equal(settle('win-to-nil', { team: 'Spurs' }), 'won')
+  assert.equal(settle('win-to-nil', { team: 'Everton' }), 'lost')
+  assert.equal(settle('correct-score-combo', { text: '1-0, 2-0 or 3-0' }), 'won')
+  assert.equal(settle('correct-score-combo', { text: '1-0, 2-0 or 2-1' }), 'lost')
+  assert.equal(settle('result-and-goals', { text: 'Spurs & Over 2.5' }), 'won')
+  assert.equal(settle('result-and-goals', { text: 'Over 2.5 & Spurs' }), 'won')
+  assert.equal(settle('result-and-goals', { text: 'Everton & Over 2.5' }), 'lost')
+  assert.equal(settle('result-and-goals', { text: 'Spurs & Under 2.5' }), 'lost')
 })
 
 // A market whose result the rules can't know must stay pending, never be guessed from the score. These are the ones
-// that share words with a market they DO settle ("score", "anytime", "correct score", "over 2.5").
+// that share words with a market they DO settle ("score", "anytime", "correct score", "over 2.5") - and the ones that
+// need the match detail, which this game doesn't carry (see betEvaluation.detail.test.js for those with it).
 test('everything else stays undetermined rather than being guessed', () => {
   const stays = [
     ['score-or-assist', { player: 'Harry Kane' }], // Kane scored: "to score" would say won; an assist-only player would be "lost"
@@ -175,14 +192,7 @@ test('everything else stays undetermined rather than being guessed', () => {
     ['anytime-assist', { player: 'Richarlison' }],
     ['score-or-card', { player: 'Harry Kane' }],
     ['score-or-card', { player: 'Cristian Romero' }],
-    ['correct-score-combo', { text: '3-0, 2-0 or 1-0' }],
-    ['correct-score-combo', { text: '1-0 or 2-0 or 3-0' }],
-    ['result-and-goals', { text: 'Over 2.5 & Spurs' }],
-    ['result-and-goals', { text: 'Everton & Over 2.5' }],
     ['to-qualify', { pick: 'Spurs' }],
-    ['winning-margin', { team: 'Spurs', margin: '3 goals' }],
-    ['handicap', { team: 'Everton', line: '+1.5' }],
-    ['win-to-nil', { team: 'Spurs' }],
     ['shots-match', { side: 'Over', line: '24.5' }],
     ['shots-team', { team: 'Spurs', side: 'Over', line: '12.5' }],
     ['sot-team', { team: 'Spurs', side: 'Over', line: '4.5' }],
@@ -195,7 +205,6 @@ test('everything else stays undetermined rather than being guessed', () => {
     ['player-foul-inv', { player: 'Harry Kane', atLeast: '2' }],
     ['cards-each-half', { text: 'Over 1.5 in each half' }],
     ['most-cards-half', { text: 'Spurs in the 1st half' }],
-    ['corners-handicap', { team: 'Spurs', line: '-2.5' }],
     ['corners-1h', { side: 'Over', line: '4.5' }],
     ['corners-each-half', { text: 'Over 4.5 in each half' }],
     ['corners-race', { text: 'Spurs first to 5 corners' }],

@@ -183,6 +183,86 @@ function normalizeTeamGame(/** @type {any} */ event) {
 }
 
 /**
+ * Markets that need more than the scoreboard carries (shots, fouls, assists, goalkeeper saves, offsides): a football
+ * bet whose text mentions one of these makes the settler ask for that match's detail too. Deliberately broad - the
+ * evaluator says 'undetermined' for what it can't read - but it keeps the extra requests to bets that need them.
+ * @param {{market?: string, selection?: string}} leg
+ */
+export function needsMatchDetail(leg) {
+  return /\b(shots?|fouls?|fouled|offsides?|saves?|assists?|goalkeeper)\b/i.test(`${leg.market ?? ''} ${leg.selection ?? ''}`)
+}
+
+const num = (/** @type {any} */ v) => {
+  const n = Number(v)
+  return Number.isFinite(n) ? n : 0
+}
+
+/**
+ * One match's detail (ESPN's summary feed) -> team totals and one row per player who was in the squad:
+ *   { id, teamStats: {home, away}, players: [{name, side, appeared, shots, shotsOnTarget, goals, assists,
+ *     foulsCommitted, foulsSuffered, saves, yellow, red}] }
+ * Null when the shape isn't what we expect, so a changed feed means "can't check" - never a wrong answer.
+ * @param {any} json
+ * @param {string} [id] the ESPN event id this was fetched for
+ */
+export function normalizeSummary(json, id) {
+  try {
+    const boxTeams = json?.boxscore?.teams
+    const rosters = json?.rosters
+    if (!Array.isArray(boxTeams) || boxTeams.length !== 2 || !Array.isArray(rosters)) return null
+    const sideOf = (/** @type {any} */ x) => (x?.homeAway === 'home' ? 'home' : x?.homeAway === 'away' ? 'away' : null)
+    /** @type {Record<string, any>} */
+    const teamStats = {}
+    for (const t of boxTeams) {
+      const side = sideOf(t)
+      if (!side) return null
+      const get = (/** @type {string} */ name) => num((t.statistics ?? []).find((/** @type {any} */ s) => s.name === name)?.displayValue)
+      teamStats[side] = {
+        shots: get('totalShots'),
+        shotsOnTarget: get('shotsOnTarget'),
+        fouls: get('foulsCommitted'),
+        offsides: get('offsides'),
+        corners: get('wonCorners'),
+        saves: get('saves'),
+        yellow: get('yellowCards'),
+        red: get('redCards')
+      }
+    }
+    if (!teamStats.home || !teamStats.away) return null
+    /** @type {any[]} */
+    const players = []
+    for (const r of rosters) {
+      const side = sideOf(r)
+      if (!side) continue
+      for (const e of r.roster ?? []) {
+        const name = e.athlete?.displayName
+        if (!name) continue
+        const get = (/** @type {string} */ k) => num((e.stats ?? []).find((/** @type {any} */ s) => s.name === k)?.displayValue)
+        players.push({
+          name,
+          side,
+          appeared: get('appearances') > 0,
+          shots: get('totalShots'),
+          shotsOnTarget: get('shotsOnTarget'),
+          goals: get('totalGoals'),
+          assists: get('goalAssists'),
+          foulsCommitted: get('foulsCommitted'),
+          foulsSuffered: get('foulsSuffered'),
+          saves: get('saves'),
+          yellow: get('yellowCards'),
+          red: get('redCards')
+        })
+      }
+    }
+    // A summary with nobody on the team sheets is a feed hiccup, not a match where nothing happened.
+    if (!players.length) return null
+    return { id: id ?? null, teamStats, players }
+  } catch {
+    return null
+  }
+}
+
+/**
  * A scoreboard response -> the finished games on it.
  * @param {any} json
  * @param {string} sport an ESPN_PATHS key

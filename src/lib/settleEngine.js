@@ -9,7 +9,7 @@
 //   2. The Odds API / SportsGameOdds, only for a leg ESPN couldn't help with - a sport it doesn't cover, or a game
 //      it couldn't find - and only inside the Odds API's own 3-day window. That keeps the 500 free credits a month
 //      for what only it can do (a bet whose game ESPN lacks), instead of spending them on every football bet.
-import { espnNeeds } from './espnResults.js'
+import { espnNeeds, needsMatchDetail } from './espnResults.js'
 import { evaluateEntryDetailed, findGame, resolveSettlement } from './betEvaluation.js'
 import { apiKeysForSport, sgoEventIdForLeg } from './sportsConfig.js'
 import { worthCheckingScores } from './settleWindow.js'
@@ -48,6 +48,26 @@ export async function settleOpenEntries(entries, { base = '' } = {}) {
     needsRacing ? getJson(`${base}/api/racing-results`) : Promise.resolve([])
   ])
   const espnGames = espnLists.flat()
+
+  // Shots, fouls, assists and saves aren't on the scoreboard: for the matches a bet needs them from, fetch the match
+  // detail (free, cached per match) and hang it on the game for betEvaluation. Anything that doesn't come back leaves
+  // the game without it, and those markets then say 'undetermined' rather than guess.
+  const detailIds = new Set()
+  for (const entry of entries) {
+    for (const leg of entry.selections) {
+      if (leg.sport && leg.sport !== 'football') continue
+      if (!needsMatchDetail(leg)) continue
+      const g = findGame(leg, espnGames)
+      if (g?.source === 'espn' && g.id && !g.individual) detailIds.add(String(g.id))
+    }
+  }
+  if (detailIds.size) {
+    const details = await getJson(`${base}/api/espn-results?sport=football&detail=${[...detailIds].join(',')}`)
+    for (const d of details) {
+      const g = espnGames.find((x) => String(x.id) === String(d.id))
+      if (g && d.teamStats && Array.isArray(d.players)) g.stats = { ...(g.stats ?? {}), teamStats: d.teamStats, players: d.players }
+    }
+  }
 
   const evaluate = (/** @type {T} */ entry, /** @type {any[]} */ games) => {
     const detailed = evaluateEntryDetailed(/** @type {any} */ (entry), games, raceResults)

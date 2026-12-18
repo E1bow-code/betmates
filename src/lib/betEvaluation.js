@@ -163,6 +163,8 @@ function evaluateFreeText(leg, game, homeScore, awayScore) {
   const market = String(leg.market ?? '').trim()
   const selection = String(leg.selection ?? '').trim()
   if (!market || CANONICAL_MARKET.test(market)) return null
+  const scoreMk = evaluateScoreMarket(leg, game, homeScore, awayScore)
+  if (scoreMk) return scoreMk
   const stat = evaluateStatMarket(leg, game, homeScore, awayScore)
   if (stat) return stat
   if (SCORE_BLIND.test(`${market} ${selection}`)) return 'undetermined'
@@ -269,6 +271,14 @@ export function samePlayer(/** @type {string} */ typed, /** @type {string} */ fu
       .toLowerCase()
       .normalize('NFD')
       .replace(/[̀-ͯ]/g, '')
+      // Letters that aren't "a letter plus an accent", so NFD leaves them: Ødegaard, Højbjerg, Łukasz, Đurić, Weiß.
+      .replace(/[øð]/g, 'o')
+      .replace(/æ/g, 'ae')
+      .replace(/œ/g, 'oe')
+      .replace(/ß/g, 'ss')
+      .replace(/[đ]/g, 'd')
+      .replace(/ł/g, 'l')
+      .replace(/þ/g, 'th')
       .replace(/[^a-z\s-]/g, ' ')
       .replace(/-/g, ' ')
       .split(/\s+/)
@@ -294,6 +304,198 @@ function halfScores(/** @type {any} */ game) {
   const h = { 1: { home: 0, away: 0 }, 2: { home: 0, away: 0 } }
   for (const g of game.stats.goals) if ((g.half === 1 || g.half === 2) && g.side) h[g.half][g.side]++
   return h
+}
+
+// --- Markets a score alone settles beyond the plain result: margin, handicap, win to nil, combos ----------------
+// These read only the final score (plus corners for a corners handicap), so they need no extra data - they were
+// 'undetermined' only because nothing had been written to read them. Each returns 'won' | 'lost' | 'void' |
+// 'undetermined' for a market it recognises and null for one it doesn't. Runs BEFORE the stat markets so that
+// "Correct Score Combinations" isn't read as a plain correct score (it would take the first score and ignore the rest).
+
+/** "Spurs -1.5" / "Everton (+1)" against two numbers. Half and whole lines only; a whole line landing exactly is void. */
+function judgeHandicap(/** @type {string} */ selection, /** @type {any} */ game, /** @type {number} */ homeVal, /** @type {number} */ awayVal) {
+  const m = selection.replace(/[()]/g, '').trim().match(/^(.*?)\s*([+-]\s*\d+(?:\.\d+)?)$/)
+  if (!m) return 'undetermined'
+  const line = Number(m[2].replace(/\s+/g, ''))
+  if (!Number.isFinite(line) || (line * 2) % 1 !== 0) return 'undetermined' // quarter lines split the stake
+  const side = sideOf(m[1].trim(), game)
+  if (!side) return 'undetermined'
+  const mine = side === 'home' ? homeVal : awayVal
+  const theirs = side === 'home' ? awayVal : homeVal
+  const adjusted = mine + line
+  if (adjusted === theirs) return 'void'
+  return adjusted > theirs ? 'won' : 'lost'
+}
+
+function evaluateScoreMarket(/** @type {any} */ leg, /** @type {any} */ game, /** @type {number} */ homeScore, /** @type {number} */ awayScore) {
+  if (game.individual) return null
+  const market = String(leg.market ?? '').trim()
+  const selection = String(leg.selection ?? '').trim()
+  const m = market.toLowerCase()
+  const actual = homeScore > awayScore ? 'home' : awayScore > homeScore ? 'away' : 'draw'
+
+  // "1-0, 2-0 or 2-1": any of the listed scores wins. (Home-away order, as printed.)
+  if (/score combinations?/.test(m) || /correct score.*combination/.test(m)) {
+    const scores = [...selection.matchAll(/(\d+)\s*[-:]\s*(\d+)/g)]
+    if (!scores.length) return 'undetermined'
+    return scores.some((s) => Number(s[1]) === homeScore && Number(s[2]) === awayScore) ? 'won' : 'lost'
+  }
+
+  // A corners handicap reads the corner counts; everything else with a stat word is somebody else's.
+  if (/corners?/.test(m) && /\bhandicap\b/.test(m) && !/half|1st|2nd/.test(m)) {
+    const c = game.stats?.corners
+    return c ? judgeHandicap(selection, game, c.home, c.away) : 'undetermined'
+  }
+  if (/corner|card|booking|shot|foul|offside|save|assist|half|1st|2nd|scorer|player|penalt|minute|qualify/.test(m)) return null
+
+  if (/winning margin|margin of victory/.test(m)) {
+    if (/^(score )?draw$/i.test(selection)) return actual === 'draw' ? 'won' : 'lost'
+    const parts = selection.match(/^(.*?)\s+(?:to win\s+)?by\s+(\d+)(\+)?\s*(?:goals?)?$/i)
+    if (!parts) return 'undetermined'
+    const side = sideOf(parts[1].trim(), game)
+    if (!side) return 'undetermined'
+    if (actual !== side) return 'lost'
+    const diff = Math.abs(homeScore - awayScore)
+    return (parts[3] ? diff >= Number(parts[2]) : diff === Number(parts[2])) ? 'won' : 'lost'
+  }
+
+  if (/\bhandicap\b/.test(m)) return judgeHandicap(selection, game, homeScore, awayScore)
+
+  if (/win to nil/.test(m)) {
+    const side = sideOf(selection.replace(/\s+(to win|win)(\s+to nil)?$/i, '').trim(), game)
+    if (!side) return 'undetermined'
+    const theirs = side === 'home' ? awayScore : homeScore
+    return actual === side && theirs === 0 ? 'won' : 'lost'
+  }
+
+  // "Match Odds & Over/Under Goals": "Arsenal & Over 2.5". Every part must hold. A goals line landing exactly would
+  // void half the bet - rare, and not worth guessing at - so that one stays for a human. (The older "Result & Both
+  // Teams to Score" market, whose selection is just the team, is handled in evaluateFreeText.)
+  if (/&|\band\b/.test(m) && !/^(match )?result\s*(&|and)\s*both (teams? )?to score$/.test(m)) {
+    const parts = selection.split(/\s*&\s*|\s+and\s+/i).map((x) => x.trim()).filter(Boolean)
+    if (parts.length < 2) return 'undetermined'
+    const btts = homeScore > 0 && awayScore > 0
+    const mentionsBtts = /both teams?|btts/.test(m)
+    let all = true
+    for (const part of parts) {
+      const ou = part.match(/^(over|under)\s+(\d+(?:\.\d+)?)$/i)
+      if (ou) {
+        const line = Number(ou[2])
+        const total = homeScore + awayScore
+        if (total === line) return 'undetermined'
+        all = all && (/^over$/i.test(ou[1]) ? total > line : total < line)
+      } else if (/^(yes|no)$/i.test(part) && mentionsBtts) {
+        all = all && (/^yes$/i.test(part) ? btts : !btts)
+      } else if (/^draw$/i.test(part)) {
+        all = all && actual === 'draw'
+      } else {
+        const side = sideOf(part.replace(/\s+(to win|win)$/i, ''), game)
+        if (!side) return 'undetermined'
+        all = all && actual === side
+      }
+    }
+    return all ? 'won' : 'lost'
+  }
+  return null
+}
+
+// --- Markets that need the match detail: shots, fouls, assists, goalkeeper saves --------------------------------
+// game.stats.teamStats / .players come from ESPN's match summary (espnResults.js normalizeSummary), fetched only for
+// bets that ask for them. Without it these say 'undetermined'. A player who didn't get on the pitch voids the bet (the
+// usual bookmaker rule for player props) - but only when exactly one squad member matches the name, so a misspelling
+// can never void or lose a bet by accident.
+
+/** "Harry Kane 2+" / "Raya Over 2.5" / "Kane" -> { name, atLeast } (or { name, below } for Under). */
+function parsePlayerLine(/** @type {string} */ selection) {
+  const plus = selection.match(/^(.*?)\s+(\d+)\s*\+$/)
+  if (plus) return { name: plus[1].trim(), atLeast: Number(plus[2]) }
+  const ou = selection.match(/^(.*?)\s+(over|under)\s+(\d+(?:\.\d+)?)$/i)
+  if (ou) return /^over$/i.test(ou[2]) ? { name: ou[1].trim(), atLeast: Math.floor(Number(ou[3])) + 1 } : { name: ou[1].trim(), below: Number(ou[3]) }
+  return { name: selection.trim(), atLeast: 1 }
+}
+
+function evaluateDetailMarket(/** @type {any} */ leg, /** @type {any} */ game, /** @type {any} */ stats) {
+  const market = String(leg.market ?? '')
+  const selection = String(leg.selection ?? '').trim()
+  const m = market.toLowerCase()
+  const kind =
+    /goal or card|score or (to be shown a )?card/.test(m) ? 'goal-or-card'
+    : /goal or assist|score or assist/.test(m) ? 'goal-or-assist'
+    : /goalkeeper saves?|keeper saves?/.test(m) ? 'saves'
+    : /foul involvements?/.test(m) ? 'foul-involvements'
+    : /commit(s|ted)? a foul|fouls? committed/.test(m) ? 'fouls-committed'
+    : /to be fouled|fouls? (won|suffered)/.test(m) ? 'fouls-suffered'
+    : /(player to assist|anytime assist|\bassists?\b)/.test(m) && !/shots?/.test(m) ? 'assist'
+    : /player.*shots? on target|shots? on target.*player/.test(m) ? 'player-sot'
+    : /player.*shots?\b/.test(m) ? 'player-shots'
+    : /\b(\d+) or more shots?/.test(m) ? 'team-n-shots'
+    : /most shots?/.test(m) ? 'most-shots'
+    : /\bshots?\b/.test(m) ? 'team-shots'
+    : /offsides?/.test(m) ? 'offsides'
+    : null
+  if (!kind) return null
+  // Anything about a half, or the order things happened in, needs a minute-by-minute record we don't have.
+  if (/half|1st|2nd|first|last|race|exact|handicap/.test(m)) return 'undetermined'
+  const ts = stats.teamStats
+  const players = stats.players
+  if (!ts || !Array.isArray(players)) return 'undetermined'
+  const teamIn = (/** @type {string} */ t) => {
+    const hits = /** @type {const} */ (['home', 'away']).filter((side) => mentions(t, game[side === 'home' ? 'homeTeam' : 'awayTeam']))
+    return hits.length === 1 ? hits[0] : null
+  }
+  // The odds feed says "Bournemouth", ESPN says "AFC Bournemouth": match a bare team name the same fuzzy way the rest of
+  // this file does (sideOf), after taking the Over/Under and stat words off the end.
+  const teamSide = (/** @type {string} */ t) => {
+    const bare = t.replace(/\b(over|under)\b.*$/i, '').replace(/\b(team|shots?|on target|to have|or more|most|total|match)\b/gi, ' ').replace(/\d+/g, ' ').replace(/\s+/g, ' ').trim()
+    return (bare ? sideOf(bare, game) : null) ?? teamIn(t)
+  }
+
+  // ---- player markets: find the one squad member, then read a number off them ----
+  if (['goal-or-card', 'goal-or-assist', 'saves', 'foul-involvements', 'fouls-committed', 'fouls-suffered', 'assist', 'player-sot', 'player-shots'].includes(kind)) {
+    const { name, atLeast, below } = parsePlayerLine(selection)
+    if (!name) return 'undetermined'
+    const matches = players.filter((/** @type {any} */ p) => samePlayer(name, p.name))
+    if (matches.length !== 1) return 'undetermined' // not in the squad list, or ambiguous: never guess
+    const p = matches[0]
+    if (!p.appeared) return 'void'
+    const value =
+      kind === 'saves' ? p.saves
+      : kind === 'foul-involvements' ? p.foulsCommitted + p.foulsSuffered
+      : kind === 'fouls-committed' ? p.foulsCommitted
+      : kind === 'fouls-suffered' ? p.foulsSuffered
+      : kind === 'assist' ? p.assists
+      : kind === 'goal-or-assist' ? p.goals + p.assists
+      : kind === 'goal-or-card' ? p.goals + p.yellow + p.red
+      : kind === 'player-sot' ? p.shotsOnTarget
+      : p.shots
+    if (below !== undefined) return value < below ? 'won' : 'lost'
+    return value >= (atLeast ?? 1) ? 'won' : 'lost'
+  }
+
+  // ---- team markets ----
+  const sotWanted = /on target/.test(m)
+  const pick = (/** @type {'home'|'away'} */ side) => (kind === 'offsides' ? ts[side].offsides : sotWanted ? ts[side].shotsOnTarget : ts[side].shots)
+  if (kind === 'team-n-shots') {
+    const n = Number(m.match(/(\d+) or more/)?.[1])
+    const side = teamSide(selection) ?? teamSide(market)
+    if (!side || !Number.isFinite(n)) return 'undetermined'
+    return pick(side) >= n ? 'won' : 'lost'
+  }
+  if (kind === 'most-shots') {
+    const a = pick('home')
+    const b = pick('away')
+    const actual = a > b ? 'home' : b > a ? 'away' : 'tie'
+    const choice = /^(draw|tie)\b/i.test(selection) ? 'tie' : teamSide(selection)
+    return choice ? (choice === actual ? 'won' : 'lost') : 'undetermined'
+  }
+  // team-shots / offsides: Over/Under on one team's count, or on the match total
+  const line = overUnder(selection) ?? overUnder(market)
+  if (!line) return 'undetermined'
+  if (/each team|both teams/.test(m) || /^(both|each)\b/i.test(selection)) return 'undetermined'
+  const side = teamSide(market) ?? teamSide(selection)
+  const wantsTeam = /\bteam\b/.test(m) && !/match/.test(m)
+  if (wantsTeam && !side) return 'undetermined'
+  return judgeTotal(side ? pick(side) : pick('home') + pick('away'), line)
 }
 
 function evaluateStatMarket(/** @type {any} */ leg, /** @type {any} */ game, /** @type {number} */ homeScore, /** @type {number} */ awayScore) {
@@ -336,6 +538,10 @@ function evaluateStatMarket(/** @type {any} */ leg, /** @type {any} */ game, /**
     const hits = sides.filter((side) => mentions(t, game[side === 'home' ? 'homeTeam' : 'awayTeam']))
     return hits.length === 1 ? hits[0] : null
   }
+
+  // ---- shots, fouls, assists, goalkeeper saves (need the match detail) -------------------------------------------
+  const detail = evaluateDetailMarket(leg, game, stats)
+  if (detail) return detail
 
   // ---- corners ------------------------------------------------------------------------------------------------
   if (/\bcorners?\b/.test(low)) {

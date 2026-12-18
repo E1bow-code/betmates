@@ -16,7 +16,7 @@ function mockFetch(routes) {
   const calls = []
   globalThis.fetch = async (url) => {
     calls.push(String(url))
-    for (const [prefix, body] of Object.entries(routes)) if (String(url).includes(prefix)) return { ok: true, json: async () => body }
+    for (const [prefix, body] of Object.entries(routes)) if (String(url).includes(prefix)) return { ok: true, json: async () => structuredClone(body) } // a copy, as a real response is: the settler hangs detail on the games it gets
     return { ok: false, json: async () => [] }
   }
   return calls
@@ -58,4 +58,35 @@ test('a game ESPN found but cannot answer is not re-asked of the Odds API', asyn
 test('a failed feed settles nothing instead of throwing', async () => {
   mockFetch({})
   assert.deepEqual(await settleOpenEntries([bet('f', [leg('Como v Bologna', 'Match Result', 'Como')])]), [])
+})
+
+// ---- markets that need the match detail ----------------------------------------------------------------------------
+test('a shots-on-target bet fetches that match\'s detail and settles; a plain result bet makes no detail request', async () => {
+  const detail = {
+    id: '401874821',
+    teamStats: { home: { shots: 14, shotsOnTarget: 6, fouls: 10, offsides: 1, corners: 5, saves: 2, yellow: 1, red: 0 }, away: { shots: 9, shotsOnTarget: 3, fouls: 12, offsides: 2, corners: 3, saves: 4, yellow: 2, red: 0 } },
+    players: [
+      { name: 'Test Striker', side: 'home', appeared: true, shots: 4, shotsOnTarget: 3, goals: 1, assists: 0, foulsCommitted: 1, foulsSuffered: 2, saves: 0, yellow: 0, red: 0 },
+      { name: 'Other Winger', side: 'home', appeared: true, shots: 1, shotsOnTarget: 0, goals: 0, assists: 1, foulsCommitted: 0, foulsSuffered: 0, saves: 0, yellow: 0, red: 0 }
+    ]
+  }
+  const calls = mockFetch({ 'detail=': [detail], '/api/espn-results': espn })
+  const out = await settleOpenEntries([
+    bet('s1', [leg('Como v Bologna', 'Player Shots On Target', 'Test Striker 3+')]),
+    bet('s2', [leg('Como v Bologna', 'Player Shots On Target', 'Test Striker 4+')])
+  ])
+  assert.deepEqual(out.map((o) => [o.entry.id, o.resolved.status]).sort(), [['s1', 'won'], ['s2', 'lost']])
+  const detailCalls = calls.filter((c) => c.includes('detail='))
+  assert.equal(detailCalls.length, 1, calls.join('\n')) // one request covers both bets
+  assert.ok(detailCalls[0].includes('detail=401874821'))
+
+  const plain = mockFetch({ 'detail=': [detail], '/api/espn-results': espn })
+  await settleOpenEntries([bet('p1', [leg('Como v Bologna', 'Match Odds', 'Como')])])
+  assert.ok(!plain.some((c) => c.includes('detail=')), plain.join('\n'))
+})
+
+test('if the match detail cannot be fetched the bet stays pending - it is not settled on a guess', async () => {
+  mockFetch({ '/api/espn-results': espn }) // no 'detail=' route: the mock answers it with a failure
+  const out = await settleOpenEntries([bet('d1', [leg('Como v Bologna', 'Player Shots On Target', 'Test Striker 3+')])])
+  assert.equal(out.length, 0)
 })

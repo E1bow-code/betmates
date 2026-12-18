@@ -190,3 +190,44 @@ test('a pick on a fighter the bookmaker spells differently is judged against the
   assert.equal(evaluateLeg(leg('Damian Pinas v Christopher Ewert', 'Fight Winner', 'Christopher Ewert', 'ufc'), g), 'won')
   assert.equal(evaluateLeg(leg('Damian Pinas v Christopher Ewert', 'Moneyline', 'Damian Pinas', 'ufc'), g), 'lost')
 })
+
+// ---- match detail (shots, fouls, assists, saves) ----------------------------------------------------------------
+import { normalizeSummary, needsMatchDetail } from './espnResults.js'
+const SUMMARY = JSON.parse(readFileSync(new URL('./fixtures/espn-summary-arsenal-bournemouth.json', import.meta.url), 'utf8'))
+
+test('a match summary becomes team totals and a row per player', () => {
+  const d = normalizeSummary(SUMMARY, '401878746')
+  assert.equal(d.id, '401878746')
+  assert.deepEqual(d.teamStats.home, { shots: 13, shotsOnTarget: 8, fouls: 6, offsides: 2, corners: 5, saves: 2, yellow: 0, red: 0 })
+  assert.deepEqual(d.teamStats.away, { shots: 18, shotsOnTarget: 3, fouls: 12, offsides: 0, corners: 6, saves: 4, yellow: 1, red: 0 })
+  const odegaard = d.players.find((p) => p.name === 'Martin Ødegaard')
+  assert.deepEqual(odegaard, { name: 'Martin Ødegaard', side: 'home', appeared: true, shots: 3, shotsOnTarget: 3, goals: 2, assists: 0, foulsCommitted: 0, foulsSuffered: 1, saves: 0, yellow: 0, red: 0 })
+  assert.equal(d.players.find((p) => p.name === 'Djordje Petrovic').saves, 4)
+  assert.equal(d.players.find((p) => p.name === 'Tyler Adams').foulsCommitted, 3)
+  assert.equal(d.players.find((p) => p.name === 'Ryan Christie').yellow, 1)
+})
+
+test('the player rows add up to the team totals', () => {
+  const d = normalizeSummary(SUMMARY)
+  for (const side of ['home', 'away']) {
+    const mine = d.players.filter((p) => p.side === side)
+    assert.equal(mine.reduce((a, p) => a + p.shotsOnTarget, 0), d.teamStats[side].shotsOnTarget)
+    assert.equal(mine.reduce((a, p) => a + p.foulsCommitted, 0), d.teamStats[side].fouls)
+  }
+})
+
+test('an unexpected summary shape is "can\'t check", not a guess', () => {
+  assert.equal(normalizeSummary(null), null)
+  assert.equal(normalizeSummary({}), null)
+  assert.equal(normalizeSummary({ boxscore: { teams: [{}, {}] }, rosters: [] }), null)
+  assert.equal(normalizeSummary({ ...SUMMARY, rosters: [] }), null)
+})
+
+test('only bets that talk about shots, fouls, assists or saves ask for the match detail', () => {
+  assert.equal(needsMatchDetail({ market: 'Player Shots On Target', selection: 'Harry Kane 2+' }), true)
+  assert.equal(needsMatchDetail({ market: 'Player To Commit A Foul', selection: 'Rice' }), true)
+  assert.equal(needsMatchDetail({ market: 'Player to Assist', selection: 'Saka' }), true)
+  assert.equal(needsMatchDetail({ market: 'Goalkeeper Saves', selection: 'Raya 3+' }), true)
+  assert.equal(needsMatchDetail({ market: 'Match Odds', selection: 'Arsenal' }), false)
+  assert.equal(needsMatchDetail({ market: 'Total Match Corners', selection: 'Over 9.5' }), false)
+})
