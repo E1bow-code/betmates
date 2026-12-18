@@ -2344,6 +2344,141 @@ create trigger guard_started_bets_trigger
   for each row execute function guard_started_bets();
 
 
+-- ===== Who may settle a bet (Dec 2026) =====
+-- NOT LIVE UNTIL YOU RUN THIS BLOCK in the Supabase SQL editor (editing this file does nothing).
+-- Tested on Postgres 16 with simulated auth: supabase/tests/settle-provenance.test.sql.
+-- To undo:  drop trigger if exists guard_bet_settlement_trigger on bet_posts;  (settled_by can stay; nothing needs it)
+--
+-- The leaderboard is only worth anything if a result can't be typed in by the person who benefits. Until now an
+-- author could flip their own open bet to 'won' - at any time, with any payout figure - and the auto-checker then skipped
+-- it (it only looks at open bets). Three rules, enforced here so a raw API call can't get round the app:
+--   1. Provenance. Every bet that leaves 'open' is stamped settled_by: 'auto' when the settling code did it (service
+--      role), 'author' when the poster marked it. The stamp is set by this trigger, never by the client, and the
+--      boards count 'auto' (and 'legacy', rows settled before this existed) by default.
+--   2. A bet picked from the game list (a leg carries an eventId) is settled by the system only. The poster can't mark
+--      it won or lost; they can void it once it's 72 hours past kick-off, for a match that was called off or a market
+--      the results feed can't read. Hand-typed bets can still be marked by their author - and are stamped 'author'.
+--   3. A payout can't exceed what the stake and the odds allow (stake x the product of the legs' odds), on the way in
+--      or when edited - so a marked-won bet can't claim a made-up return either.
+-- Not applied to: the service role (cron, settle-mine), admins, or direct SQL. New bets must start 'open'.
+alter table bet_posts add column if not exists settled_by text;
+alter table bet_posts drop constraint if exists bet_posts_settled_by_check;
+alter table bet_posts add constraint bet_posts_settled_by_check check (settled_by is null or settled_by in ('auto', 'author', 'legacy'));
+update bet_posts set settled_by = 'legacy' where status <> 'open' and settled_by is null;
+
+-- Product of the legs' odds; a leg with no readable odds counts as 1 (so an unreadable bet is capped at its stake).
+create or replace function bet_odds_product(_selections jsonb)
+returns numeric
+language plpgsql
+immutable
+as $$
+declare
+  leg jsonb;
+  o numeric;
+  p numeric := 1;
+begin
+  if jsonb_typeof(_selections) = 'array' then
+    for leg in select * from jsonb_array_elements(_selections) loop
+      begin
+        o := (leg->>'odds')::numeric;
+      exception when others then
+        o := null;
+      end;
+      if o is not null and o >= 1 then
+        p := p * o;
+      end if;
+    end loop;
+  end if;
+  return p;
+end;
+$$;
+
+-- Does any leg carry the id of a listed match (picked from the game list, so the results feed knows it)?
+create or replace function bet_is_fixture_backed(_selections jsonb)
+returns boolean
+language plpgsql
+immutable
+as $$
+declare
+  leg jsonb;
+begin
+  if jsonb_typeof(_selections) = 'array' then
+    for leg in select * from jsonb_array_elements(_selections) loop
+      if nullif(leg->>'eventId', '') is not null then
+        return true;
+      end if;
+    end loop;
+  end if;
+  return false;
+end;
+$$;
+
+create or replace function guard_bet_settlement()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  bound numeric;
+begin
+  -- Cascades (removing a group) are not a user acting on a bet.
+  if pg_trigger_depth() > 1 then
+    return new;
+  end if;
+
+  -- The settling code: stamp what it settles as automatic.
+  if auth.role() = 'service_role' then
+    if tg_op = 'UPDATE' and old.status = 'open' and new.status <> 'open' then
+      new.settled_by := 'auto';
+    end if;
+    return new;
+  end if;
+
+  -- Direct SQL and anything that isn't a signed-in/anon API caller, and admins: leave alone.
+  if auth.role() is null or auth.role() not in ('anon', 'authenticated')
+     or exists (select 1 from profiles where id = auth.uid() and is_admin) then
+    return new;
+  end if;
+
+  -- A payout can't beat the odds. Checked when a bet arrives and whenever its stake or payout is touched
+  -- (not on unrelated edits, so an old row that predates this never blocks a caption change).
+  if new.stake is not null and new.potential_return is not null
+     and (tg_op = 'INSERT' or new.potential_return is distinct from old.potential_return or new.stake is distinct from old.stake) then
+    bound := round(new.stake * bet_odds_product(new.selections), 2);
+    if new.potential_return > bound + 0.05 then
+      raise exception 'That return is more than your stake and the odds allow.' using errcode = 'P0001';
+    end if;
+  end if;
+
+  if tg_op = 'INSERT' then
+    if new.status <> 'open' then
+      raise exception 'A new bet starts open - its result is added once the match is played.' using errcode = 'P0001';
+    end if;
+    new.settled_by := null;
+    return new;
+  end if;
+
+  -- UPDATE by the poster. The stamp is never theirs to write.
+  new.settled_by := old.settled_by;
+  if old.status = 'open' and new.status <> 'open' then
+    if bet_is_fixture_backed(old.selections)
+       and not (new.status = 'void' and now() >= bet_starts_at(old.selections, old.created_at) + interval '72 hours') then
+      raise exception 'This bet is on a listed match, so its result comes from the real score and can''t be marked by hand. If the result can''t be found, you can void it 3 days after kick-off.'
+        using errcode = 'P0001';
+    end if;
+    new.settled_by := 'author';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists guard_bet_settlement_trigger on bet_posts;
+create trigger guard_bet_settlement_trigger
+  before insert or update on bet_posts
+  for each row execute function guard_bet_settlement();
+
+
 -- --- Creator kit: which channel a sign-up came from ---------------------------------------------------------------
 -- A creator's links carry ?src=tiktok / instagram / x ... (src/lib/referral.js). The tag is stored on the new profile
 -- so the Creator kit page can show "3 from TikTok, 1 from X". Optional: sign-ups work without this column (the app

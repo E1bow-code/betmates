@@ -1,9 +1,9 @@
 -- Test for the 'bets lock at kick-off' trigger in schema.sql. Run against a THROWAWAY Postgres, never prod:
 --   1. create a scratch DB; load a stub schema (auth.role()/auth.uid() reading current_setting('test.role'/'test.uid'),
 --      tables profiles(id,is_admin), groups(id), bet_posts(id,group_id references groups on delete cascade,user_id,status,visibility default 'group',
---      stake,stake_hidden,potential_return,selections jsonb,created_at,caption)); insert profile ...0a (author) and ...ad (admin)
+--      stake,stake_hidden,potential_return,selections jsonb,created_at,caption,settled_at,outcomes)); insert profile ...0a (author) and ...ad (admin)
 --      and group ...0001;
---   2. load the 'Bets lock at kick-off' block from schema.sql;
+--   2. load the 'Bets lock at kick-off' AND 'Who may settle a bet' blocks from schema.sql (the second needs bet_starts_at from the first);
 --   3. psql -f this file; every line should print PASS.
 \set ON_ERROR_STOP off
 create or replace function try(label text, expect_block boolean, stmt text) returns void language plpgsql as $$
@@ -28,7 +28,7 @@ insert into bet_posts (id, group_id, user_id, status, stake, selections, created
  (5,'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-00000000000a','open',10, jsonb_build_array(jsonb_build_object('kickoff', (now() + interval '3 hours')::text), jsonb_build_object('kickoff', (now() - interval '5 minutes')::text)), now() - interval '2 hours'),
  (6,'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-00000000000a','open',10,'[{"kickoff":"not a date"}]', now() - interval '2 hours'),
  (7,'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-00000000000a','won',10,'[{"event":"A v B"}]', now() - interval '2 hours'),
- (8,'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-00000000000a','open',10,'[{"event":"A v B"}]', now() - interval '3 hours'),
+ (8,'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-00000000000a','open',10,'[{"event":"A v B","odds":3.5}]', now() - interval '3 hours'),
  (9,'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-00000000000a','open',10,'[{"event":"A v B"}]', now() - interval '3 hours'),
  (10,'00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-00000000000a','open',10, null, now() - interval '3 hours');
 
@@ -43,7 +43,7 @@ select try('author: delete with NULL selections falls back to 10-minute rule', t
 select try('author: change stake after kick-off', true,  'update bet_posts set stake=1 where id=2');
 select try('author: hide stake after kick-off (would drop the loss off the board)', true, 'update bet_posts set stake_hidden=true where id=2');
 select try('author: mark result after kick-off (must keep working)', false, $$update bet_posts set status='won' where id=2$$);
-select try('author: settlement payout correction after kick-off (must keep working)', false, 'update bet_posts set potential_return=33 where id=8');
+select try('author: settlement payout correction after kick-off, within the odds (must keep working)', false, 'update bet_posts set potential_return=33 where id=8');
 select try('author: edit caption after kick-off', false, $$update bet_posts set caption='nice' where id=9$$);
 select try('author: change stake before kick-off', false, 'update bet_posts set stake=25 where id=3');
 select try('author: trigger does not interfere with an already-settled bet (RLS handles those)', false, 'delete from bet_posts where id=7');
