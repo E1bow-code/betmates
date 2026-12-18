@@ -508,3 +508,31 @@ test('stake and price that cannot be reconciled raise a check instead of passing
   const r = parseSlipText('Arsenal to win 5/2\nStake: £10.00\nReturns: £61.00')
   assert.equal(r.checks.find((c) => c.field === 'money').level, 'check')
 })
+
+// Audit finding: OCR read "Returns £47.50" as "£47 50", the parser took £47, and the 2% "trust the money" rule then
+// overwrote the slip's own printed 4.75 with 4.7 - shown with green ticks.
+test('a decimal point read as a space does not change the amount or drag the printed odds down', () => {
+  const r = parseSlipText('Bet365\nDouble\nTotal odds 4.75\nStake £10.00\nReturns £47 50')
+  assert.equal(r.returns, 47.5)
+  assert.equal(r.odds, 4.75)
+  assert.equal(r.stake, 10)
+  assert.equal(r.moneyConfirmed, true)
+})
+
+test('a spaced amount only counts at the end of a line', () => {
+  const r = parseSlipText('Arsenal to win\nOdds 2.50\nStake £10 20 legs\nReturns £25.00')
+  assert.equal(r.stake, 10)
+})
+
+test('a printed decimal price is never replaced by a slightly different returns figure', () => {
+  // returns misread as £47 (not £47.50): 4.7 is within 2% of 4.75, but the slip printed 4.75
+  const r = parseSlipText('Total odds 4.75\nStake £10.00\nReturns £47.00')
+  assert.equal(r.odds, 4.75)
+  assert.notEqual(r.moneyConfirmed, true) // not shown as a confirmed match
+  assert.equal(r.checks.find((c) => c.field === 'money')?.level, 'check')
+})
+
+test('a rounded fractional price still follows the slip\'s own returns (unchanged behaviour)', () => {
+  const r = parseSlipText('Arsenal to win 1.28/1\nStake: £10.00\nReturns: £22.85')
+  assert.equal(r.odds, 2.285)
+})

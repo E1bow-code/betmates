@@ -249,7 +249,9 @@ export function reconcileMoney({ odds, stake, returns }) {
 }
 
 export function parseSlipText(rawText) {
-  const text = String(rawText ?? '')
+  // OCR often reads the decimal point in a money amount as a space ("Returns £47 50"). Left alone that became £47 and then
+  // dragged the slip's printed odds down to match. Only at the end of a line, so "£10 20 legs" style text is untouched.
+  const text = String(rawText ?? '').replace(/(£\s*\d+)[ \t](\d{2})[ \t]*$/gm, '$1.$2')
   const lines = text
     .split('\n')
     .map((l) => l.trim())
@@ -266,13 +268,17 @@ export function parseSlipText(rawText) {
   let odds = null
   let oddsSource = null // where the price came from, so the review card knows how far to trust it
   let oddsFromTotal = false // a price the slip printed for the WHOLE bet, as opposed to a single leg's
+  let oddsPrintedDecimal = false // a decimal price the slip printed as such (4.75): exact, unlike a rounded fraction
   // An accumulator lists every leg's price; the one that matters is the labelled total.
   const totalLine = lines.find((l) => /(?:total|combined|acca|accumulator)\s+odds/i.test(l))
   if (totalLine) {
     const frac = totalLine.match(/(\d{1,4})\s*\/\s*(\d{1,3})/)
     const dec = totalLine.match(/(\d{1,4}\.\d{1,2})\b/)
     if (frac && Number(frac[1]) > 0 && Number(frac[2]) > 0) odds = Math.round((1 + Number(frac[1]) / Number(frac[2])) * 100) / 100
-    else if (dec && Number(dec[1]) > 1) odds = Number(dec[1])
+    else if (dec && Number(dec[1]) > 1) {
+      odds = Number(dec[1])
+      oddsPrintedDecimal = true
+    }
     oddsFromTotal = odds !== null
     if (oddsFromTotal) oddsSource = 'total'
   }
@@ -307,6 +313,7 @@ export function parseSlipText(rawText) {
     if (decimalMatch && Number(decimalMatch[1]) > 1) {
       odds = Number(decimalMatch[1])
       oddsSource = 'first-price'
+      oddsPrintedDecimal = true
     }
   }
 
@@ -414,8 +421,10 @@ export function parseSlipText(rawText) {
     oddsSource = 'money'
   }
   // A printed price is rounded (and a boosted one more so): "1.28/1" on a £10 stake returns £22.85, not
-  // £22.80. When the slip's own stake and returns agree with the price to within 2%, trust the money.
-  else if (odds !== null && stake && returns && returns > stake && !/each[\s-]?way|\be\/w\b/i.test(text)) {
+  // £22.80. When the slip's own stake and returns agree with the price to within 2%, trust the money. Not for a decimal
+  // price the slip printed itself (4.75 is 4.75): there a returns figure that is slightly off is the misread, and
+  // overwriting the odds with it put a wrong number on screen with a green tick.
+  else if (odds !== null && !oddsPrintedDecimal && stake && returns && returns > stake && !/each[\s-]?way|\be\/w\b/i.test(text)) {
     const implied = returns / stake
     if (Math.abs(implied - odds) / odds <= 0.02) odds = Math.round(implied * 1000) / 1000
   }
@@ -474,7 +483,7 @@ export function parseSlipText(rawText) {
 
   // What was read confidently and what deserves a second look - the sheet shows this as a short review card.
   const noMoneyMaths = /each[\s-]?way|\be\/w\b|free\s*bet/i.test(text)
-  const moneyAgrees = !noMoneyMaths && odds && stake && returns && returns > stake ? Math.abs(returns / stake - odds) / odds <= 0.02 : null
+  const moneyAgrees = !noMoneyMaths && odds && stake && returns && returns > stake ? Math.abs(returns / stake - odds) / odds <= (oddsPrintedDecimal ? 0.005 : 0.02) : null
   const priceCount = (text.match(FRACTION_RE) ?? []).length
   /** @type {{field: 'odds'|'stake'|'money'|'legs', level: 'ok'|'check'|'missing', note: string}[]} */
   const checks = []
