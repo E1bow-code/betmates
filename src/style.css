@@ -5424,7 +5424,8 @@ a.btn,
 /* Separate bets found on a bookmaker's My Bets list (Log a bet form). */
 .separate-bet { margin: var(--space-8) 0; padding: var(--space-10); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
 .separate-bet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); margin-bottom: var(--space-4); }
-.separate-bet-leg { font-size: var(--text-sm); color: var(--text-dim); margin-bottom: var(--space-2); }
+.separate-bet-leg { font-size: var(--text-sm); margin-bottom: var(--space-2); }
+.separate-bet-leg-actions { margin: var(--space-4) 0 var(--space-8); color: var(--text-dim); }
 .link-button { background: none; border: none; padding: 0; color: var(--accent); text-decoration: underline; font: inherit; cursor: pointer; }
 
 /* Home: your mates' latest bets across your groups. */

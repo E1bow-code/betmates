@@ -10,6 +10,8 @@ import { BOOKMAKERS } from '../lib/bookmakers.js'
 import { SPORT_LABEL } from '../lib/sportsConfig.js'
 import { parseOddsInput } from '../utils/oddsFormat.js'
 import { groupLegsByEvent } from '../utils/betSlipOcr.js'
+import { setBetEvent, setBetLeg, removeBetLeg, splitBetLeg, canMergeUp, mergeBetUp, separateBetsProblem } from '../utils/separateBets.js'
+import { selectionChecks, foundLines } from '../utils/scanReview.js'
 import { scanSlipImages } from '../lib/slipScan.js'
 import { parseBetLink, importFromLink, betLinkKey } from '../lib/betLinks.js'
 import { detectLossChasing } from '../utils/lossChasing.js'
@@ -220,6 +222,9 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   const pickedFirst = Boolean(firstMeta) && firstMeta.event?.trim() === event.trim() && firstMeta.market === market && firstMeta.selection === selection
   const showFirstFields = showHand || scannedLegs.length > 0 || (Boolean(event || market || selection) && !pickedFirst)
   const typedExtras = extraLegs.some((l) => !l.picked)
+  // Is there anything in the form a scan would wipe? (see scanImage)
+  const draftRef = useRef(false)
+  draftRef.current = Boolean(event || market || selection || extraLegs.length || bets?.length || oddsInput || stake)
   const summaryLegs = [...(pickedFirst ? [{ event, market, selection }] : []), ...extraLegs.filter((l) => l.picked)]
   const stakeNum = stake ? Number(stake) : null
   // What this bet takes out of the user's own pocket - a free bet takes nothing, so it must not trip
@@ -310,8 +315,32 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   // A field the scan wasn't sure of (or couldn't read) is outlined until the user touches it.
   const needsLook = (field) => scanReview?.checks?.some((c) => c.field === field && c.level !== 'ok') && !touched[field]
 
+  // Every scan starts a clean draft. It used to fill only the boxes that were still empty while overwriting the odds and
+  // stake, so a second slip could keep the first one's selection under the new price - and leave the old separate-bet
+  // cards behind. The bookmaker/sport/destination choices and any attached link are not part of the draft.
+  function clearDraft() {
+    setEvent('')
+    setMarket('')
+    setSelection('')
+    setFirstMeta(null)
+    setShowHand(false)
+    setExtraLegs([])
+    setLegsNote(null)
+    setFoldShort(null)
+    setScanAcca(false)
+    setBets(null)
+    setScannedLegs([])
+    setOddsInput('')
+    setStake('')
+    setError(null)
+    setScanEmptyGuess(false)
+  }
+
   async function scanImage(fileOrFiles) {
     const files = (Array.isArray(fileOrFiles) ? fileOrFiles : [fileOrFiles]).filter(Boolean)
+    // A ref, not render-time state: the paste-to-scan listener below holds an older scanImage.
+    if (draftRef.current && !window.confirm('Scanning starts a new bet and replaces what is in the form now. Carry on?')) return
+    clearDraft()
     setScanning(true)
     setScanPct(0)
     setScanPart({ index: 1, total: files.length, retry: false })
@@ -324,7 +353,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
         onPart: (index, total, retry) => setScanPart({ index, total, retry })
       })
       setRawText(text)
-      setScanReview({ checks: guess.checks, moneyConfirmed: guess.moneyConfirmed, odds: guess.odds, stake: guess.stake, retried, parsed: { odds: guess.odds, stake: guess.stake, bookmaker: guess.bookmaker, sport: guess.sport, legs: guess.legs?.length ?? 0, foldCount: guess.foldCount } })
+      setScanReview({ checks: [...guess.checks, ...selectionChecks(guess)], found: foundLines(guess), moneyConfirmed: guess.moneyConfirmed, odds: guess.odds, stake: guess.stake, retried, parsed: { odds: guess.odds, stake: guess.stake, bookmaker: guess.bookmaker, sport: guess.sport, legs: guess.legs?.length ?? 0, foldCount: guess.foldCount } })
       if (guess.odds) setOddsInput(String(guess.odds))
       if (guess.stake) setStake(String(guess.stake))
       // Only fill what's still empty - never overwrite something the user already typed.
@@ -431,7 +460,12 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
       setError('Nothing to save - go back and add a bet.')
       return
     }
-    const parsed = bets.map((b) => ({ ...b, price: parseOddsInput(b.odds), stakeN: b.stake ? Number(b.stake) : null }))
+    const problem = separateBetsProblem(bets)
+    if (problem) {
+      setError(problem)
+      return
+    }
+    const parsed = bets.map((b) => ({ ...b, event: b.event.trim(), legs: b.legs.map((l) => ({ market: l.market.trim(), selection: l.selection.trim() })), price: parseOddsInput(b.odds), stakeN: b.stake ? Number(b.stake) : null }))
     const missing = parsed.findIndex((b) => !b.price)
     if (missing !== -1) {
       setError(`Enter a valid price for "${parsed[missing].event}", e.g. 2.50 or 5/2.`)
@@ -643,88 +677,6 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
         <div className="sheet-handle" />
         <h2 className="sheet-title">Log a bet</h2>
 
-        {/* Quieter than the old gold-bordered panel: the one filled-gold
-            element in this sheet should be the primary "Save to Tracker"
-            action, not this optional shortcut. Scanning is a nice-to-have -
-            most bets get typed - so the card sits back with a soft tint and
-            a secondary button. */}
-        <div className="scan-cta">
-          <p className="scan-cta-title icon-row">
-            <CameraIcon /> Scan your bet slip
-          </p>
-          <p className="scan-cta-body">
-            Screenshot it, then choose it below (a long slip can be two or three screenshots - pick them together)
-            <span className="scan-cta-paste-hint"> - or paste it, Ctrl+V / ⌘V</span>. We'll read off the odds and stake for you.
-          </p>
-          <label className="btn btn-secondary scan-cta-button">
-            {scanning
-              ? `${scanPart?.retry ? 'Taking a second look' : 'Reading your slip'}${scanPart?.total > 1 ? ` (${scanPart.index} of ${scanPart.total})` : ''}…${scanPct > 0 ? ` ${scanPct}%` : ''}`
-              : 'Choose a photo'}
-            <input type="file" accept="image/*" multiple onChange={handleScan} disabled={scanning} className="scan-cta-input" />
-          </label>
-          <button type="button" className="btn btn-ghost scan-cta-paste" onClick={pasteFromClipboard} disabled={scanning}>
-            Paste a copied screenshot
-          </button>
-          {scanReview && !scanning && (
-            <ScanReview
-              review={scanReview}
-              reportState={reportState}
-              onReport={async () => {
-                setReportState('sending')
-                try {
-                  await dataStore.logScanReport({ text: rawText, parsed: scanReview.parsed })
-                  setReportState('sent')
-                } catch {
-                  setReportState('failed')
-                }
-              }}
-            />
-          )}
-          {rawText && (
-            <details className="ocr-raw-text" open={scanEmptyGuess}>
-              <summary>Recognised text - odds/stake below are a guess, copy the rest in yourself</summary>
-              <pre>{rawText}</pre>
-            </details>
-          )}
-          <div className="bet-link-paste">
-            {betLink ? (
-              <p className="hint bet-link-attached">
-                {betLink.bookmaker} link attached.{' '}
-                <button type="button" className="link-button" onClick={() => { setBetLink(null); setLinkMsg(null) }}>
-                  Remove
-                </button>
-              </p>
-            ) : (
-              <label className="field">
-                <span>Or paste a bet link</span>
-                <input
-                  value={linkInput}
-                  onChange={(e) => setLinkInput(e.target.value)}
-                  onPaste={(e) => {
-                    const t = e.clipboardData?.getData('text')
-                    if (t) {
-                      e.preventDefault()
-                      handleBetLink(t)
-                    }
-                  }}
-                  onBlur={() => linkInput && handleBetLink(linkInput)}
-                  placeholder="Paste a Bet Share link"
-                  inputMode="url"
-                  autoComplete="off"
-                />
-              </label>
-            )}
-            {linkMsg && <p className="hint" role="status">{linkMsg}</p>}
-          </div>
-        </div>
-
-        {/* A labelled rule rather than another sentence of hint text: it both
-            separates the two paths (scan vs. type) and carries the "you still
-            have to type the event/market/selection" note that used to be a
-            standalone paragraph above the form. */}
-        <div className="sheet-or-divider">
-          <span>or pick the game</span>
-        </div>
         <GamePicker title="Pick the game, then your selection" emptyHint="Nothing listed for that sport right now - enter the bet by hand below." onPick={fillFromPick} />
         {summaryLegs.length > 0 && (
           <div className="picked-legs">
@@ -753,6 +705,86 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
             </button>
           </p>
         )}
+
+        {/* Picking the game is the dependable way to log a bet; scanning is an optional shortcut that can misread, so it sits
+            after it rather than first. */}
+        <div className="sheet-or-divider">
+          <span>or scan a slip</span>
+        </div>
+        {/* Quieter than the old gold-bordered panel: the one filled-gold
+            element in this sheet should be the primary "Save to Tracker"
+            action, not this optional shortcut. Scanning is a nice-to-have -
+            most bets get typed - so the card sits back with a soft tint and
+            a secondary button. */}
+        <div className="scan-cta">
+          <p className="scan-cta-title icon-row">
+            <CameraIcon /> Scan a slip instead
+          </p>
+          <p className="scan-cta-body">
+            Screenshot it, then choose it below (a long slip can be two or three screenshots - pick them together)
+            <span className="scan-cta-paste-hint"> - or paste it, Ctrl+V / ⌘V</span>. We'll try to read the game, odds and stake - it can get things wrong, so check each one before you save.
+          </p>
+          <label className="btn btn-secondary scan-cta-button">
+            {scanning
+              ? `${scanPart?.retry ? 'Taking a second look' : 'Reading your slip'}${scanPart?.total > 1 ? ` (${scanPart.index} of ${scanPart.total})` : ''}…${scanPct > 0 ? ` ${scanPct}%` : ''}`
+              : 'Choose a photo'}
+            <input type="file" accept="image/*" multiple onChange={handleScan} disabled={scanning} className="scan-cta-input" />
+          </label>
+          <button type="button" className="btn btn-ghost scan-cta-paste" onClick={pasteFromClipboard} disabled={scanning}>
+            Paste a copied screenshot
+          </button>
+          {scanReview && !scanning && (
+            <ScanReview
+              review={scanReview}
+              reportState={reportState}
+              onReport={async () => {
+                setReportState('sending')
+                try {
+                  await dataStore.logScanReport({ text: rawText, parsed: scanReview.parsed })
+                  setReportState('sent')
+                } catch {
+                  setReportState('failed')
+                }
+              }}
+            />
+          )}
+          {rawText && (
+            <details className="ocr-raw-text" open={scanEmptyGuess}>
+              <summary>The text we picked up from your slip (to compare against)</summary>
+              <pre>{rawText}</pre>
+            </details>
+          )}
+          <div className="bet-link-paste">
+            {betLink ? (
+              <p className="hint bet-link-attached">
+                {betLink.bookmaker} link attached.{' '}
+                <button type="button" className="link-button" onClick={() => { setBetLink(null); setLinkMsg(null) }}>
+                  Remove
+                </button>
+              </p>
+            ) : (
+              <label className="field">
+                <span>Attach a bet link (we can't read bets from links yet)</span>
+                <input
+                  value={linkInput}
+                  onChange={(e) => setLinkInput(e.target.value)}
+                  onPaste={(e) => {
+                    const t = e.clipboardData?.getData('text')
+                    if (t) {
+                      e.preventDefault()
+                      handleBetLink(t)
+                    }
+                  }}
+                  onBlur={() => linkInput && handleBetLink(linkInput)}
+                  placeholder="Paste a Bet Share link - your mates get an Open bet link button"
+                  inputMode="url"
+                  autoComplete="off"
+                />
+              </label>
+            )}
+            {linkMsg && <p className="hint" role="status">{linkMsg}</p>}
+          </div>
+        </div>
 
         <form onSubmit={bets ? handleSaveSeparate : handleSave}>
           {/* Short fields paired onto rows so the form reads as a tidy block
@@ -794,16 +826,48 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
               {bets.map((b, i) => (
                 <div key={i} className="separate-bet">
                   <div className="separate-bet-head">
-                    <strong>{b.event}</strong>
-                    <button type="button" className="btn btn-ghost btn-small" disabled={saving} onClick={() => setBets((list) => list.filter((_, idx) => idx !== i))} aria-label={`Remove ${b.event}`}>
+                    <strong>Bet {i + 1}</strong>
+                    <button type="button" className="btn btn-ghost btn-small" disabled={saving} onClick={() => setBets((list) => list.filter((_, idx) => idx !== i))} aria-label={`Remove bet ${i + 1}`}>
                       Remove
                     </button>
                   </div>
+                  <label className="field">
+                    <span>Event</span>
+                    <input value={b.event} disabled={saving} maxLength={120} placeholder="Arsenal v Chelsea" onChange={(e) => setBets((list) => setBetEvent(list, i, e.target.value))} />
+                  </label>
                   {b.legs.map((l, k) => (
                     <div key={k} className="separate-bet-leg">
-                      {l.market}: <strong>{l.selection}</strong>
+                      <div className="field-row">
+                        <label className="field">
+                          <span>Market</span>
+                          <input value={l.market} disabled={saving} maxLength={80} placeholder="Match Result" onChange={(e) => setBets((list) => setBetLeg(list, i, k, 'market', e.target.value))} />
+                        </label>
+                        <label className="field">
+                          <span>Selection</span>
+                          <input value={l.selection} disabled={saving} maxLength={120} placeholder="Arsenal to win" onChange={(e) => setBets((list) => setBetLeg(list, i, k, 'selection', e.target.value))} />
+                        </label>
+                      </div>
+                      {b.legs.length > 1 && (
+                        <p className="separate-bet-leg-actions">
+                          <button type="button" className="link-button" disabled={saving} onClick={() => setBets((list) => splitBetLeg(list, i, k))}>
+                            Make this its own bet
+                          </button>
+                          {' · '}
+                          <button type="button" className="link-button" disabled={saving} onClick={() => setBets((list) => removeBetLeg(list, i, k))}>
+                            Remove this selection
+                          </button>
+                        </p>
+                      )}
                     </div>
                   ))}
+                  {b.legs.length > 1 && <p className="hint">These are on the same match, so they were read as one bet builder. If they were separate bets, split them.</p>}
+                  {canMergeUp(bets, i) && (
+                    <p className="hint">
+                      <button type="button" className="link-button" disabled={saving} onClick={() => setBets((list) => mergeBetUp(list, i))}>
+                        Combine with the bet above (one bet builder)
+                      </button>
+                    </p>
+                  )}
                   <div className="field-row">
                     <label className="field">
                       <span>{b.legs.length > 1 ? 'Total odds' : 'Odds'}</span>
@@ -993,7 +1057,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   )
 }
 
-const FIELD_LABEL = { odds: 'Odds', stake: 'Stake', money: 'Maths', legs: 'Selections' }
+const FIELD_LABEL = { odds: 'Odds', stake: 'Stake', money: 'Maths', legs: 'Selections', selection: 'Game & pick' }
 
 // The short "here's what we read" card under the scan button: a tick per thing read with confidence, a nudge
 // (and an outlined field below) for anything that was a guess or couldn't be read, and a way to send the scanned
@@ -1005,6 +1069,11 @@ function ScanReview({ review, reportState, onReport }) {
     <div className={`scan-review${allGood ? ' scan-review--good' : ''}`} role="status">
       <p className="scan-review-title">{allGood ? 'Read it all - quick check' : 'Check what we read'}</p>
       <ul className="scan-review-list">
+        {(review.found ?? []).map((f) => (
+          <li key={f.label} className="scan-review-ok">
+            <span aria-hidden="true">✓</span> {f.label}: {f.value}
+          </li>
+        ))}
         {review.odds ? (
           <li className="scan-review-ok">
             <span aria-hidden="true">✓</span> Odds {review.odds}
