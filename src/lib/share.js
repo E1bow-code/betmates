@@ -1,7 +1,34 @@
 // Shared Web Share API helper with a clipboard fallback for browsers/
 // contexts where navigator.share isn't available (desktop Chrome/Firefox,
 // non-secure contexts). Returns how it went so callers can show the right
-// confirmation copy ("Shared" vs "Copied").
+// confirmation copy ("Shared" vs "Copied"). 'shown' means nothing could be copied
+// automatically, so the text was put on screen for the person to copy by hand.
+
+// Copy without throwing: the async clipboard API first, then the old hidden-textarea route (which still works inside a
+// tap in some in-app browsers that block the async one). False when neither worked.
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    // fall through to the older route
+  }
+  try {
+    const box = document.createElement('textarea')
+    box.value = text
+    box.setAttribute('readonly', '')
+    box.style.cssText = 'position:fixed;top:0;left:0;opacity:0'
+    document.body.appendChild(box)
+    box.select()
+    box.setSelectionRange(0, text.length)
+    const ok = document.execCommand('copy')
+    box.remove()
+    return ok
+  } catch {
+    return false
+  }
+}
+
 export async function shareOrCopy({ title, text, url }) {
   if (navigator.share) {
     try {
@@ -12,8 +39,11 @@ export async function shareOrCopy({ title, text, url }) {
       // Fall through to clipboard on any other share failure.
     }
   }
-  await navigator.clipboard.writeText(url ? `${text}\n${url}` : text)
-  return 'copied'
+  const full = url ? `${text}\n${url}` : text
+  if (await copyText(full)) return 'copied'
+  // Last resort: a browser prompt shows the text selected and ready to copy, instead of a raw "Write permission denied".
+  window.prompt("Couldn't copy it automatically - copy this and send it:", full)
+  return 'shown'
 }
 
 // A plain WhatsApp link with the message pre-filled. Text only (wa.me can't carry an image), so it's

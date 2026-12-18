@@ -102,7 +102,7 @@ export default function BottomNav({ onAddClick }) {
         Slipmates
       </Link>
       {LEFT_TABS.map((tab) => renderTab(tab, hasNewActivity, hasUnseenMessages, showStreak, streak, pathname))}
-      <button type="button" className="bottom-nav-fab" onClick={() => setShowChooser(true)} aria-label="Add">
+      <button type="button" className="bottom-nav-fab" onClick={() => setShowChooser(true)} aria-label="Add a bet or prediction">
         <PlusIcon />
       </button>
       {RIGHT_TABS.map((tab) => renderTab(tab, hasNewActivity, hasUnseenMessages, showStreak, streak, pathname))}

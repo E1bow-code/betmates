@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { isIOS, isStandalone } from '../lib/platform.js'
 import { useInstallPrompt } from '../lib/useInstallPrompt.js'
@@ -6,6 +6,8 @@ import { promptInstall } from '../lib/installPrompt.js'
 import InstallGuide from './InstallGuide.jsx'
 import { DownloadIcon, XIcon } from './icons/Icons.jsx'
 import { isDemoMode } from '../lib/supabaseClient.js'
+import { useAuth } from '../context/AuthContext.jsx'
+import * as dataStore from '../lib/dataStore.js'
 
 const DISMISSED_KEY = 'betmates:installBannerDismissed'
 
@@ -18,11 +20,27 @@ export default function InstallGuideBanner() {
   const [dismissed, setDismissed] = useState(() => localStorage.getItem(DISMISSED_KEY) === '1')
   const canInstall = useInstallPrompt()
   const { pathname } = useLocation()
+  const { user } = useAuth()
+  // Not before the person has logged their first bet: a three-step install card took about half of a new user's first
+  // screen, above the thing they came to do. null = not known yet (shown as nothing).
+  const [hasLogged, setHasLogged] = useState(null)
+  const considering = pathname === '/dashboard' && !dismissed && !isStandalone() && !isDemoMode && (canInstall || isIOS())
+  const userId = user?.id
+  useEffect(() => {
+    if (!considering || !userId) return
+    let cancelled = false
+    Promise.all([dataStore.listBetPostsByUser(userId), dataStore.listManualEntries(userId)])
+      .then(([posted, manual]) => !cancelled && setHasLogged(posted.length + manual.length > 0))
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [considering, userId])
 
   // Demo mode is a throwaway session - installing it makes no sense, so no nudge.
   // Only on Home: a three-step instruction card above the content of every page (odds, groups, tracker...) got in the
   // way of whatever the person had actually come to do.
-  if (pathname !== '/dashboard' || dismissed || isStandalone() || isDemoMode) return null
+  if (pathname !== '/dashboard' || dismissed || isStandalone() || isDemoMode || !hasLogged) return null
   const showNative = canInstall
   const showIos = !canInstall && isIOS()
   if (!showNative && !showIos) return null

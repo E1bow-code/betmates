@@ -30,7 +30,11 @@ export default function LandingPreview() {
             <span className={`leaderboard-pnl ${r.profit >= 0 ? 'tone-good' : 'tone-bad'}`}>
               {r.profit >= 0 ? '+' : '-'}£{Math.abs(r.profit).toFixed(2)}
             </span>
-            <span className="leaderboard-meta">{r.meta}</span>
+            {/* Win rate first; the ROI half drops away on the smallest phones (see .landing-roi in style.css) so the row stays on one line. */}
+            <span className="leaderboard-meta">
+              {r.meta.split(' · ')[0]}
+              <span className="landing-roi"> · {r.meta.split(' · ')[1]}</span>
+            </span>
           </div>
         ))}
       </div>

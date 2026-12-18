@@ -5656,3 +5656,26 @@ a.btn,
 @media (max-width: 380px) {
   .mode-tab { padding-left: var(--space-10); padding-right: var(--space-10); }
 }
+
+
+/* Audit polish (Dec 2026): thumb-sized targets on touch screens. Visual size barely changes for icons; the pill
+   switchers (group tabs, sport filters) and card actions grow to the 44px a thumb needs. */
+@media (pointer: coarse) {
+  .mode-tab { min-height: 44px; }
+  .app-header-bell,
+  .app-header-more,
+  .app-header-profile { min-width: 44px; min-height: 44px; justify-content: center; }
+  .bet-card-actions .btn-small,
+  .bet-card-actions .status-select,
+  .bet-card-actions .reaction-btn { min-height: 44px; }
+  .btn-small { min-height: 40px; }
+  .back { display: inline-flex; align-items: center; min-height: 44px; }
+  .install-banner-close { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; margin: -8px -8px 0 0; }
+}
+/* A double-tap on the bottom bar used to highlight its label as text. */
+.bottom-nav { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* The example board on the landing page: keep the money on one line on the smallest phones. */
+.landing-preview .leaderboard-pnl { white-space: nowrap; }
+@media (max-width: 380px) {
+  .landing-preview .landing-roi { display: none; }
+}
