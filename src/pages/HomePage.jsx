@@ -5,6 +5,7 @@ import { SHOW_EXTRAS, SHOW_PUBLIC } from '../lib/features.js'
 import * as dataStore from '../lib/dataStore.js'
 import { computeStreak } from '../utils/trackerStats.js'
 import { computeGroupLeaderboard, computeGroupClvLeaderboard } from '../utils/groupLeaderboard.js'
+import { withoutHandMarked } from '../utils/resultVerification.js'
 import { computeHomeHighlights } from '../utils/homeHighlights.js'
 import PublicFeedView from '../components/PublicFeedView.jsx'
 import RankTeaser from '../components/RankTeaser.jsx'
@@ -89,7 +90,9 @@ export default function HomePage() {
       dataStore.listBetPosts(headline.groupId),
       dataStore.listGroupMembers(headline.groupId)
     ])
-      .then(async ([group, posts, members]) => {
+      .then(async ([group, allPosts, members]) => {
+        // The same rule as the group's own board: results the poster marked by hand don't count towards the rank shown here.
+        const posts = withoutHandMarked(allPosts)
         const memberNames = Object.fromEntries(members.map((m) => [m.id, m.displayName]))
         const rows = computeGroupLeaderboard(posts, memberNames, 'all')
         const mine = rows.find((r) => r.userId === user.id)

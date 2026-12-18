@@ -38,6 +38,7 @@ import {
 } from './icons/Icons.jsx'
 import { POST_TAGS } from '../lib/postTags.js'
 import PostPreview from './PostPreview.jsx'
+import { withoutHandMarked } from '../utils/resultVerification.js'
 
 const POST_TAG_ICON = {
   horse: HorseIcon,
@@ -329,7 +330,7 @@ export default function BetBuilderSheet() {
     dataStore
       .listBetPostsByUser(user.id)
       .then((posts) => {
-        const stats = computeStats(posts.filter((p) => p.visibility === 'public' && !p.stakeHidden))
+        const stats = computeStats(withoutHandMarked(posts.filter((p) => p.visibility === 'public' && !p.stakeHidden)))
         const badge = tipsterBadge(stats)
         notifyFollowers(user.id, { title: badge ? `${badge.icon} ${badge.label} ${user.displayName} posted a new pick` : title, body, url })
       })

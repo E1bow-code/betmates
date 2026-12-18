@@ -70,6 +70,7 @@ import { CUPS, cupIsOpen } from './cup.js'
  * @property {number|null} potentialReturn
  * @property {'group'|'public'} visibility
  * @property {'open'|'won'|'lost'|'void'} status
+ * @property {'auto'|'author'|'legacy'|null} settledBy who decided the result: the settling code, the poster by hand, or before this was tracked (src/utils/resultVerification.js)
  * @property {string} createdAt
  * @property {string|null} settledAt
  * @property {any[]|null} outcomes
@@ -256,6 +257,7 @@ function mapBetPost(row) {
     potentialReturn: row.potential_return,
     visibility: row.visibility ?? 'group',
     status: row.status,
+    settledBy: row.settled_by ?? null,
     createdAt: row.created_at,
     settledAt: row.settled_at,
     outcomes: row.outcomes ?? null,
@@ -1250,10 +1252,12 @@ export async function getPostVideoUrl(videoKey) {
 /**
  * @param {string} betId @param {'open'|'won'|'lost'|'void'} status
  * @param {number} [potentialReturnOverride] @param {any[]} [outcomes]
+ * @param {{by?: 'auto'|'author'}} [opts]
  * @returns {Promise<BetPost>}
  */
-export async function updateBetStatus(betId, status, potentialReturnOverride, outcomes) {
-  if (!isSupabaseConfigured) return local.updateBetStatus(betId, status, potentialReturnOverride, outcomes)
+export async function updateBetStatus(betId, status, potentialReturnOverride, outcomes, { by = 'author' } = {}) {
+  // `by` only matters with no backend (the demo / local mode): with one, the database stamps who settled it itself.
+  if (!isSupabaseConfigured) return local.updateBetStatus(betId, status, potentialReturnOverride, outcomes, by)
   const settledAt = ['won', 'lost', 'void'].includes(status) ? new Date().toISOString() : null
   /** @type {{status: string, settled_at: string|null, potential_return?: number, outcomes?: any[]}} */
   const update = { status, settled_at: settledAt }
@@ -1293,6 +1297,25 @@ export async function updateBetPost(betId, { stake, stakeHidden, potentialReturn
 // RLS only allows this while the bet is still open (see schema.sql) - a
 // blocked delete returns zero rows rather than an error, so this checks
 // for that explicitly instead of reporting success on a no-op.
+// Bets picked from the game list can only be settled by the system, so with a backend the instant check on opening the
+// Tracker runs on the server (netlify/functions/settle-mine.js) instead of in the browser with the user's own login. With no
+// backend (the demo, local mode) there's nothing to ask: the caller settles locally.
+/** @returns {Promise<{settled: number, server: boolean}>} */
+export async function settleMyPostsOnServer() {
+  if (!isSupabaseConfigured) return { settled: 0, server: false }
+  try {
+    const { data } = await supabase.auth.getSession()
+    const accessToken = data?.session?.access_token
+    if (!accessToken) return { settled: 0, server: true }
+    const res = await fetch('/api/settle-mine', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ accessToken }) })
+    if (!res.ok) return { settled: 0, server: true }
+    const body = await res.json()
+    return { settled: Number(body?.settled) || 0, server: true }
+  } catch {
+    return { settled: 0, server: true }
+  }
+}
+
 /** @param {string} betId @returns {Promise<true>} */
 export async function deleteBetPost(betId) {
   if (!isSupabaseConfigured) return local.deleteBetPost(betId)

@@ -40,6 +40,7 @@ import {
 import { summariseReactions } from '../utils/reactions.js'
 import { MoreIcon } from './icons/NavIcons.jsx'
 import { isFreeBet } from '../utils/betMoney.js'
+import { markOptions } from '../utils/resultVerification.js'
 import { safeBetLink } from '../lib/betLinks.js'
 
 const POST_TAG_ICON = {
@@ -197,6 +198,8 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
   }
 
   const isAuthor = post.userId === user.id
+  // A hand-mark made on this card before the posts reload (the database stamps it 'author'; this is just so the tag is right at once).
+  const [handMarked, setHandMarked] = useState(false)
   const authorName = memberNames?.[post.userId] ?? post.authorName ?? 'Someone'
   const authorAvatarUrl = memberAvatars?.[post.userId] ?? post.authorAvatarUrl ?? null
 
@@ -240,6 +243,7 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
       const ok = await runAsync(() => dataStore.updateBetStatus(post.id, 'won', placeReturn), "Couldn't save that result - try again")
       if (ok) {
         setStatus('won')
+        setHandMarked(true)
         onChanged?.() // the page's board/recap/winner card are computed from the posts list, not this card
       }
       return
@@ -247,6 +251,7 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
     const ok = await runAsync(() => dataStore.updateBetStatus(post.id, nextStatus), "Couldn't save that result - try again")
     if (ok) {
       setStatus(nextStatus)
+      setHandMarked(true)
       // Without this the group's leaderboard, recap and winner of the week kept their old
       // numbers until a reload: marking a result only ever updated this one card.
       onChanged?.()
@@ -311,6 +316,37 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
   }
 
   const selections = post.selections
+
+  // Who may decide this bet's result (mirrors the database rule, src/utils/resultVerification.js): a bet picked from the
+  // game list is settled by the system from the real result, so there's nothing for its poster to press; one typed in
+  // by hand can be marked, and shows as hand-marked; a listed bet whose result never turned up can be voided after 3 days.
+  const mark = markOptions({ ...post, status })
+  const markControl =
+    isAuthor && status === 'open' && selections.length > 0 ? (
+      mark.kind === 'any' ? (
+        <select className="status-select" aria-label="Mark bet result" title="Marked by hand - it will show as hand-marked and isn't counted on the leaderboards by default" defaultValue="open" onChange={handleStatusChange}>
+          <option value="open">Mark result</option>
+          <option value="won">Won</option>
+          {selections.length === 1 && selections[0].eachWay && <option value="placed">Placed (not won)</option>}
+          <option value="lost">Lost</option>
+          <option value="void">Void</option>
+        </select>
+      ) : mark.kind === 'void-only' ? (
+        <select className="status-select" aria-label="Void this bet" title="We couldn't find this result 3 days after kick-off" defaultValue="open" onChange={handleStatusChange}>
+          <option value="open">No result found</option>
+          <option value="void">Void this bet</option>
+        </select>
+      ) : mark.kind === 'system' ? (
+        <span className="auto-check-note" title="This bet is on a listed match, so its result comes from the real score">Result checked automatically</span>
+      ) : null
+    ) : null
+  // How a settled result was decided. Only said when we know: older bets (before this was tracked) say nothing.
+  const sourceTag =
+    status === 'open' ? null : handMarked || post.settledBy === 'author' ? (
+      <span className="result-source result-source--hand" title="The person who posted this marked the result by hand">✎ marked by hand</span>
+    ) : post.settledBy === 'auto' ? (
+      <span className="result-source" title="Checked against the real result">✓ checked</span>
+    ) : null
   // Back-this is the only thing behind More today, and it's for someone else's bet.
   const hasMoreActions = selections.length > 0 && !isAuthor
   const freeBet = isFreeBet(post) // stake isn't returned: show winnings, not stake + winnings
@@ -405,15 +441,7 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
               >
                 Edit
               </button>
-              {selections.length > 0 && (
-                <select className="status-select" aria-label="Mark bet result" defaultValue="open" onChange={handleStatusChange}>
-                  <option value="open">Mark result</option>
-                  <option value="won">Won</option>
-                  {selections.length === 1 && selections[0].eachWay && <option value="placed">Placed (not won)</option>}
-                  <option value="lost">Lost</option>
-                  <option value="void">Void</option>
-                </select>
-              )}
+              {markControl}
             </>
           )}
           {selections.length > 0 && !isAuthor && <BackBetButton post={post} />}
@@ -473,6 +501,7 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
                   <span className="bet-card-ticket-flags">
                     <PopularFlame tier={popularTier(copyCount)} copies={copyCount} />
                     <span className={`chip chip--pill chip--sm chip--outline bet-status-pill status-${status}`}>{STATUS_LABEL[status]}</span>
+                    {sourceTag}
                   </span>
                 </div>
                 <MatchupBanner sport={selections[0].sport} {...matchup} winner={matchupWinner} picked={selections[0].selection} />
@@ -483,6 +512,7 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
                 <span className="bet-card-ticket-flags">
                   <PopularFlame tier={popularTier(copyCount)} copies={copyCount} />
                   <span className={`chip chip--pill chip--sm chip--outline bet-status-pill status-${status}`}>{STATUS_LABEL[status]}</span>
+                    {sourceTag}
                 </span>
               </div>
             )}
@@ -627,15 +657,7 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
               <button className="btn btn-ghost btn-small" type="button" onClick={() => setShowEdit(true)}>
                 Edit
               </button>
-              {selections.length > 0 && (
-                <select className="status-select" aria-label="Mark bet result" defaultValue="open" onChange={handleStatusChange}>
-                  <option value="open">Mark result</option>
-                  <option value="won">Won</option>
-                  {selections.length === 1 && selections[0].eachWay && <option value="placed">Placed (not won)</option>}
-                  <option value="lost">Lost</option>
-                  <option value="void">Void</option>
-                </select>
-              )}
+              {markControl}
             </>
           )}
           {/* More only exists when it has something in it - for your own bet it used to open an empty menu. */}

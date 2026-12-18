@@ -31,10 +31,11 @@ export default async (_req) => {
     const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY)
     const { data: posts } = await supabase
       .from('bet_posts')
-      .select('user_id,stake,stake_hidden,status,potential_return,selections,settled_at,profiles(display_name,friend_code)')
+      .select('user_id,stake,stake_hidden,settled_by,status,potential_return,selections,settled_at,profiles(display_name,friend_code)')
       .eq('visibility', 'public')
 
-    const visible = (posts ?? []).filter((p) => !p.stake_hidden)
+    // Site-wide records only count results we checked: one the poster marked by hand could be anything.
+    const visible = (posts ?? []).filter((p) => !p.stake_hidden && p.settled_by !== 'author')
     const settled = visible.filter((p) => p.stake && ['won', 'lost', 'void'].includes(p.status))
     const wins = settled.filter((p) => p.status === 'won')
 

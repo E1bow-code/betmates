@@ -6,6 +6,7 @@ import * as dataStore from '../lib/dataStore.js'
 import { computeStats } from '../utils/trackerStats.js'
 import { tipsterBadge } from '../utils/tipsterBadge.js'
 import { PinIcon, ShareIcon, TargetIcon, BadgeCheckIcon } from './icons/Icons.jsx'
+import { withoutHandMarked } from '../utils/resultVerification.js'
 
 const TIPSTER_BADGE_ICON = { sharp: TargetIcon, reliable: BadgeCheckIcon }
 
@@ -50,7 +51,7 @@ export default function VideoCard({ post }) {
     let cancelled = false
     dataStore.listBetPostsByUser(post.authorId).then((posts) => {
       if (cancelled) return
-      setAuthorStats(computeStats(posts.filter((p) => p.visibility === 'public' && !p.stakeHidden)))
+      setAuthorStats(computeStats(withoutHandMarked(posts.filter((p) => p.visibility === 'public' && !p.stakeHidden))))
     })
     return () => {
       cancelled = true

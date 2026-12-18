@@ -11,7 +11,7 @@ import { earnedBadges } from '../utils/achievements.js'
  */
 export function buildLocalProfile(user, posts) {
   // Same rule as the server function: stakes the person hid never feed the numbers.
-  const shown = posts.filter((p) => !p.stakeHidden)
+  const shown = posts.filter((p) => !p.stakeHidden && p.settledBy !== 'author') // a hand-marked result isn't one we checked
   const stats = computeStats(shown.map((p) => ({ stake: p.stake, status: p.status, potentialReturn: p.potentialReturn })))
   const badges = earnedBadges(
     shown.map((p) => ({ stake: p.stake, status: p.status, potentialReturn: p.potentialReturn, sport: p.sport, selections: p.selections ?? [], settledAt: p.settledAt, createdAt: p.createdAt })),

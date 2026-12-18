@@ -28,6 +28,7 @@ export function computeTipsterRankings(publicFeed, window = 'all', closes = {}, 
   const byUser = new Map()
   for (const post of publicFeed) {
     if (post.stakeHidden) continue // no visible stake -> no real P&L to rank on
+    if (post.settledBy === 'author') continue // marked by hand by the poster, not checked: never ranked
     if (sport !== 'all' && post.sport !== sport) continue // per-sport board (football / UFC / boxing ...)
     if (post.settledAt && !isWithinWindow(post.settledAt, window)) continue
     if (!names.has(post.userId)) {

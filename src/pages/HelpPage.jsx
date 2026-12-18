@@ -58,12 +58,18 @@ export default function HelpPage() {
           <h2>How does auto-settlement work?</h2>
           <p>
             Once an event finishes, Slipmates looks up the result and marks the bet Won, Lost, or Void. This runs on a
-            schedule in the background, and also whenever you open Tracker. It reads football (match result, goals,
-            both teams to score, corners, cards and goalscorers) and UFC (winner, method, distance) from live results,
-            plus other sports and horse-racing win bets when a result is published. It can't read everything:
-            shots, fouls, handicaps, winning margin, combined (bet builder) markets, boxing and anything very old stay
-            as "Mark result". Only the person who posted a slip can mark it, so for those it relies on them being
-            straight - Slipmates is a trust-based scoreboard between mates, not a bookmaker's record.
+            schedule in the background, and also whenever you open Tracker. For football it reads the match result,
+            goals, both teams to score, corners, cards, goalscorers, shots and shots on target, fouls, assists,
+            goalkeeper saves, winning margin, handicaps, win to nil and bet-builder combinations of those. For UFC it
+            reads the winner, method and distance. Other sports and horse-racing win bets are settled when a result is
+            published. Anything by half, and boxing, can't be read yet.
+          </p>
+          <p>
+            <strong>Picked the game from the list?</strong> Then the result always comes from the real score - nobody can
+            mark it for you, so nobody can mark their own bets as wins either. If a result never turns up you can void the
+            bet three days after kick-off. <strong>Typed a bet in by hand?</strong> You can mark it yourself, but it shows
+            as &quot;marked by hand&quot; and it doesn't count on the leaderboards, Winner of the Week or the public pages unless
+            your group chooses to include hand-marked results. Your own Tracker always counts everything.
           </p>
         </section>
 

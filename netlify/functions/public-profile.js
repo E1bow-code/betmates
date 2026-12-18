@@ -40,17 +40,17 @@ export default async (req) => {
 
     const { data: posts } = await supabase
       .from('bet_posts')
-      .select('stake,stake_hidden,status,potential_return,created_at,settled_at,sport,selections')
+      .select('stake,stake_hidden,settled_by,status,potential_return,created_at,settled_at,sport,selections')
       .eq('user_id', profile.id)
       .eq('visibility', 'public')
 
     const entries = (posts ?? [])
-      .filter((p) => !p.stake_hidden)
+      .filter((p) => !p.stake_hidden && p.settled_by !== 'author') // results the poster marked by hand aren't ours to vouch for
       .map((p) => ({ stake: p.stake, status: p.status, potentialReturn: p.potential_return }))
     const stats = computeStats(entries)
     // Badges are earned from the same public, stake-visible bets the stats use - nothing private feeds them.
     const badgeEntries = (posts ?? [])
-      .filter((p) => !p.stake_hidden)
+      .filter((p) => !p.stake_hidden && p.settled_by !== 'author') // results the poster marked by hand aren't ours to vouch for
       .map((p) => ({
         stake: p.stake,
         status: p.status,
@@ -81,7 +81,7 @@ export default async (req) => {
     }
 
     const recent = (posts ?? [])
-      .filter((p) => !p.stake_hidden && ['won', 'lost'].includes(p.status))
+      .filter((p) => !p.stake_hidden && p.settled_by !== 'author' && ['won', 'lost'].includes(p.status))
       .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
       .slice(0, 5)
       .map((p) => ({ event: p.selections?.[0]?.event ?? 'Bet', sport: p.sport, status: p.status }))

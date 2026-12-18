@@ -5642,6 +5642,10 @@ a.btn,
 .reaction-row .reaction-label { font-size: 0.72rem; }
 /* Corner flame on a bet lots of mates have copied (popularBet.js). */
 .bet-card-ticket-flags { display: inline-flex; align-items: center; gap: var(--space-6); flex-wrap: wrap; justify-content: flex-end; }
+.hand-marked-note { margin: 0 0 var(--space-8); font-size: 0.8rem; color: var(--text-dim); line-height: 1.4; }
+.result-source { font-size: var(--text-xs); color: var(--text-dim); white-space: nowrap; }
+.result-source--hand { color: var(--warn, #e0a64a); }
+.auto-check-note { font-size: var(--text-xs); color: var(--text-dim); }
 .bet-card-flame { display: inline-flex; align-items: center; gap: var(--space-4); font-size: var(--text-xs); font-weight: 600; padding: 2px var(--space-8); border-radius: var(--radius-pill); border: 1px solid var(--accent-dim); color: var(--accent); background: rgba(var(--accent-rgb), 0.1); white-space: nowrap; }
 .bet-card-flame--2 { background: rgba(var(--accent-rgb), 0.22); }
 

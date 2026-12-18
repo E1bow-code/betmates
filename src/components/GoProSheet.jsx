@@ -7,6 +7,7 @@ import { useEscapeKey } from '../lib/useEscapeKey.js'
 import { useDelayedClose } from '../lib/useDelayedClose.js'
 import { TargetIcon, BadgeCheckIcon } from './icons/Icons.jsx'
 import { backdropDismissProps } from '../lib/sheetDismiss.js'
+import { withoutHandMarked } from '../utils/resultVerification.js'
 
 const TIPSTER_BADGE_ICON = { sharp: TargetIcon, reliable: BadgeCheckIcon }
 
@@ -64,7 +65,7 @@ export default function GoProSheet({
     let cancelled = false
     dataStore.listBetPostsByUser(user.id).then((posts) => {
       if (cancelled) return
-      setStats(computeStats(posts.filter((p) => p.visibility === 'public' && !p.stakeHidden)))
+      setStats(computeStats(withoutHandMarked(posts.filter((p) => p.visibility === 'public' && !p.stakeHidden))))
     })
     dataStore.getFollowerCount(user.id).then((c) => !cancelled && setFollowerCount(c))
     return () => {

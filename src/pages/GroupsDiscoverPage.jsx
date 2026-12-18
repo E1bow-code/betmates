@@ -10,6 +10,7 @@ import EmptyState from '../components/EmptyState.jsx'
 import PullToRefresh from '../components/PullToRefresh.jsx'
 import SportHeroBanner from '../components/SportHeroBanner.jsx'
 import { SearchIcon, TargetIcon, BadgeCheckIcon } from '../components/icons/Icons.jsx'
+import { withoutHandMarked } from '../utils/resultVerification.js'
 
 const TIPSTER_BADGE_ICON = { sharp: TargetIcon, reliable: BadgeCheckIcon }
 
@@ -46,7 +47,7 @@ export default function GroupsDiscoverPage() {
       return Promise.all(
         priced.map((g) =>
           dataStore.listBetPostsByUser(g.createdBy).then((posts) => {
-            const stats = computeStats(posts.filter((p) => p.visibility === 'public' && !p.stakeHidden))
+            const stats = computeStats(withoutHandMarked(posts.filter((p) => p.visibility === 'public' && !p.stakeHidden)))
             return [g.id, tipsterBadge(stats)]
           })
         )

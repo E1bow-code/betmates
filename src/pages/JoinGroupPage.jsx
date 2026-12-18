@@ -10,6 +10,7 @@ import { startGroupCheckout } from '../api/groupBillingClient.js'
 import { computeStats } from '../utils/trackerStats.js'
 import { tipsterBadge } from '../utils/tipsterBadge.js'
 import { TargetIcon, BadgeCheckIcon } from '../components/icons/Icons.jsx'
+import { withoutHandMarked } from '../utils/resultVerification.js'
 
 const TIPSTER_BADGE_ICON = { sharp: TargetIcon, reliable: BadgeCheckIcon }
 
@@ -57,7 +58,7 @@ export default function JoinGroupPage() {
     let cancelled = false
     dataStore.listBetPostsByUser(group.createdBy).then((posts) => {
       if (cancelled) return
-      setOwnerStats(computeStats(posts.filter((p) => p.visibility === 'public' && !p.stakeHidden)))
+      setOwnerStats(computeStats(withoutHandMarked(posts.filter((p) => p.visibility === 'public' && !p.stakeHidden))))
     })
     dataStore.getFollowerCount(group.createdBy).then((c) => !cancelled && setFollowerCount(c))
     return () => {

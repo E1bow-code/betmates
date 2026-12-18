@@ -76,6 +76,7 @@ export default function ExplorePage() {
     const byUser = new Map()
     for (const post of scope === 'everyone' ? publicFeed : feed) {
       if (post.stakeHidden) continue
+      if (post.settledBy === 'author') continue // marked by hand by the poster: not a result we checked, so not on the board
       if (sport !== 'all' && post.sport !== sport) continue
       if (post.settledAt && !isWithinWindow(post.settledAt, leaderboardWindow)) continue
       const name = post.memberNames?.[post.userId] ?? post.authorName ?? 'Someone'

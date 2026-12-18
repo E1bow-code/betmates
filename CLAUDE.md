@@ -66,6 +66,22 @@ before a "lost" is called), because a wrong automatic result is worse than a pen
 couldn't find this result") is the last resort and only shows 24-36h after the bet should have settled. ESPN is an
 unofficial endpoint: it fails soft to "no games".
 
+**Who may settle a bet.** A leaderboard is worthless if the person who benefits writes the result, so:
+(1) `bet_posts.settled_by` is stamped by a trigger (`guard_bet_settlement`, schema.sql): `'auto'` when the service role settled it,
+`'author'` when the poster did, `'legacy'` for rows from before it existed - never writable by a client. (2) A bet with a leg
+picked from the game list (`selections[].eventId`) can only be settled by the system; the poster may only void it 72h after
+kick-off. Typed-in bets can still be hand-marked and are stamped `'author'`. (3) Every board (group leaderboard, Winner of the
+Week, Ranks, tipsters, public profile, Hall of Fame, join/discover track records) drops `'author'` results via
+`src/utils/resultVerification.js` (`withoutHandMarked`); a group can opt in to include them. (4) A payout can't exceed
+stake x the legs' odds. So the instant check on opening Tracker runs on the server (`netlify/functions/settle-mine.js`, service
+role) not in the browser; `manual_entries` (private, never on a board) still settle client-side. The database rules are tested by
+`supabase/tests/settle-provenance.test.sql` + `lock-started-bets.test.sql` on a scratch Postgres (see the headers). What can't
+be verified is the stake and odds on a hand-logged bet - the Festive Cup is the fully server-verified board.
+
+**Match detail for shots/fouls/assists/saves.** ESPN's `summary` feed (via `/api/espn-results?sport=football&detail=<ids>`) is
+fetched only for bets whose market text needs it (`needsMatchDetail`), then `evaluateDetailMarket` in betEvaluation.js reads
+team and per-player numbers. No detail, an ambiguous player name, or anything by half = `undetermined`, never a guess.
+
 **Void legs re-price the bet.** A void leg in a winning multi goes to odds
 1.00 and the accumulator is re-priced (`voidAdjustedReturn`), rather than
 paying at the price it was struck at. Both settle paths apply it.

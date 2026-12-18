@@ -38,6 +38,7 @@ import FirstInviteCard from '../components/FirstInviteCard.jsx'
 import { isDemoMode } from '../lib/demoMode.js'
 import { useToast } from '../context/ToastContext.jsx'
 import { rememberLastGroup } from '../lib/lastGroup.js'
+import { withoutHandMarked, handMarkedCount } from '../utils/resultVerification.js'
 import { toSquareLogo } from '../lib/squareImage.js'
 
 const EXTRAS_EXPANDED_KEY = 'betmates:groupExtrasExpanded'
@@ -88,6 +89,9 @@ export default function GroupFeedPage() {
   // not something that varies group to group.
   const [extrasOpen, setExtrasOpen] = useState(() => localStorage.getItem(EXTRAS_EXPANDED_KEY) !== '0') // open unless the user closed it: the leaderboard IS the product
   const runAsync = useAsyncAction()
+  // The boards (winner of the week, recap, leaderboard) count results the system checked. Ones a poster marked by hand are left
+  // out unless the group chooses otherwise - the whole point of a leaderboard is that nobody wrote their own result.
+  const [includeHandMarked, setIncludeHandMarked] = useState(false)
   const [firstInviteDismissed, setFirstInviteDismissed] = useState(() => {
     try {
       return localStorage.getItem(firstInviteKey(id)) === '1'
@@ -382,6 +386,8 @@ export default function GroupFeedPage() {
 
   // The feed, narrowed by the sport chips, split so the latest few slips can sit above the recap and the rest below it.
   const FEED_LATEST_COUNT = 3
+  const handMarked = handMarkedCount(posts)
+  const boardPosts = includeHandMarked ? posts : posts && withoutHandMarked(posts)
   const visibleFeed = (items ?? []).filter((item) => feedSport === 'all' || (item.kind === 'bet' && item.data.sport === feedSport))
   const latestFeed = visibleFeed.slice(0, FEED_LATEST_COUNT)
   const restFeed = visibleFeed.slice(FEED_LATEST_COUNT)
@@ -454,7 +460,7 @@ export default function GroupFeedPage() {
             <FirstInviteCard group={group} onInvite={handleShareInvite} shareStatus={shareStatus} onDismiss={dismissFirstInvite} />
           )}
 
-          {posts && posts.length > 0 && <WinnerOfTheWeek posts={posts} memberNames={memberNames} currentUserId={user.id} />}
+          {boardPosts && boardPosts.length > 0 && <WinnerOfTheWeek posts={boardPosts} memberNames={memberNames} currentUserId={user.id} />}
 
           {/* Winner of the Week first, then the latest slips - the actual bets are what people open the group for - and
               only then the longer recap/leaderboard below, with the rest of the feed after it. */}
@@ -474,16 +480,26 @@ export default function GroupFeedPage() {
             <CollapsibleSection title="Recap, leaderboard & more" open={extrasOpen} onToggle={toggleExtras}>
               {posts.length > 0 && (
                 <>
-                  <GroupRecapCard posts={posts} memberNames={memberNames} />
+                  {handMarked > 0 && (
+                    <p className="hand-marked-note" role="status">
+                      {includeHandMarked
+                        ? `Counting ${handMarked} hand-marked ${handMarked === 1 ? 'result' : 'results'} too.`
+                        : `Counting results we checked. ${handMarked} hand-marked ${handMarked === 1 ? 'result is' : 'results are'} left out.`}{' '}
+                      <button type="button" className="link-button" onClick={() => setIncludeHandMarked((v) => !v)}>
+                        {includeHandMarked ? 'Checked results only' : 'Include them'}
+                      </button>
+                    </p>
+                  )}
+                  <GroupRecapCard posts={boardPosts} memberNames={memberNames} />
                   <Leaderboard
-                    posts={posts}
+                    posts={boardPosts}
                     memberNames={memberNames}
                     currentUserId={user.id}
                     closes={closes}
                     groupId={id}
                     referralCounts={referralCounts}
                   />
-                  <PickemLeaderboard posts={posts} memberNames={memberNames} />
+                  <PickemLeaderboard posts={boardPosts} memberNames={memberNames} />
                 </>
               )}
               {/* Unlike the four above, a tournament doesn't need any bets
@@ -493,7 +509,7 @@ export default function GroupFeedPage() {
               <GroupTournamentSection
                 groupId={id}
                 groupName={group?.name ?? 'the group'}
-                posts={posts}
+                posts={boardPosts}
                 memberNames={memberNames}
                 currentUserId={user.id}
                 isCreator={isCreator}

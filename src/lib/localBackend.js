@@ -729,6 +729,7 @@ export function createBetPost(post) {
   const record = {
     id: uid('bet'),
     status: 'open',
+    settledBy: null,
     createdAt: new Date().toISOString(),
     settledAt: null,
     outcomes: null,
@@ -812,12 +813,14 @@ export function bumpDailyStreak(userId) {
 /**
  * @param {string} betId @param {'open'|'won'|'lost'|'void'} status
  * @param {number} [potentialReturnOverride] @param {any[]} [outcomes]
+ * @param {'auto'|'author'} [by] mirrors the server's stamp: the settler passes 'auto', a poster marking it by hand is 'author'
  * @returns {Promise<BetPost>}
  */
-export function updateBetStatus(betId, status, potentialReturnOverride, outcomes) {
+export function updateBetStatus(betId, status, potentialReturnOverride, outcomes, by = 'author') {
   const db = readDb()
   const post = db.betPosts.find((b) => b.id === betId)
   if (!post) return Promise.reject(new Error('Bet not found.'))
+  if (post.status === 'open' && status !== 'open') post.settledBy = by
   post.status = status
   post.settledAt = ['won', 'lost', 'void'].includes(status) ? new Date().toISOString() : null
   if (potentialReturnOverride !== undefined) post.potentialReturn = potentialReturnOverride
