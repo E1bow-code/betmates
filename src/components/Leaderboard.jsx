@@ -30,7 +30,7 @@ import { CrownIcon, TargetIcon, TrophyIcon } from './icons/Icons.jsx'
 // still works for any caller that doesn't fetch closing lines - the CLV
 // tab just won't have any rows to show.
 
-export default function Leaderboard({ posts, memberNames, currentUserId, closes = {}, groupId, referralCounts = {} }) {
+export default function Leaderboard({ posts, memberNames, currentUserId, closes = {}, groupId, referralCounts = {}, focus = null }) {
   const { user } = useAuth()
   const { showToast } = useToast()
   // Open by default in demo mode so a first-time visitor sees the board straight away
@@ -42,6 +42,17 @@ export default function Leaderboard({ posts, memberNames, currentUserId, closes 
   // 'all' or a sport key - narrows the profit board to e.g. just football bets
   const [sport, setSport] = useState('all')
   const [seasons, setSeasons] = useState(null)
+  // Asked to show a particular view (the Winner of the Week card sends people here on the week's profit board). A new
+  // token each time, so tapping again after changing the filters resets them.
+  const focusToken = focus?.token
+  const focusWindow = focus?.window
+  useEffect(() => {
+    if (!focusToken) return
+    setExpanded(true)
+    setTimeWindow(focusWindow ?? 'all')
+    setMetric('profit')
+    setSport('all')
+  }, [focusToken, focusWindow])
   // Snapshot of each member's all-time rank as it was when this viewer last
   // opened the group, so rows can show a ▲/▼ movement arrow "since you last
   // looked". Captured once per mount (before overwriting the stored snapshot),
@@ -133,7 +144,7 @@ export default function Leaderboard({ posts, memberNames, currentUserId, closes 
   const deltas = prevRanks && metric === 'profit' && timeWindow === 'all' && sport === 'all' ? rankDeltas(rows, prevRanks) : {}
 
   return (
-    <div className="leaderboard">
+    <div className="leaderboard" id="group-standings">
       <button className="leaderboard-toggle" onClick={() => setExpanded((v) => !v)}>
         Leaderboard {expanded ? '▲' : '▼'}
       </button>

@@ -5679,3 +5679,11 @@ a.btn,
 @media (max-width: 380px) {
   .landing-preview .landing-roi { display: none; }
 }
+
+/* Winner of the Week opens the full standings. */
+.winner-week-open { display: flex; align-items: center; gap: var(--space-12); flex: 1; min-width: 0; background: none; border: none; padding: 0; margin: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.winner-week-open:disabled { cursor: default; }
+.winner-week-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-lg); }
+.winner-week-cta { font-size: 0.74rem; color: var(--accent); font-weight: 600; margin-top: 2px; }
+.winner-week-open:active { filter: brightness(0.9); }
+@media (pointer: coarse) { .winner-week { min-height: 56px; } }

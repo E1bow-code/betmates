@@ -114,6 +114,37 @@ export default function GroupFeedPage() {
     }
   }
 
+  // The Winner of the Week card: open the Recap section if it was closed, show this week's standings, and scroll to them.
+  const [standingsFocus, setStandingsFocus] = useState(null)
+  function openStandings() {
+    setExtrasOpen(true)
+    localStorage.setItem(EXTRAS_EXPANDED_KEY, '1')
+    setStandingsFocus((f) => ({ token: (f?.token ?? 0) + 1, window: 'week' }))
+  }
+  useEffect(() => {
+    if (!standingsFocus) return
+    // After the section has rendered (it may have just been opened).
+    const t = setTimeout(() => {
+      const target = document.getElementById('group-standings')
+      if (!target) return
+      // Leave room for whatever is pinned to the top (demo banner, app header, the group's tabs) or the first rows end up
+      // underneath it. Measured rather than hard-coded: their heights change with the phone and the text size.
+      // A pinned bar covers [its top offset, offset + its height] once the page has scrolled, wherever it sits right now.
+      let pinned = 0
+      for (const el of document.querySelectorAll('header, nav, div, section')) {
+        const cs = getComputedStyle(el)
+        if (cs.position !== 'sticky' && cs.position !== 'fixed') continue
+        const r = el.getBoundingClientRect()
+        const top = parseFloat(cs.top)
+        if (cs.position === 'fixed' && !(r.top < window.innerHeight / 2)) continue // the bottom bar and toasts
+        if (!(r.height > 0) || !(top >= 0) || cs.bottom !== 'auto') continue
+        pinned = Math.max(pinned, top + r.height)
+      }
+      window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - pinned - 8, behavior: 'smooth' })
+    }, 60)
+    return () => clearTimeout(t)
+  }, [standingsFocus])
+
   function toggleExtras() {
     setExtrasOpen((open) => {
       const next = !open
@@ -460,7 +491,7 @@ export default function GroupFeedPage() {
             <FirstInviteCard group={group} onInvite={handleShareInvite} shareStatus={shareStatus} onDismiss={dismissFirstInvite} />
           )}
 
-          {boardPosts && boardPosts.length > 0 && <WinnerOfTheWeek posts={boardPosts} memberNames={memberNames} currentUserId={user.id} />}
+          {boardPosts && boardPosts.length > 0 && <WinnerOfTheWeek posts={boardPosts} memberNames={memberNames} currentUserId={user.id} onOpenStandings={openStandings} />}
 
           {/* Winner of the Week first, then the latest slips - the actual bets are what people open the group for - and
               only then the longer recap/leaderboard below, with the rest of the feed after it. */}
@@ -513,6 +544,7 @@ export default function GroupFeedPage() {
                     closes={closes}
                     groupId={id}
                     referralCounts={referralCounts}
+                    focus={standingsFocus}
                   />
                   <PickemLeaderboard posts={boardPosts} memberNames={memberNames} />
                 </>

@@ -47,6 +47,13 @@ function pickedFields(meta, eventText) {
   return { ...(meta.kickoff ? { kickoff: meta.kickoff } : {}), ...(meta.eventId ? { eventId: meta.eventId } : {}) }
 }
 
+// The group's name on the final button, so it says exactly who will see the slip. Long names are trimmed to stay on one line.
+function shortGroupName(name) {
+  const n = (name ?? '').trim()
+  if (!n) return 'group'
+  return n.length > 24 ? `${n.slice(0, 23).trimEnd()}…` : n
+}
+
 export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGroupId, initialImage, initialLink }) {
   const { user, refreshUser } = useAuth()
   const { showToast } = useToast()
@@ -1070,7 +1077,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
           {error && <div className="auth-error">{error}</div>}
           <div className="sheet-actions">
             <button className="btn btn-primary" type="submit" disabled={saving || scanning}>
-              {saving ? 'Saving…' : bets ? `${groupId ? 'Post' : 'Save'} ${bets.length} ${bets.length === 1 ? 'bet' : 'bets'}` : groupId === PUBLIC ? 'Post publicly' : groupId ? 'Post to group' : 'Save to Tracker'}
+              {saving ? 'Saving…' : bets ? `${groupId ? 'Post' : 'Save'} ${bets.length} ${bets.length === 1 ? 'bet' : 'bets'}` : groupId === PUBLIC ? 'Post publicly' : groupId ? `Post to ${shortGroupName(groups.find((g) => g.id === groupId)?.name)}` : 'Save to Tracker'}
             </button>
             <button className="btn btn-ghost" type="button" onClick={closeWithCare} disabled={saving}>
               Cancel
