@@ -32,6 +32,10 @@ const LIST_TTL = 20 * 60 * 1000
 // How stale a cron-written row may be before the proxy ignores it and goes
 // live - see netlify/functions/odds.js's DB_MAX_AGE.
 const DB_MAX_AGE = 12 * 60 * 60 * 1000
+// If the cron misses a run (provider quota, an outage) the durable row ages past DB_MAX_AGE. A
+// real list that's a day or two old beats invented sample fixtures, so serve it - minus anything
+// already kicked off - for up to this long before giving up and going to the mock.
+const STALE_MAX_AGE = 3 * 24 * 60 * 60 * 1000
 // The Odds API's MMA feed carries a long tail of speculative/rumoured
 // far-future "cards" - fighters listed against opponents they were never
 // actually booked with, sometimes the same fighter appearing in two
@@ -65,14 +69,14 @@ async function serveMock(id) {
   return json(body, 'mock')
 }
 
-async function readCachedList() {
+async function readCachedList(maxAge = DB_MAX_AGE) {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null
   try {
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
     const { data } = await supabase.from('odds_cache').select('payload, fetched_at').eq('cache_key', CACHE_KEY).maybeSingle()
     if (!data) return null
-    if (Date.now() - new Date(data.fetched_at).getTime() > DB_MAX_AGE) return null
-    return data.payload
+    if (Date.now() - new Date(data.fetched_at).getTime() > maxAge) return null
+    return maxAge === DB_MAX_AGE ? data.payload : data.payload.filter((f) => new Date(f.kickoff).getTime() > Date.now())
   } catch {
     return null
   }
@@ -87,13 +91,17 @@ async function resolveFights(apiKey) {
   const memList = cacheGet(CACHE_KEY)
   if (memList) return { fights: memList, source: 'live-cached' }
 
-  if (!apiKey || LIVE_DISABLED) return null
+  const stale = async () => {
+    const old = await readCachedList(STALE_MAX_AGE)
+    return old?.length ? { fights: old, source: 'db-stale' } : null
+  }
+  if (!apiKey || LIVE_DISABLED) return stale()
   const apiUrl = `https://api.the-odds-api.com/v4/sports/${SPORT}/odds/?apiKey=${apiKey}&regions=${REGION}&markets=${MARKETS}&oddsFormat=decimal&includeLinks=true`
   const res = await fetch(apiUrl)
   if (!res.ok) {
     console.error(`Odds provider error (${res.status}), falling back to mock`)
     await logProviderError('odds-ufc', `HTTP ${res.status}`)
-    return null
+    return stale()
   }
   const events = await res.json()
   const fights = events.map(reshapeEvent).sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff))

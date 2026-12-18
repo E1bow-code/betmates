@@ -53,6 +53,10 @@ const SGO_TTL = 15 * 60 * 1000
 // How stale a cron-written odds_cache row may be before the proxy ignores it
 // and goes live - see netlify/functions/odds.js's DB_MAX_AGE.
 const DB_MAX_AGE = 12 * 60 * 60 * 1000
+// If the cron misses a run (provider quota, an outage) the durable row ages past DB_MAX_AGE. A
+// real list that's a day or two old beats invented sample fixtures, so serve it - minus anything
+// already kicked off - for up to this long before giving up and going to the mock.
+const STALE_MAX_AGE = 3 * 24 * 60 * 60 * 1000
 
 function respond(id, items, dataSource) {
   const body = id ? items.find((i) => i.id === id) ?? null : items
@@ -64,14 +68,14 @@ function respond(id, items, dataSource) {
 
 // The durable per-sport list written by sport-ingest.js. Returns the items
 // array or null when there's no fresh row (never throws).
-async function readCachedList(sportParam) {
+async function readCachedList(sportParam, maxAge = DB_MAX_AGE) {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null
   try {
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
     const { data } = await supabase.from('odds_cache').select('payload, fetched_at').eq('cache_key', `sport-list-${sportParam}`).maybeSingle()
     if (!data) return null
-    if (Date.now() - new Date(data.fetched_at).getTime() > DB_MAX_AGE) return null
-    return data.payload
+    if (Date.now() - new Date(data.fetched_at).getTime() > maxAge) return null
+    return maxAge === DB_MAX_AGE ? data.payload : data.payload.filter((f) => new Date(f.kickoff).getTime() > Date.now())
   } catch {
     return null
   }
@@ -170,8 +174,16 @@ export default async (req) => {
   if (memItems) return respond(id, memItems, 'live-cached')
 
   // 3. Live provider (never from a user request when ODDS_LIVE_DISABLED - see top of file).
-  if (LIVE_DISABLED) return respond(id, [], 'mock')
+  const staleItems = async () => {
+    const old = await readCachedList(sportParam, STALE_MAX_AGE)
+    return old?.length ? respond(id, old, 'db-stale') : null
+  }
+  if (LIVE_DISABLED) return (await staleItems()) ?? respond(id, [], 'mock')
   const { items, dataSource } = await fetchLiveSportItems(sportParam, config)
+  if (dataSource !== 'live') {
+    const fallback = await staleItems()
+    if (fallback) return fallback
+  }
   if (dataSource === 'live') {
     cacheSet(`sport-items-${sportParam}`, items, config.provider === 'sgo' ? SGO_TTL : LIST_TTL)
   }

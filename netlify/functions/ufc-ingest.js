@@ -68,6 +68,7 @@ export default async (req) => {
     return json({ ingested: fights.length })
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
+    console.error('ufc-ingest failed:', message) // visible in the function log; the 200 below is for the cron runner
     return json({ ingested: 0, error: message })
   }
 }

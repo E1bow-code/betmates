@@ -61,6 +61,10 @@ const DETAIL_TTL = 30 * 60 * 1000
 // exists to avoid) - but short enough that a cron that has actually stopped
 // doesn't serve hours-old prices forever.
 const DB_MAX_AGE = 12 * 60 * 60 * 1000
+// If the cron misses a run (provider quota, an outage) the durable row ages past DB_MAX_AGE. A
+// real list that's a day or two old beats invented sample fixtures, so serve it - minus anything
+// already kicked off - for up to this long before giving up and going to the mock.
+const STALE_MAX_AGE = 3 * 24 * 60 * 60 * 1000
 
 function json(body, source) {
   return new Response(JSON.stringify(body), {
@@ -78,14 +82,14 @@ async function serveMock(id) {
 // The durable list written by odds-ingest.js. Returns the reshaped fixtures
 // array, or null when there's no fresh row (never throws - a DB hiccup should
 // just fall through to the live path, not break the page).
-async function readCachedList() {
+async function readCachedList(maxAge = DB_MAX_AGE) {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null
   try {
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
     const { data } = await supabase.from('odds_cache').select('payload, fetched_at').eq('cache_key', CACHE_KEY).maybeSingle()
     if (!data) return null
-    if (Date.now() - new Date(data.fetched_at).getTime() > DB_MAX_AGE) return null
-    return data.payload
+    if (Date.now() - new Date(data.fetched_at).getTime() > maxAge) return null
+    return maxAge === DB_MAX_AGE ? data.payload : data.payload.filter((f) => new Date(f.kickoff).getTime() > Date.now())
   } catch {
     return null
   }
@@ -177,9 +181,13 @@ async function resolveFixtures(apiKey) {
   const memList = cacheGet(CACHE_KEY)
   if (memList) return { fixtures: memList, source: 'live-cached' }
 
-  if (!apiKey || LIVE_DISABLED) return null
+  const stale = async () => {
+    const old = await readCachedList(STALE_MAX_AGE)
+    return old?.length ? { fixtures: old, source: 'db-stale' } : null
+  }
+  if (!apiKey || LIVE_DISABLED) return stale()
   const events = await fetchLiveEvents(apiKey)
-  if (!events) return null
+  if (!events) return stale()
   const fixtures = events.map(reshapeEvent).sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff))
   cacheSet(CACHE_KEY, fixtures, LIST_TTL)
   return { fixtures, source: 'live' }
