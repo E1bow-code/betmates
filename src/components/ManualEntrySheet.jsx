@@ -845,16 +845,16 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
               )}
               <label className={`field${scanPrefill.event && !touched.event ? ' field--check' : ''}`}>
                 <span>Event</span>
-                <input value={event} onChange={(e) => { setEvent(e.target.value); setTouched((t) => ({ ...t, event: true })) }} onFocus={() => setLastBox('event')} placeholder="Arsenal v Chelsea" maxLength={120} />
+                <input value={event} onChange={(e) => { setEvent(e.target.value); setTouched((t) => ({ ...t, event: true })) }} onFocus={() => setLastBox('event')} placeholder="Type the game" maxLength={120} />
                 {scanPrefill.event && !touched.event && <span className="hint">Taken from your slip - check it.</span>}
               </label>
               <label className="field">
                 <span>Market</span>
-                <input value={market} onChange={(e) => setMarket(e.target.value)} onFocus={() => setLastBox('market')} placeholder="Match Result" maxLength={80} />
+                <input value={market} onChange={(e) => setMarket(e.target.value)} onFocus={() => setLastBox('market')} placeholder="Type the market" maxLength={80} />
               </label>
               <label className="field">
                 <span>Selection</span>
-                <input value={selection} onChange={(e) => setSelection(e.target.value)} onFocus={() => setLastBox('selection')} placeholder="Arsenal to win" maxLength={120} />
+                <input value={selection} onChange={(e) => setSelection(e.target.value)} onFocus={() => setLastBox('selection')} placeholder="Type your selection" maxLength={120} />
               </label>
             </>
           )}
@@ -871,16 +871,16 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
               </button>
               <label className="field">
                 <span>Event</span>
-                <input value={leg.event} onChange={(e) => updateLeg(i, 'event', e.target.value)} placeholder="Arsenal v Chelsea" maxLength={120} />
+                <input value={leg.event} onChange={(e) => updateLeg(i, 'event', e.target.value)} placeholder="Type the game" maxLength={120} />
               </label>
               <div className="field-row">
                 <label className="field">
                   <span>Market</span>
-                  <input value={leg.market} onChange={(e) => updateLeg(i, 'market', e.target.value)} placeholder="Match Result" maxLength={80} />
+                  <input value={leg.market} onChange={(e) => updateLeg(i, 'market', e.target.value)} placeholder="Type the market" maxLength={80} />
                 </label>
                 <label className="field">
                   <span>Selection</span>
-                  <input value={leg.selection} onChange={(e) => updateLeg(i, 'selection', e.target.value)} placeholder="Arsenal to win" maxLength={120} />
+                  <input value={leg.selection} onChange={(e) => updateLeg(i, 'selection', e.target.value)} placeholder="Type your selection" maxLength={120} />
                 </label>
               </div>
             </fieldset>
@@ -1013,18 +1013,18 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
                   </div>
                   <label className="field">
                     <span>Event</span>
-                    <input value={b.event} disabled={saving} maxLength={120} placeholder="Arsenal v Chelsea" onChange={(e) => setBets((list) => setBetEvent(list, i, e.target.value))} />
+                    <input value={b.event} disabled={saving} maxLength={120} placeholder="Type the game" onChange={(e) => setBets((list) => setBetEvent(list, i, e.target.value))} />
                   </label>
                   {b.legs.map((l, k) => (
                     <div key={k} className="separate-bet-leg">
                       <div className="field-row">
                         <label className="field">
                           <span>Market</span>
-                          <input value={l.market} disabled={saving} maxLength={80} placeholder="Match Result" onChange={(e) => setBets((list) => setBetLeg(list, i, k, 'market', e.target.value))} />
+                          <input value={l.market} disabled={saving} maxLength={80} placeholder="Type the market" onChange={(e) => setBets((list) => setBetLeg(list, i, k, 'market', e.target.value))} />
                         </label>
                         <label className="field">
                           <span>Selection</span>
-                          <input value={l.selection} disabled={saving} maxLength={120} placeholder="Arsenal to win" onChange={(e) => setBets((list) => setBetLeg(list, i, k, 'selection', e.target.value))} />
+                          <input value={l.selection} disabled={saving} maxLength={120} placeholder="Type your selection" onChange={(e) => setBets((list) => setBetLeg(list, i, k, 'selection', e.target.value))} />
                         </label>
                       </div>
                       {b.legs.length > 1 && (
