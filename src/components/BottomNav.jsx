@@ -4,11 +4,12 @@ import { useActivity } from '../context/ActivityContext.jsx'
 import { useBetSlip } from '../context/BetSlipContext.jsx'
 import { useEscapeKey } from '../lib/useEscapeKey.js'
 import { useDelayedClose } from '../lib/useDelayedClose.js'
-import { HomeIcon, SocialIcon, TrackerIcon, AccountIcon, PlusIcon } from './icons/NavIcons.jsx'
-import { FlameIcon, TrophyIcon } from './icons/Icons.jsx'
+import { HomeIcon, SocialIcon, TrackerIcon, AccountIcon, PlusIcon, MoreIcon } from './icons/NavIcons.jsx'
+import { FlameIcon } from './icons/Icons.jsx'
+import { OPEN_MORE_EVENT } from './MoreMenu.jsx'
 import { backdropDismissProps } from '../lib/sheetDismiss.js'
 
-// Home / Mates / + / Ranks / Tracker - two tabs either side of the + so the bar is balanced. "You" lives in the
+// Home / Mates / + / Tracker / More - two slots either side of the + so the bar is balanced. "You" lives in the
 // header (the avatar, AppHeader.jsx) on a phone and stays a sidebar row on desktop, where there's room. Alerts moved
 // to the notification bell in AppHeader.jsx. Tracker used to have no nav slot at all (only a teaser
 // link buried in Account) despite being the app's core "how am I doing"
@@ -18,12 +19,9 @@ const LEFT_TABS = [
   { to: '/dashboard', label: 'Home', Icon: HomeIcon },
   { to: '/groups', label: 'Mates', Icon: SocialIcon }
 ]
-// Leaderboards ("Ranks") is a main tab, not a More-menu item: who's the best bettor, per sport, is
-// half the reason to open the app. Short label because six slots share a phone-width bar.
-const RIGHT_TABS = [
-  { to: '/explore', label: 'Ranks', Icon: TrophyIcon },
-  { to: '/tracker', label: 'Tracker', Icon: TrackerIcon }
-]
+// The group is the product, so the bar is your group (Mates), your record (Tracker) and the +; the public leaderboards
+// ("Ranks"), Odds and the rest moved into More, which now has its own slot here so it isn't only at the top of the screen.
+const RIGHT_TABS = [{ to: '/tracker', label: 'Tracker', Icon: TrackerIcon }]
 // Shown only in the desktop sidebar (CSS): on a phone the header avatar is the way into Account.
 const DESKTOP_ONLY_TABS = [{ to: '/account', label: 'You', Icon: AccountIcon, desktopOnly: true }]
 
@@ -108,6 +106,13 @@ export default function BottomNav({ onAddClick }) {
         <PlusIcon />
       </button>
       {RIGHT_TABS.map((tab) => renderTab(tab, hasNewActivity, hasUnseenMessages, showStreak, streak, pathname))}
+      <button type="button" className="bottom-nav-item bottom-nav-more" onClick={() => window.dispatchEvent(new Event(OPEN_MORE_EVENT))}>
+        <span className="bottom-nav-icon">
+          <MoreIcon />
+          {hasUnseenMessages && <span className="bottom-nav-dot" />}
+        </span>
+        <span className="bottom-nav-label">More</span>
+      </button>
       {DESKTOP_ONLY_TABS.map((tab) => renderTab(tab, hasNewActivity, hasUnseenMessages, showStreak, streak, pathname))}
       {showChooser && (
         <AddChooserSheet

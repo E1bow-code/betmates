@@ -427,6 +427,8 @@ body.slip-bar-open .app-content {
 }
 
 .bottom-nav-item.active { color: var(--accent); border-top-color: var(--accent); }
+/* The More slot is a <button>, not a link: strip the button chrome (kept before the desktop sidebar rules so those still win). */
+.bottom-nav-more { background: none; border: 0; border-top: 2px solid transparent; font: inherit; font-size: var(--text-sm); cursor: pointer; }
 .bottom-nav-item.active .bottom-nav-icon { filter: drop-shadow(0 0 5px rgba(var(--accent-rgb), 0.55)); }
 .bottom-nav-icon { font-size: var(--text-xl); position: relative; display: inline-block; }
 .bottom-nav-label { display: flex; align-items: center; gap: 3px; }
