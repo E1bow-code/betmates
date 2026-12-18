@@ -27,3 +27,23 @@ export function foundLines(/** @type {ScanGuess} */ guess) {
   if (pick) out.push({ label: 'Pick', value: pick })
   return out
 }
+
+// Lines from a scan that could be a game, market or pick (not money, not a bare price), for the tap-to-use chips: when a
+// scan reads the odds and stake but not the game, the text is still on the slip - let the person tap it into the boxes
+// rather than retype it. Nothing is guessed: a line only goes where they tap it.
+export function usableScanLines(rawText) {
+  const seen = new Set()
+  const out = []
+  for (const raw of String(rawText ?? '').split('\n')) {
+    const line = raw.trim().replace(/\s+/g, ' ')
+    if (line.length < 3 || line.length > 70) continue
+    if (/£|\b(stake|returns?|total|cash\s*out|bet\s*id|odds|potential|winnings)\b/i.test(line)) continue
+    if (/^[\d\s./,:-]+$/.test(line)) continue // a price, a time, a number
+    const k = line.toLowerCase()
+    if (seen.has(k)) continue
+    seen.add(k)
+    out.push(line)
+    if (out.length >= 10) break
+  }
+  return out
+}

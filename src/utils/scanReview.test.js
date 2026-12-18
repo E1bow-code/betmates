@@ -31,3 +31,12 @@ test('the found lines show exactly what was read', () => {
     { label: 'Selections', value: '2 found - check each one below' }
   ])
 })
+
+import { usableScanLines } from './scanReview.js'
+
+test('usableScanLines offers game/market/pick lines and leaves out money, prices and furniture', () => {
+  const text = 'Bet365\nDouble\n\nArsenal v Chelsea\nMatch Result\nArsenal\n\n2.50\n£10.00\nTotal odds 4.75\nStake £10.00\nReturns £47.50\nArsenal v Chelsea'
+  assert.deepEqual(usableScanLines(text), ['Bet365', 'Double', 'Arsenal v Chelsea', 'Match Result', 'Arsenal'])
+  assert.deepEqual(usableScanLines(''), [])
+  assert.equal(usableScanLines(Array.from({ length: 30 }, (_, i) => `Team ${i} v Other ${i}`).join('\n')).length, 10)
+})

@@ -63,7 +63,7 @@ function renderTab(tab, hasNewActivity, hasUnseenMessages, showStreak, streak, p
 // that already exist: onAddClick (ManualEntrySheet, via QuickAddContext,
 // unchanged) and BetSlipContext's own openSheet (BetBuilderSheet, opened
 // pick-less - the same entry point HomePage's composer bar already uses).
-function AddChooserSheet({ onClose, onLogBet, onPostPrediction }) {
+function AddChooserSheet({ onClose, onLogBet, onScanSlip, onPostPrediction }) {
   const { closing, requestClose } = useDelayedClose(onClose)
   useEscapeKey(requestClose)
 
@@ -78,6 +78,11 @@ function AddChooserSheet({ onClose, onLogBet, onPostPrediction }) {
           </button>
           <button type="button" className="btn btn-secondary" onClick={onLogBet}>
             Log a bet you've placed
+          </button>
+          {/* Scanning was buried inside Log a bet (open it, get past the game picker, expand Import a slip). Most people
+              already have the slip as a screenshot, so it gets its own door. */}
+          <button type="button" className="btn btn-secondary" onClick={onScanSlip}>
+            Scan a slip screenshot
           </button>
         </div>
       </div>
@@ -122,6 +127,11 @@ export default function BottomNav({ onAddClick }) {
             // Started inside a group: log it to that group. Anywhere else it opens private (see ManualEntrySheet).
             const inGroup = pathname.match(/^\/groups\/([^/]+)/)?.[1]
             onAddClick(inGroup && inGroup !== 'discover' ? inGroup : undefined)
+          }}
+          onScanSlip={() => {
+            setShowChooser(false)
+            const inGroup = pathname.match(/^\/groups\/([^/]+)/)?.[1]
+            onAddClick(inGroup && inGroup !== 'discover' ? inGroup : undefined, { scan: true })
           }}
           onPostPrediction={() => {
             setShowChooser(false)

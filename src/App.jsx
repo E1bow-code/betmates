@@ -218,7 +218,7 @@ function Shell() {
   // separate "+ Log a bet" trigger) - same self-contained sheet, just a
   // second mount point, open/close state lifted into QuickAddContext so a
   // routed page can trigger it too, not just a prop passed to BottomNav.
-  const { showQuickAdd, openQuickAdd, closeQuickAdd, preferredGroupId, initialImage, initialLink, openWithShared } = useQuickAdd()
+  const { showQuickAdd, openQuickAdd, closeQuickAdd, preferredGroupId, initialImage, initialLink, startWithImport, openWithShared } = useQuickAdd()
   const { showToast } = useToast()
 
   // A screenshot shared to the app from the phone's share sheet is waiting in the cache: open the log
@@ -474,6 +474,7 @@ function Shell() {
               preferredGroupId={preferredGroupId}
               initialImage={initialImage}
               initialLink={initialLink}
+              startWithImport={startWithImport}
               onClose={closeQuickAdd}
               onSaved={(result) => {
                 closeQuickAdd()

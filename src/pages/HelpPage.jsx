@@ -74,11 +74,11 @@ export default function HelpPage() {
         </section>
 
         <section>
-          <h2>What's the difference between Hall of Fame and my group's leaderboard?</h2>
+          <h2>What's the difference between the public Leaderboards and my group's leaderboard?</h2>
           <p>
-            A group leaderboard only ranks that group's members, on bets posted to that group. Hall of Fame is
-            site-wide records - built only from picks posted "to everyone" (public), never from anything shared
-            privately in a group.
+            A group leaderboard only ranks that group's members, on bets posted to that group. The public
+            Leaderboards (under More) rank everyone - built only from picks posted "to everyone" (public), never from
+            anything shared privately in a group.
           </p>
         </section>
 
@@ -86,7 +86,7 @@ export default function HelpPage() {
           <h2>Who can see my bets?</h2>
           <p>
             Depends how you post: to a specific group, only that group's members see it. "To everyone", it's
-            public - visible on the Feed and countable toward Hall of Fame records, even to people without an
+            public - visible on the Feed and countable on the public Leaderboards, even to people without an
             account. Saved to Tracker only, nobody but you ever sees it.
           </p>
         </section>

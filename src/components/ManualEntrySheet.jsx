@@ -11,7 +11,7 @@ import { SPORT_LABEL } from '../lib/sportsConfig.js'
 import { parseOddsInput } from '../utils/oddsFormat.js'
 import { groupLegsByEvent } from '../utils/betSlipOcr.js'
 import { setBetEvent, setBetLeg, removeBetLeg, splitBetLeg, canMergeUp, mergeBetUp, separateBetsProblem } from '../utils/separateBets.js'
-import { selectionChecks, foundLines } from '../utils/scanReview.js'
+import { selectionChecks, foundLines, usableScanLines } from '../utils/scanReview.js'
 import { scanSlipImages } from '../lib/slipScan.js'
 import { parseBetLink, importFromLink, betLinkKey } from '../lib/betLinks.js'
 import { detectLossChasing } from '../utils/lossChasing.js'
@@ -24,6 +24,7 @@ import { CameraIcon, SparkIcon, WarningIcon, EyesIcon, RulerIcon, TrendUpIcon } 
 import { useDelayedClose } from '../lib/useDelayedClose.js'
 import GamePicker from './GamePicker.jsx'
 import { backdropDismissProps } from '../lib/sheetDismiss.js'
+import { saveDraft, readDraft, clearDraft as clearSavedDraft, describeDraft } from '../lib/slipDraft.js'
 
 const SPORT_OPTIONS = Object.entries(SPORT_LABEL).filter(([key]) => key !== 'multi')
 
@@ -54,7 +55,7 @@ function shortGroupName(name) {
   return n.length > 24 ? `${n.slice(0, 23).trimEnd()}…` : n
 }
 
-export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGroupId, initialImage, initialLink }) {
+export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGroupId, initialImage, initialLink, startWithImport = false }) {
   const { user, refreshUser } = useAuth()
   const { showToast } = useToast()
   const [sport, setSport] = useState('football')
@@ -64,10 +65,12 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   // Set when the first leg came from the game picker (not typed): the fixture's kickoff + feed id ride along on the saved
   // leg so settlement and the Cup can find the game. { event, kickoff, eventId } - ignored if the event text is edited.
   const [firstMeta, setFirstMeta] = useState(null)
+  // Which of Event / Market / Selection was last tapped into, so a scanned line chip knows where to go.
+  const [lastBox, setLastBox] = useState(null)
   // The type-it-yourself fields stay tucked away until they're needed (nothing picked/scanned yet and the person asks).
   const [showHand, setShowHand] = useState(false)
   // The "Import a slip" panel (scan / paste / link). Closed to begin with: picking the game is the main way in.
-  const [importOpen, setImportOpen] = useState(Boolean(initialImage || initialLink))
+  const [importOpen, setImportOpen] = useState(Boolean(initialImage || initialLink || startWithImport))
   // Further legs of an accumulator / multi. The first leg lives in the event/market/
   // selection fields above, as it always has; these are legs 2+. A multi's price is the
   // bet's TOTAL (what the slip prints), so there's no per-leg price to type.
@@ -114,7 +117,10 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   // sheet all used to throw away a half-typed slip silently.
   const draftRef = useRef(false)
   function closeWithCare() {
-    if (draftRef.current && !window.confirm('Discard this slip? What you typed will be lost.')) return
+    if (draftRef.current) {
+      if (!window.confirm('Discard this slip? What you typed will be lost.')) return
+      clearSavedDraft(userId)
+    }
     requestClose()
   }
   useEscapeKey(closeWithCare, !saving && !scanning)
@@ -220,6 +226,57 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   const handMarkedBet = Boolean(handMode || bets || typedExtras)
   // Is there anything in the form a scan would wipe? (see scanImage)
   draftRef.current = Boolean(event || market || selection || extraLegs.length || bets?.length || oddsInput || stake)
+
+  // An unfinished slip from earlier (a refresh, a dropped tab) is offered back, never restored silently. Not offered when the
+  // sheet was opened to scan an image or link that was just shared in.
+  const [resumeOffer, setResumeOffer] = useState(() => (initialImage || initialLink ? null : readDraft(userId)))
+  // Keep what's in the form while it's being typed. Not while a Resume offer is showing over an empty form (that would
+  // overwrite the draft before the person chose), and not for a multi-bet scan (it is rebuilt by scanning again).
+  useEffect(() => {
+    if (bets) return
+    const form = { sport, event, market, selection, firstMeta, extraLegs, oddsInput, bookmaker, stake, groupId, hideStake, freeBet, betLink }
+    const t = setTimeout(() => saveDraft(userId, form), 400)
+    return () => clearTimeout(t)
+  }, [userId, bets, sport, event, market, selection, firstMeta, extraLegs, oddsInput, bookmaker, stake, groupId, hideStake, freeBet, betLink])
+  // Typing something new takes over from the offer.
+  useEffect(() => {
+    if (resumeOffer && draftRef.current) setResumeOffer(null)
+  }, [resumeOffer, event, market, selection, oddsInput, stake, extraLegs.length])
+  function resumeDraft() {
+    const d = resumeOffer
+    if (!d) return
+    setSport(d.sport ?? 'football')
+    setEvent(d.event ?? '')
+    setMarket(d.market ?? '')
+    setSelection(d.selection ?? '')
+    setFirstMeta(d.firstMeta ?? null)
+    setExtraLegs(Array.isArray(d.extraLegs) ? d.extraLegs : [])
+    setOddsInput(d.oddsInput ?? '')
+    if (d.bookmaker) setBookmaker(d.bookmaker)
+    setStake(d.stake ?? '')
+    setHideStake(Boolean(d.hideStake))
+    setFreeBet(Boolean(d.freeBet))
+    setBetLink(d.betLink ?? null)
+    // Only a group they still belong to (the list may still be loading, in which case the sheet's own choice stands).
+    if (!d.groupId || groups.some((g) => g.id === d.groupId)) setGroupId(d.groupId ?? '')
+    setShowHand(!d.firstMeta || Boolean(d.event || d.market || d.selection))
+    setResumeOffer(null)
+  }
+  const scanLines = rawText ? usableScanLines(rawText) : []
+  function putScanLine(line) {
+    const boxes = { event: [event, setEvent], market: [market, setMarket], selection: [selection, setSelection] }
+    // The box they last tapped; otherwise the first empty one.
+    const name = lastBox && boxes[lastBox] ? lastBox : ['event', 'market', 'selection'].find((k) => !boxes[k][0].trim()) ?? 'event'
+    boxes[name][1](line.slice(0, name === 'market' ? 80 : 120))
+    setTouched((t) => ({ ...t, [name]: true }))
+    // Move on to the next empty box, so tapping three lines in order fills all three.
+    const order = ['event', 'market', 'selection']
+    setLastBox(order.slice(order.indexOf(name) + 1).find((k) => !boxes[k][0].trim()) ?? null)
+  }
+  function dropDraft() {
+    clearSavedDraft(userId)
+    setResumeOffer(null)
+  }
   const summaryLegs = [...(pickedFirst ? [{ event, market, selection }] : []), ...extraLegs.filter((l) => l.picked)]
   const stakeNum = stake ? Number(stake) : null
   // What this bet takes out of the user's own pocket - a free bet takes nothing, so it must not trip
@@ -559,6 +616,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
       refreshUser()
       showToast(postedTo ? `Posted ${parsed.length} bets to ${destName(postedTo)}` : `Saved ${parsed.length} bets to Tracker`)
       announceBetsChanged()
+      clearSavedDraft(userId)
       onSaved?.({ groupId: groupOf(postedTo), isPublic: postedTo === PUBLIC })
       onClose()
     } catch (err) {
@@ -673,6 +731,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
       refreshUser()
       showToast(postedTo ? `Posted to ${destName(postedTo)}` : 'Saved to Tracker')
       announceBetsChanged()
+      clearSavedDraft(userId)
       onSaved?.({ groupId: groupOf(postedTo), isPublic: postedTo === PUBLIC })
       onClose()
     } catch (err) {
@@ -687,6 +746,20 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
       <div className={`sheet${closing ? ' closing' : ''}`}>
         <div className="sheet-handle" />
         <h2 className="sheet-title">Log a bet</h2>
+
+        {resumeOffer && (
+          <div className="draft-offer" role="status">
+            <span>You have an unfinished slip ({describeDraft(resumeOffer)}).</span>
+            <span className="draft-offer-actions">
+              <button type="button" className="btn btn-primary btn-small" onClick={resumeDraft}>
+                Resume
+              </button>
+              <button type="button" className="btn btn-ghost btn-small" onClick={dropDraft}>
+                Start fresh
+              </button>
+            </span>
+          </div>
+        )}
 
         {/* How the game gets in: picked from the list, or typed. A switch rather than a small link, and it sits above the
             Sport box so Sport stays on screen in both modes. */}
@@ -749,16 +822,28 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
             <>
               <label className="field">
                 <span>Event</span>
-                <input value={event} onChange={(e) => setEvent(e.target.value)} placeholder="Arsenal v Chelsea" maxLength={120} />
+                <input value={event} onChange={(e) => setEvent(e.target.value)} onFocus={() => setLastBox('event')} placeholder="Arsenal v Chelsea" maxLength={120} />
               </label>
               <label className="field">
                 <span>Market</span>
-                <input value={market} onChange={(e) => setMarket(e.target.value)} placeholder="Match Result" maxLength={80} />
+                <input value={market} onChange={(e) => setMarket(e.target.value)} onFocus={() => setLastBox('market')} placeholder="Match Result" maxLength={80} />
               </label>
               <label className="field">
                 <span>Selection</span>
-                <input value={selection} onChange={(e) => setSelection(e.target.value)} placeholder="Arsenal to win" maxLength={120} />
+                <input value={selection} onChange={(e) => setSelection(e.target.value)} onFocus={() => setLastBox('selection')} placeholder="Arsenal to win" maxLength={120} />
               </label>
+              {scanLines.length > 0 && (
+                <div className="scan-lines">
+                  <p className="hint">From your slip - tap a line to put it in {lastBox ? `the ${lastBox} box` : 'the first empty box'}:</p>
+                  <div className="scan-lines-chips">
+                    {scanLines.map((line) => (
+                      <button key={line} type="button" className="scan-line-chip" onClick={() => putScanLine(line)}>
+                        {line}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </>
           )}
           {extraLegs.map((leg, i) => leg.picked ? null : (
@@ -816,6 +901,14 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
           {scanReview && !scanning && (
             <ScanReview
               review={scanReview}
+              onEnterByHand={() => {
+                // Keeps the odds and stake that were read; opens the Event / Market / Selection boxes with the slip's own lines to tap in.
+                setShowHand(true)
+                setImportOpen(true)
+                // The boxes sit below the scan card: bring them (and the lines to tap) into view.
+                setTimeout(() => document.querySelector('.sheet .hand-legs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80)
+              }}
+              hasLines={usableScanLines(rawText).length > 0}
               reportState={reportState}
               onReport={async () => {
                 setReportState('sending')
@@ -1094,7 +1187,7 @@ const FIELD_LABEL = { odds: 'Odds', stake: 'Stake', money: 'Maths', legs: 'Selec
 // The short "here's what we read" card under the scan button: a tick per thing read with confidence, a nudge
 // (and an outlined field below) for anything that was a guess or couldn't be read, and a way to send the scanned
 // text to us when it got it wrong - the text only, not the picture - so that slip layout can be taught.
-function ScanReview({ review, reportState, onReport }) {
+function ScanReview({ review, reportState, onReport, onEnterByHand, hasLines }) {
   const rows = review.checks.filter((c) => c.level !== 'ok' || c.note)
   const allGood = review.checks.every((c) => c.level === 'ok')
   return (
@@ -1127,6 +1220,11 @@ function ScanReview({ review, reportState, onReport }) {
           </li>
         ))}
       </ul>
+      {review.checks.some((c) => c.field === 'selection' && c.level !== 'ok') && (
+        <button type="button" className="btn btn-secondary btn-small scan-review-hand" onClick={onEnterByHand}>
+          {hasLines ? 'Use this text - enter the game by hand' : 'Enter the game by hand'}
+        </button>
+      )}
       {reportState === 'sent' ? (
         <p className="hint">Thanks - sent. We'll teach it that slip.</p>
       ) : (

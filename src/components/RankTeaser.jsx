@@ -6,9 +6,10 @@ import { TargetIcon } from './icons/Icons.jsx'
 // rendered when there's an actual rank to show (see HomePage's derivation) -
 // no "join a group" nudge otherwise, same silent-omission pattern as the
 // streak badge above it.
+// ?board=all: land on the standings (the all-time board this rank comes from), not the top of the feed.
 export default function RankTeaser({ groupId, groupName, rank, totalRanked, clv }) {
   return (
-    <Link to={`/groups/${groupId}`} className="rank-teaser">
+    <Link to={`/groups/${groupId}?board=all`} className="rank-teaser">
       <span className="rank-teaser-rank">#{rank}</span>
       <span className="rank-teaser-body">
         <span className="rank-teaser-group">in {groupName}</span>

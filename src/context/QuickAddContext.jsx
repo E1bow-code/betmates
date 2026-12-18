@@ -16,6 +16,8 @@ export function QuickAddProvider({ children }) {
   const [initialImage, setInitialImage] = useState(null)
   // ...and/or a bookmaker share link that came in the same way.
   const [initialLink, setInitialLink] = useState(null)
+  // Opened from "Scan a slip" in the + menu: the sheet starts with the Import a slip panel already open.
+  const [startWithImport, setStartWithImport] = useState(false)
   return (
     <QuickAddContext.Provider
       value={{
@@ -23,21 +25,25 @@ export function QuickAddProvider({ children }) {
         preferredGroupId,
         initialImage,
         initialLink,
+        startWithImport,
         openWithShared: ({ file = null, link = null }) => {
+          setStartWithImport(false)
           setPreferredGroupId(undefined)
           setInitialImage(file)
           setInitialLink(link)
           setShowQuickAdd(true)
         },
         // Takes an optional group id; anything else (e.g. a click event) is ignored.
-        openQuickAdd: (groupId) => {
+        openQuickAdd: (groupId, options) => {
           setPreferredGroupId(typeof groupId === 'string' ? groupId : undefined)
+          setStartWithImport(Boolean(options && options.scan === true))
           setShowQuickAdd(true)
         },
         closeQuickAdd: () => {
           setShowQuickAdd(false)
           setInitialImage(null)
           setInitialLink(null)
+          setStartWithImport(false)
         }
       }}
     >

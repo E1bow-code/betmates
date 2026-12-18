@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { MONETISATION_ENABLED, SHOW_EXTRAS } from '../lib/features.js'
 import { upcomingTemplates } from '../lib/eventTemplates.js'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import * as dataStore from '../lib/dataStore.js'
 import BetCard from '../components/BetCard.jsx'
@@ -47,6 +47,7 @@ const firstInviteKey = (groupId) => `slipmates:firstInviteDismissed:${groupId}`
 
 export default function GroupFeedPage() {
   const { id } = useParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const { user } = useAuth()
   const navigate = useNavigate()
   const { showToast } = useToast()
@@ -116,11 +117,20 @@ export default function GroupFeedPage() {
 
   // The Winner of the Week card: open the Recap section if it was closed, show this week's standings, and scroll to them.
   const [standingsFocus, setStandingsFocus] = useState(null)
-  function openStandings() {
+  function openStandings(timeWindow = 'week') {
     setExtrasOpen(true)
     localStorage.setItem(EXTRAS_EXPANDED_KEY, '1')
-    setStandingsFocus((f) => ({ token: (f?.token ?? 0) + 1, window: 'week' }))
+    setStandingsFocus((f) => ({ token: (f?.token ?? 0) + 1, window: timeWindow }))
   }
+  // Arriving from a link that asks for the board (Home's rank teaser: ?board=all): open it once the posts are in, then
+  // drop the parameter so a refresh or back-navigation doesn't re-trigger it.
+  const boardParam = searchParams.get('board')
+  useEffect(() => {
+    if (!boardParam || !posts) return
+    if (['all', 'week', 'month'].includes(boardParam) && posts.length > 0) openStandings(boardParam)
+    setSearchParams({}, { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per arrival; openStandings only sets state
+  }, [boardParam, posts])
   useEffect(() => {
     if (!standingsFocus) return
     // After the section has rendered (it may have just been opened).
@@ -130,6 +140,8 @@ export default function GroupFeedPage() {
       // Leave room for whatever is pinned to the top (demo banner, app header, the group's tabs) or the first rows end up
       // underneath it. Measured rather than hard-coded: their heights change with the phone and the text size.
       // A pinned bar covers [its top offset, offset + its height] once the page has scrolled, wherever it sits right now.
+      const tr = target.getBoundingClientRect()
+      const targetX = tr.left + tr.width / 2
       let pinned = 0
       for (const el of document.querySelectorAll('header, nav, div, section')) {
         const cs = getComputedStyle(el)
@@ -137,6 +149,9 @@ export default function GroupFeedPage() {
         const r = el.getBoundingClientRect()
         const top = parseFloat(cs.top)
         if (cs.position === 'fixed' && !(r.top < window.innerHeight / 2)) continue // the bottom bar and toasts
+        // Only bars over the same column as the standings: on a wide screen the side menu is pinned too, but it sits beside
+        // the content, not on top of it.
+        if (!(r.left <= targetX && targetX <= r.right)) continue
         if (!(r.height > 0) || !(top >= 0) || cs.bottom !== 'auto') continue
         pinned = Math.max(pinned, top + r.height)
       }
@@ -491,7 +506,7 @@ export default function GroupFeedPage() {
             <FirstInviteCard group={group} onInvite={handleShareInvite} shareStatus={shareStatus} onDismiss={dismissFirstInvite} />
           )}
 
-          {boardPosts && boardPosts.length > 0 && <WinnerOfTheWeek posts={boardPosts} memberNames={memberNames} currentUserId={user.id} onOpenStandings={openStandings} />}
+          {boardPosts && boardPosts.length > 0 && <WinnerOfTheWeek posts={boardPosts} memberNames={memberNames} currentUserId={user.id} onOpenStandings={() => openStandings('week')} />}
 
           {/* Winner of the Week first, then the latest slips - the actual bets are what people open the group for - and
               only then the longer recap/leaderboard below, with the rest of the feed after it. */}
