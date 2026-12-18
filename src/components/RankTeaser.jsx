@@ -12,7 +12,7 @@ export default function RankTeaser({ groupId, groupName, rank, totalRanked, clv 
     <Link to={`/groups/${groupId}?board=all`} className="rank-teaser">
       <span className="rank-teaser-rank">#{rank}</span>
       <span className="rank-teaser-body">
-        <span className="rank-teaser-group">in {groupName}</span>
+        <span className="rank-teaser-group">All-time rank in {groupName}</span>
         <span className="rank-teaser-context">
           {totalRanked} ranked · tap for the board
           {/* The user's own closing line value in this group - the "are you

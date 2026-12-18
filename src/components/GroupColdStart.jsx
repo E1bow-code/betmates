@@ -31,13 +31,13 @@ export default function GroupColdStart({ group, memberCount, onInvite, shareStat
               Send the invite
             </button>
             <button className="btn btn-secondary" type="button" onClick={logFirst}>
-              Log the first slip
+              Share the first slip
             </button>
           </>
         ) : (
           <>
             <button className="btn btn-primary" type="button" onClick={logFirst}>
-              Log the first slip
+              Share the first slip
             </button>
             <button className="btn btn-secondary" type="button" onClick={onInvite}>
               Invite more mates

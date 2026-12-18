@@ -18,6 +18,8 @@ export function QuickAddProvider({ children }) {
   const [initialLink, setInitialLink] = useState(null)
   // Opened from "Scan a slip" in the + menu: the sheet starts with the Import a slip panel already open.
   const [startWithImport, setStartWithImport] = useState(false)
+  // Opened from Home's "Resume your unfinished slip": the sheet puts the saved draft straight back.
+  const [resumeOnOpen, setResumeOnOpen] = useState(false)
   return (
     <QuickAddContext.Provider
       value={{
@@ -26,8 +28,10 @@ export function QuickAddProvider({ children }) {
         initialImage,
         initialLink,
         startWithImport,
+        resumeOnOpen,
         openWithShared: ({ file = null, link = null }) => {
           setStartWithImport(false)
+          setResumeOnOpen(false)
           setPreferredGroupId(undefined)
           setInitialImage(file)
           setInitialLink(link)
@@ -37,6 +41,7 @@ export function QuickAddProvider({ children }) {
         openQuickAdd: (groupId, options) => {
           setPreferredGroupId(typeof groupId === 'string' ? groupId : undefined)
           setStartWithImport(Boolean(options && options.scan === true))
+          setResumeOnOpen(Boolean(options && options.resume === true))
           setShowQuickAdd(true)
         },
         closeQuickAdd: () => {
@@ -44,6 +49,7 @@ export function QuickAddProvider({ children }) {
           setInitialImage(null)
           setInitialLink(null)
           setStartWithImport(false)
+          setResumeOnOpen(false)
         }
       }}
     >

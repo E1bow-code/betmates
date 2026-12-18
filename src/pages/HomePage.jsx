@@ -19,6 +19,7 @@ import HomeInviteNudge from '../components/HomeInviteNudge.jsx'
 import GettingStartedChecklist from '../components/GettingStartedChecklist.jsx'
 import VideoRecorder from '../components/VideoRecorder.jsx'
 import Avatar from '../components/Avatar.jsx'
+import { readDraft, describeDraft } from '../lib/slipDraft.js'
 import { FlameIcon, SnowflakeIcon, CalendarIcon, VideoIcon } from '../components/icons/Icons.jsx'
 
 // The front door post-login (see App.jsx's HomeRedirect) - Facebook-home-
@@ -30,6 +31,13 @@ import { FlameIcon, SnowflakeIcon, CalendarIcon, VideoIcon } from '../components
 export default function HomePage() {
   const { user } = useAuth()
   const quickAdd = useQuickAdd()
+  // An unfinished slip from earlier (a refresh, a dropped tab), offered where people look for it. Re-read when the Log a bet
+  // sheet closes, since saving or discarding clears it.
+  const [draft, setDraft] = useState(() => readDraft(user.id))
+  const quickAddOpen = quickAdd?.showQuickAdd
+  useEffect(() => {
+    setDraft(readDraft(user.id))
+  }, [quickAddOpen, user.id])
   const [entries, setEntries] = useState(null)
   const [rankTeaser, setRankTeaser] = useState(null)
   const [feedFilter, setFeedFilter] = useState('all')
@@ -153,6 +161,14 @@ export default function HomePage() {
           </button>
         )}
       </div>
+
+      {draft && (
+        <p className="home-draft-link">
+          <button type="button" className="link-button" onClick={() => quickAdd?.openQuickAdd(undefined, { resume: true })}>
+            Resume your unfinished slip ({describeDraft(draft)})
+          </button>
+        </p>
+      )}
 
       {entries && entries.length === 0 && (
         <p className="home-composer-hint">Private to you until you choose to share it - your record builds up in the Tracker.</p>
