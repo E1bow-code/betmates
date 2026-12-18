@@ -9,6 +9,8 @@ import { tipsterBadge } from '../utils/tipsterBadge.js'
 import ReferralTierBadge from '../components/ReferralTierBadge.jsx'
 import BadgeChip from '../components/BadgeChip.jsx'
 import { useAsyncAction } from '../lib/useAsyncAction.js'
+import { isSupabaseConfigured } from '../lib/supabaseClient.js'
+import { buildLocalProfile } from '../lib/localPublicProfile.js'
 import { TargetIcon, BadgeCheckIcon, CrownIcon } from '../components/icons/Icons.jsx'
 
 const TIPSTER_BADGE_ICON = { sharp: TargetIcon, reliable: BadgeCheckIcon }
@@ -40,6 +42,18 @@ export default function PublicProfilePage() {
   const runAsync = useAsyncAction()
 
   useEffect(() => {
+    // No backend (the demo, or local mode): the people only exist in this browser, so build the profile from them.
+    if (!isSupabaseConfigured) {
+      let cancelled = false
+      ;(async () => {
+        const who = code ? await dataStore.getProfileByFriendCode(code) : await dataStore.getProfileById(id)
+        if (cancelled) return
+        setData(who ? buildLocalProfile(who, await dataStore.listBetPostsByUser(who.id)) : null)
+      })().catch((err) => !cancelled && setError(err.message))
+      return () => {
+        cancelled = true
+      }
+    }
     const query = code ? `code=${encodeURIComponent(code)}` : `id=${encodeURIComponent(id)}`
     fetch(`/api/public-profile?${query}`)
       .then((res) => res.json())

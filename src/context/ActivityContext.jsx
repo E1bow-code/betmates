@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import * as dataStore from '../lib/dataStore.js'
 import { computeStreak } from '../utils/trackerStats.js'
+import { dedupeById } from '../utils/dedupeById.js'
 
 // Powers three things off one shared fetch: the little dot on the Social tab
 // (newest post vs. a per-device "last looked" timestamp), the in-app
@@ -109,11 +110,13 @@ export function ActivityProvider({ userId, children }) {
             groupId: post?.groupId
           })
         }
-        merged.sort((a, b) => new Date(b.at) - new Date(a.at))
-        setNotifications(merged)
+        // A bet that is both in a group's feed and the public feed was listed twice ("Jess posted a bet" x2).
+        const unique = dedupeById(merged)
+        unique.sort((a, b) => new Date(b.at) - new Date(a.at))
+        setNotifications(unique)
 
         const notifsLastSeen = localStorage.getItem(NOTIFS_SEEN_PREFIX + userId) ?? ''
-        if (merged.length && merged[0].at > notifsLastSeen) setHasUnseenNotifications(true)
+        if (unique.length && unique[0].at > notifsLastSeen) setHasUnseenNotifications(true)
 
         setStreak(computeStreak([...ownPosts, ...ownManual]))
       })
