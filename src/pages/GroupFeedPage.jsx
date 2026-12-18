@@ -474,9 +474,19 @@ export default function GroupFeedPage() {
 
           {latestFeed.length > 0 && <div className="bet-feed">{latestFeed.map(renderFeedItem)}</div>}
 
+          {/* The empty-group prompt comes first: the one thing a new group needs is a mate, not a tournament picker. */}
+          {items && !items.length && (
+            <GroupColdStart
+              group={group}
+              memberCount={members.length}
+              onInvite={handleShareInvite}
+              shareStatus={shareStatus}
+            />
+          )}
+
           {/* Empty groups skip this box (nothing to recap) - unless a themed contest is on offer, which is the
               moment the creator wants to start one, before any bets exist. */}
-          {posts && (posts.length > 0 || (isCreator && upcomingTemplates().length > 0)) && (
+          {posts && (posts.length > 0 || (isCreator && members.length > 1 && upcomingTemplates().length > 0)) && (
             <CollapsibleSection title="Recap, leaderboard & more" open={extrasOpen} onToggle={toggleExtras}>
               {posts.length > 0 && (
                 <>
@@ -488,6 +498,11 @@ export default function GroupFeedPage() {
                       <button type="button" className="link-button" onClick={() => setIncludeHandMarked((v) => !v)}>
                         {includeHandMarked ? 'Checked results only' : 'Include them'}
                       </button>
+                    </p>
+                  )}
+                  {!includeHandMarked && !(boardPosts ?? []).some((p) => p.status && p.status !== 'open') && (
+                    <p className="hand-marked-note" role="status">
+                      Standings fill in once a game you picked from the list has finished. When you log a slip, pick the game rather than typing it, so it counts.
                     </p>
                   )}
                   <GroupRecapCard posts={boardPosts} memberNames={memberNames} />
@@ -515,15 +530,6 @@ export default function GroupFeedPage() {
                 isCreator={isCreator}
               />
             </CollapsibleSection>
-          )}
-
-          {items && !items.length && (
-            <GroupColdStart
-              group={group}
-              memberCount={members.length}
-              onInvite={handleShareInvite}
-              shareStatus={shareStatus}
-            />
           )}
 
           {items && items.length > 0 && (

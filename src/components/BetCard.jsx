@@ -236,6 +236,13 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
   // (underpaying) for a bet that actually placed.
   async function handleStatusChange(e) {
     const nextStatus = e.target.value
+    // A result can't be changed once saved (the database only lets you edit an open bet), and the control is one tap on a
+    // dropdown - so ask first. Cancelling puts the dropdown back on "Mark result".
+    const label = { won: 'Won', placed: 'Won (placed)', lost: 'Lost', void: 'Void' }[nextStatus]
+    if (label && !window.confirm(`Mark this bet as ${label}? You can't change it afterwards.`)) {
+      e.target.value = 'open'
+      return
+    }
     if (nextStatus === 'placed') {
       const leg = post.selections[0]
       const terms = { fraction: leg.eachWayFraction, places: leg.eachWayPlaces }

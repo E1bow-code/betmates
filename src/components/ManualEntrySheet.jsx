@@ -103,7 +103,14 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   const [entries, setEntries] = useState(null)
   const runAsync = useAsyncAction()
   const { closing, requestClose } = useDelayedClose(onClose)
-  useEscapeKey(requestClose, !saving && !scanning)
+  // Set further down (it needs the form's state); read here at the moment of closing. Esc, Cancel and a tap outside the
+  // sheet all used to throw away a half-typed slip silently.
+  const draftRef = useRef(false)
+  function closeWithCare() {
+    if (draftRef.current && !window.confirm('Discard this slip? What you typed will be lost.')) return
+    requestClose()
+  }
+  useEscapeKey(closeWithCare, !saving && !scanning)
 
   useEffect(() => {
     Promise.all([dataStore.listBetPostsByUser(userId), dataStore.listManualEntries(userId)]).then(([posted, manual]) => {
@@ -203,7 +210,6 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   // separate bets keeps the picker, as before.
   const handMode = showFirstFields && !bets
   // Is there anything in the form a scan would wipe? (see scanImage)
-  const draftRef = useRef(false)
   draftRef.current = Boolean(event || market || selection || extraLegs.length || bets?.length || oddsInput || stake)
   const summaryLegs = [...(pickedFirst ? [{ event, market, selection }] : []), ...extraLegs.filter((l) => l.picked)]
   const stakeNum = stake ? Number(stake) : null
@@ -668,7 +674,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   }
 
   return (
-    <div className={`sheet-backdrop${closing ? ' closing' : ''}`} {...backdropDismissProps(requestClose)}>
+    <div className={`sheet-backdrop${closing ? ' closing' : ''}`} {...backdropDismissProps(closeWithCare)}>
       <div className={`sheet${closing ? ' closing' : ''}`}>
         <div className="sheet-handle" />
         <h2 className="sheet-title">Log a bet</h2>
@@ -1053,7 +1059,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
             <button className="btn btn-primary" type="submit" disabled={saving || scanning}>
               {saving ? 'Saving…' : bets ? `${groupId ? 'Post' : 'Save'} ${bets.length} ${bets.length === 1 ? 'bet' : 'bets'}` : groupId === PUBLIC ? 'Post publicly' : groupId ? 'Post to group' : 'Save to Tracker'}
             </button>
-            <button className="btn btn-ghost" type="button" onClick={requestClose} disabled={saving}>
+            <button className="btn btn-ghost" type="button" onClick={closeWithCare} disabled={saving}>
               Cancel
             </button>
           </div>
