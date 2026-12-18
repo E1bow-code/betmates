@@ -60,6 +60,8 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   const [firstMeta, setFirstMeta] = useState(null)
   // The type-it-yourself fields stay tucked away until they're needed (nothing picked/scanned yet and the person asks).
   const [showHand, setShowHand] = useState(false)
+  // The "Import a slip" panel (scan / paste / link). Closed to begin with: picking the game is the main way in.
+  const [importOpen, setImportOpen] = useState(Boolean(initialImage || initialLink))
   // Further legs of an accumulator / multi. The first leg lives in the event/market/
   // selection fields above, as it always has; these are legs 2+. A multi's price is the
   // bet's TOTAL (what the slip prints), so there's no per-leg price to type.
@@ -263,6 +265,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
       setLinkMsg("You've already logged that link.")
       return
     }
+    setImportOpen(true)
     setBetLink({ url: parsed.url, bookmaker: parsed.bookmaker })
     setLinkInput('')
     const read = importFromLink(parsed)
@@ -341,6 +344,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
     // A ref, not render-time state: the paste-to-scan listener below holds an older scanImage.
     if (draftRef.current && !window.confirm('Scanning starts a new bet and replaces what is in the form now. Carry on?')) return
     clearDraft()
+    setImportOpen(true)
     setScanning(true)
     setScanPct(0)
     setScanPart({ index: 1, total: files.length, retry: false })
@@ -677,7 +681,14 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
         <div className="sheet-handle" />
         <h2 className="sheet-title">Log a bet</h2>
 
-        <GamePicker title="Pick the game, then your selection" emptyHint="Nothing listed for that sport right now - enter the bet by hand below." onPick={fillFromPick} />
+        <GamePicker
+          title="Pick the game, then your selection"
+          emptyHint="Nothing listed for that sport right now - use Enter by hand."
+          onPick={fillFromPick}
+          sport={sport}
+          onSportChange={setSport}
+          handAction={showFirstFields ? null : { label: 'Enter by hand', onClick: () => setShowHand(true) }}
+        />
         {summaryLegs.length > 0 && (
           <div className="picked-legs">
             <p className="picked-legs-title">{summaryLegs.length > 1 ? `Your bet - ${summaryLegs.length} selections` : 'Your bet'}</p>
@@ -697,29 +708,63 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
             <p className="hint">Add another market above to build it up (same game or a different one), then check the total odds and your stake below.</p>
           </div>
         )}
-        {!showHand && !event && !market && !selection && (
-          <p className="hint">
-            Can&apos;t find it?{' '}
-            <button type="button" className="link-button" onClick={() => setShowHand(true)}>
-              Enter it by hand
+        {!bets && (showFirstFields || typedExtras) && (
+          <div className="hand-legs">
+          {showFirstFields && (
+            <>
+              <label className="field">
+                <span>Event</span>
+                <input value={event} onChange={(e) => setEvent(e.target.value)} placeholder="Arsenal v Chelsea" maxLength={120} />
+              </label>
+              <label className="field">
+                <span>Market</span>
+                <input value={market} onChange={(e) => setMarket(e.target.value)} placeholder="Match Result" maxLength={80} />
+              </label>
+              <label className="field">
+                <span>Selection</span>
+                <input value={selection} onChange={(e) => setSelection(e.target.value)} placeholder="Arsenal to win" maxLength={120} />
+              </label>
+            </>
+          )}
+          {extraLegs.map((leg, i) => leg.picked ? null : (
+            <fieldset key={i} className="extra-leg">
+              <legend>Leg {i + 2}</legend>
+              <button
+                type="button"
+                className="btn btn-ghost btn-small extra-leg-remove"
+                onClick={() => setExtraLegs((legs) => legs.filter((_, idx) => idx !== i))}
+                aria-label={`Remove leg ${i + 2}`}
+              >
+                Remove
+              </button>
+              <label className="field">
+                <span>Event</span>
+                <input value={leg.event} onChange={(e) => updateLeg(i, 'event', e.target.value)} placeholder="Arsenal v Chelsea" maxLength={120} />
+              </label>
+              <div className="field-row">
+                <label className="field">
+                  <span>Market</span>
+                  <input value={leg.market} onChange={(e) => updateLeg(i, 'market', e.target.value)} placeholder="Match Result" maxLength={80} />
+                </label>
+                <label className="field">
+                  <span>Selection</span>
+                  <input value={leg.selection} onChange={(e) => updateLeg(i, 'selection', e.target.value)} placeholder="Arsenal to win" maxLength={120} />
+                </label>
+              </div>
+            </fieldset>
+          ))}
+          {(showFirstFields || typedExtras) && (
+            <button type="button" className="btn btn-ghost btn-small add-leg" onClick={() => setExtraLegs((legs) => [...legs, { event: '', market: '', selection: '' }])}>
+              + Add another leg by hand (accumulator)
             </button>
-          </p>
+          )}
+          </div>
         )}
-
-        {/* Picking the game is the dependable way to log a bet; scanning is an optional shortcut that can misread, so it sits
-            after it rather than first. */}
-        <div className="sheet-or-divider">
-          <span>or scan a slip</span>
-        </div>
-        {/* Quieter than the old gold-bordered panel: the one filled-gold
-            element in this sheet should be the primary "Save to Tracker"
-            action, not this optional shortcut. Scanning is a nice-to-have -
-            most bets get typed - so the card sits back with a soft tint and
-            a secondary button. */}
-        <div className="scan-cta">
-          <p className="scan-cta-title icon-row">
-            <CameraIcon /> Scan a slip instead
-          </p>
+        {/* One quiet option for everything that reads a slip instead of picking the game: a screenshot, a paste, or a link. */}
+        <button type="button" className="import-slip-toggle" aria-expanded={importOpen} aria-controls="import-slip-panel" onClick={() => setImportOpen((o) => !o)}>
+          <CameraIcon /> Import a slip <span className="import-slip-sub">scan a screenshot, paste, or attach a link</span> <span aria-hidden="true">{importOpen ? '▴' : '▾'}</span>
+        </button>
+        <div className="scan-cta" id="import-slip-panel" hidden={!importOpen}>
           <p className="scan-cta-body">
             Screenshot it, then choose it below (a long slip can be two or three screenshots - pick them together)
             <span className="scan-cta-paste-hint"> - or paste it, Ctrl+V / ⌘V</span>. We'll try to read the game, odds and stake - it can get things wrong, so check each one before you save.
@@ -786,33 +831,22 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
           </div>
         </div>
 
+
         <form onSubmit={bets ? handleSaveSeparate : handleSave}>
           {/* Short fields paired onto rows so the form reads as a tidy block
               rather than a long single column; the free-text event/market/
               selection stay full-width since they hold longer values. */}
-          <div className="field-row">
-            <label className="field">
-              <span>Sport</span>
-              <select value={sport} onChange={(e) => setSport(e.target.value)}>
-                {SPORT_OPTIONS.map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span>Bookmaker</span>
-              <select value={bookmaker} onChange={(e) => setBookmaker(e.target.value)}>
-                {BOOKMAKERS.map((b) => (
-                  <option key={b} value={b}>
-                    {b}
-                  </option>
-                ))}
-                <option value="Other">Other</option>
-              </select>
-            </label>
-          </div>
+          <label className="field">
+            <span>Bookmaker</span>
+            <select value={bookmaker} onChange={(e) => setBookmaker(e.target.value)}>
+              {BOOKMAKERS.map((b) => (
+                <option key={b} value={b}>
+                  {b}
+                </option>
+              ))}
+              <option value="Other">Other</option>
+            </select>
+          </label>
           {bets ? (
             <div className="separate-bets">
               <p className="hint legs-note">
@@ -893,68 +927,20 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
               </button>
             </p>
           )}
-          {showFirstFields && (
-            <>
-              <label className="field">
-                <span>Event</span>
-                <input value={event} onChange={(e) => setEvent(e.target.value)} placeholder="Arsenal v Chelsea" maxLength={120} />
-              </label>
-              <label className="field">
-                <span>Market</span>
-                <input value={market} onChange={(e) => setMarket(e.target.value)} placeholder="Match Result" maxLength={80} />
-              </label>
-              <label className="field">
-                <span>Selection</span>
-                <input value={selection} onChange={(e) => setSelection(e.target.value)} placeholder="Arsenal to win" maxLength={120} />
-              </label>
-            </>
-          )}
           {foldShort ? (
             <p className="hint legs-note">
-              This looks like a {foldShort.total}-fold, but only {foldShort.read} selection{foldShort.read === 1 ? '' : 's'} could be read - the rest may be off-screen. Scan the other part too (pick all the screenshots together), or add the missing legs below with the total price.
+              This looks like a {foldShort.total}-fold, but only {foldShort.read} selection{foldShort.read === 1 ? '' : 's'} could be read - the rest may be off-screen. Scan the other part too (pick all the screenshots together), or add the missing legs with the total price.
             </p>
           ) : null}
           {legsNote ? (
             <p className="hint legs-note">
               {legsNote < 0
-                ? `Found ${-legsNote} selections, but their prices don't add up to the slip's total - one may be off-screen. Scan the rest of the slip too (pick all the screenshots together), or add the missing leg below.`
+                ? `Found ${-legsNote} selections, but their prices don't add up to the slip's total - one may be off-screen. Scan the rest of the slip too (pick all the screenshots together), or add the missing leg.`
                 : scanAcca
                   ? `Found one accumulator with ${legsNote} selections. Check the total price and stake below.`
                   : `Found ${legsNote} selections on that screen. If they're one accumulator, add the total price below. If they're separate bets, remove the extra legs and log them one at a time.`}
             </p>
           ) : null}
-          {extraLegs.map((leg, i) => leg.picked ? null : (
-            <fieldset key={i} className="extra-leg">
-              <legend>Leg {i + 2}</legend>
-              <button
-                type="button"
-                className="btn btn-ghost btn-small extra-leg-remove"
-                onClick={() => setExtraLegs((legs) => legs.filter((_, idx) => idx !== i))}
-                aria-label={`Remove leg ${i + 2}`}
-              >
-                Remove
-              </button>
-              <label className="field">
-                <span>Event</span>
-                <input value={leg.event} onChange={(e) => updateLeg(i, 'event', e.target.value)} placeholder="Arsenal v Chelsea" maxLength={120} />
-              </label>
-              <div className="field-row">
-                <label className="field">
-                  <span>Market</span>
-                  <input value={leg.market} onChange={(e) => updateLeg(i, 'market', e.target.value)} placeholder="Match Result" maxLength={80} />
-                </label>
-                <label className="field">
-                  <span>Selection</span>
-                  <input value={leg.selection} onChange={(e) => updateLeg(i, 'selection', e.target.value)} placeholder="Arsenal to win" maxLength={120} />
-                </label>
-              </div>
-            </fieldset>
-          ))}
-          {(showFirstFields || typedExtras) && (
-            <button type="button" className="btn btn-ghost btn-small add-leg" onClick={() => setExtraLegs((legs) => [...legs, { event: '', market: '', selection: '' }])}>
-              + Add another leg by hand (accumulator)
-            </button>
-          )}
           <div className="field-row">
             <label className={`field${needsLook('odds') ? ' field--check' : ''}`}>
               <span>{extraLegs.length ? 'Total odds (whole bet)' : 'Odds'}</span>

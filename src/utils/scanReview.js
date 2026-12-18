@@ -11,7 +11,7 @@ export function selectionChecks(/** @type {ScanGuess} */ guess) {
   const hasEvent = legs > 0 || Boolean(guess.event)
   const hasPick = legs > 0 || Boolean(guess.selection)
   if (hasEvent && hasPick) return []
-  if (!hasEvent && !hasPick) return [{ field: 'selection', level: 'missing', note: "Couldn't read the game or your pick - choose the game above, or type it in" }]
+  if (!hasEvent && !hasPick) return [{ field: 'selection', level: 'missing', note: "Couldn't read the game or your pick - choose the game above, or use Enter by hand" }]
   if (!hasPick) return [{ field: 'selection', level: 'missing', note: "Read the game but not your pick - choose it from the market list above" }]
   return [{ field: 'selection', level: 'check', note: "Read your pick but not which game it's on - check the event below" }]
 }
