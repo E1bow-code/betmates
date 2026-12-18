@@ -55,7 +55,7 @@ export default function MatesActivity({ userId, limit = 3 }) {
       <h2 className="mates-activity-title">Your mates' latest</h2>
       <div className="mates-activity-list">
         {rows.slice(0, limit).map((r) => (
-          <Link key={r.id} to={`/groups/${r.groupId}`} className="mates-activity-row">
+          <Link key={r.id} to={`/groups/${r.groupId}?bet=${r.id}`} className="mates-activity-row">
             <Avatar name={r.displayName} size={30} />
             <span className="mates-activity-main">
               <span className="mates-activity-who">

@@ -243,6 +243,30 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
     const t = setTimeout(() => saveDraft(userId, form), 400)
     return () => clearTimeout(t)
   }, [userId, bets, sport, event, market, selection, firstMeta, extraLegs, oddsInput, bookmaker, stake, groupId, hideStake, freeBet, betLink])
+  // The browser's Back button closes this form first, instead of navigating the page underneath it (which left the form
+  // open over a different page). The form pushes one history entry while it is open; Back pops it. The draft is saved on the
+  // way out, so the slip can be resumed. A normal close takes its own entry back off again.
+  const formRef = useRef(null)
+  formRef.current = bets ? null : { sport, event, market, selection, firstMeta, extraLegs, oddsInput, bookmaker, stake, groupId, hideStake, freeBet, betLink }
+  const requestCloseRef = useRef(requestClose)
+  requestCloseRef.current = requestClose
+  useEffect(() => {
+    window.history.pushState({ ...(window.history.state ?? {}), slipSheet: true }, '')
+    let closedByBack = false
+    const onPop = () => {
+      if (window.history.state?.slipSheet) return // moving forward onto our own entry: nothing to do
+      closedByBack = true
+      if (formRef.current) saveDraft(userId, formRef.current)
+      requestCloseRef.current()
+    }
+    window.addEventListener('popstate', onPop)
+    return () => {
+      window.removeEventListener('popstate', onPop)
+      // Closed some other way (Cancel, save): take our entry off again, if it is still the current one.
+      if (!closedByBack && window.history.state?.slipSheet) window.history.back()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, while the form is open
+  }, [])
   // Typing something new takes over from the offer.
   useEffect(() => {
     if (resumeOffer && draftRef.current) setResumeOffer(null)
@@ -274,12 +298,15 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on open
   }, [])
   const scanLines = rawText ? usableScanLines(rawText) : []
+  // Where a tapped scan line goes: the box chosen in the Game / Market / Pick switch (or the one last typed into), else the
+  // first empty one. Shown on screen so it is never a surprise.
+  const chipTarget = lastBox ?? ['event', 'market', 'selection'].find((k) => !({ event, market, selection })[k].trim()) ?? 'event'
   function putScanLine(line) {
     const boxes = { event: [event, setEvent], market: [market, setMarket], selection: [selection, setSelection] }
-    // The box they last tapped; otherwise the first empty one.
-    const name = lastBox && boxes[lastBox] ? lastBox : ['event', 'market', 'selection'].find((k) => !boxes[k][0].trim()) ?? 'event'
+    const name = chipTarget
     boxes[name][1](line.slice(0, name === 'market' ? 80 : 120))
     setTouched((t) => ({ ...t, [name]: true }))
+    if (name === 'event') setScanPrefill({})
     // Move on to the next empty box, so tapping three lines in order fills all three.
     const order = ['event', 'market', 'selection']
     setLastBox(order.slice(order.indexOf(name) + 1).find((k) => !boxes[k][0].trim()) ?? null)
@@ -628,7 +655,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
       showToast(postedTo ? `Posted ${parsed.length} bets to ${destName(postedTo)}` : `Saved ${parsed.length} bets to Tracker`)
       announceBetsChanged()
       clearSavedDraft(userId)
-      onSaved?.({ groupId: groupOf(postedTo), isPublic: postedTo === PUBLIC })
+      onSaved?.({ groupId: groupOf(postedTo), isPublic: postedTo === PUBLIC, replaceEntry: window.history.state?.slipSheet === true })
       onClose()
     } catch (err) {
       setError(err.message)
@@ -743,7 +770,7 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
       showToast(postedTo ? `Posted to ${destName(postedTo)}` : 'Saved to Tracker')
       announceBetsChanged()
       clearSavedDraft(userId)
-      onSaved?.({ groupId: groupOf(postedTo), isPublic: postedTo === PUBLIC })
+      onSaved?.({ groupId: groupOf(postedTo), isPublic: postedTo === PUBLIC, replaceEntry: window.history.state?.slipSheet === true })
       onClose()
     } catch (err) {
       setError(err.message)
@@ -833,7 +860,14 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
             <>
               {scanLines.length > 0 && (
                 <div className="scan-lines">
-                  <p className="hint">From your slip - tap a line to put it in {lastBox ? `the ${lastBox} box` : 'the first empty box'}:</p>
+                  <p className="hint">From your slip. Choose the box, then tap a line to put in it:</p>
+                  <div className="mode-switcher scan-target" role="group" aria-label="Which box a tapped line goes in">
+                    {[['event', 'Game'], ['market', 'Market'], ['selection', 'Pick']].map(([key, label]) => (
+                      <button key={key} type="button" className={chipTarget === key ? 'mode-tab active' : 'mode-tab'} aria-pressed={chipTarget === key} onClick={() => setLastBox(key)}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
                   <div className="scan-lines-chips">
                     {scanLines.map((line) => (
                       <button key={line} type="button" className="scan-line-chip" onClick={() => putScanLine(line)}>

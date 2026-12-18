@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { MONETISATION_ENABLED, SHOW_EXTRAS } from '../lib/features.js'
 import { upcomingTemplates } from '../lib/eventTemplates.js'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -36,6 +36,7 @@ import { groupSubscribersToCsv, downloadCsv } from '../lib/csvExport.js'
 import { CommentIcon, PencilIcon } from '../components/icons/Icons.jsx'
 import FirstInviteCard from '../components/FirstInviteCard.jsx'
 import { isDemoMode } from '../lib/demoMode.js'
+import { scrollBelowPinned } from '../lib/scrollBelowPinned.js'
 import { useToast } from '../context/ToastContext.jsx'
 import { rememberLastGroup } from '../lib/lastGroup.js'
 import { withoutHandMarked, handMarkedCount } from '../utils/resultVerification.js'
@@ -131,32 +132,40 @@ export default function GroupFeedPage() {
     setSearchParams({}, { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per arrival; openStandings only sets state
   }, [boardParam, posts])
+  // Arriving from a link to one slip (Home's "Your mates' latest": ?bet=ID): scroll to that card and flash it, so it isn't a hunt.
+  // The sport filter is cleared first in case it would hide the card.
+  const betParam = searchParams.get('bet')
+  const betJob = useRef({ handled: null, poll: null, flash: null })
+  useEffect(() => {
+    if (!betParam || !posts || betJob.current.handled === betParam) return
+    betJob.current.handled = betParam
+    setFeedSport('all')
+    setSearchParams({}, { replace: true }) // drop the parameter so a refresh or Back doesn't re-trigger it
+    // The card may not be on the page for a moment (the feed renders after the posts arrive): look a few times. This runs on
+    // its own timer, not tied to this effect, because removing the parameter above re-runs the effect.
+    let tries = 0
+    betJob.current.poll = setInterval(() => {
+      const el = document.getElementById(`bet-${betParam}`)
+      if (!el && ++tries < 20) return
+      clearInterval(betJob.current.poll)
+      if (!el) return
+      scrollBelowPinned(el)
+      el.classList.add('bet-card--flash')
+      betJob.current.flash = setTimeout(() => el.classList.remove('bet-card--flash'), 2600)
+    }, 100)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per arrival
+  }, [betParam, posts])
+  useEffect(() => {
+    const job = betJob.current
+    return () => {
+      clearInterval(job.poll)
+      clearTimeout(job.flash)
+    }
+  }, [])
   useEffect(() => {
     if (!standingsFocus) return
     // After the section has rendered (it may have just been opened).
-    const t = setTimeout(() => {
-      const target = document.getElementById('group-standings')
-      if (!target) return
-      // Leave room for whatever is pinned to the top (demo banner, app header, the group's tabs) or the first rows end up
-      // underneath it. Measured rather than hard-coded: their heights change with the phone and the text size.
-      // A pinned bar covers [its top offset, offset + its height] once the page has scrolled, wherever it sits right now.
-      const tr = target.getBoundingClientRect()
-      const targetX = tr.left + tr.width / 2
-      let pinned = 0
-      for (const el of document.querySelectorAll('header, nav, div, section')) {
-        const cs = getComputedStyle(el)
-        if (cs.position !== 'sticky' && cs.position !== 'fixed') continue
-        const r = el.getBoundingClientRect()
-        const top = parseFloat(cs.top)
-        if (cs.position === 'fixed' && !(r.top < window.innerHeight / 2)) continue // the bottom bar and toasts
-        // Only bars over the same column as the standings: on a wide screen the side menu is pinned too, but it sits beside
-        // the content, not on top of it.
-        if (!(r.left <= targetX && targetX <= r.right)) continue
-        if (!(r.height > 0) || !(top >= 0) || cs.bottom !== 'auto') continue
-        pinned = Math.max(pinned, top + r.height)
-      }
-      window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - pinned - 8, behavior: 'smooth' })
-    }, 60)
+    const t = setTimeout(() => scrollBelowPinned(document.getElementById('group-standings')), 60)
     return () => clearTimeout(t)
   }, [standingsFocus])
 

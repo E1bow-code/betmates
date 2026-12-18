@@ -479,7 +479,8 @@ function Shell() {
               onClose={closeQuickAdd}
               onSaved={(result) => {
                 closeQuickAdd()
-                navigate(result?.groupId ? `/groups/${result.groupId}` : result?.isPublic ? '/explore' : '/tracker')
+                // replace: the form's own history entry is the current one, so the new page takes its place (no dead Back press).
+                navigate(result?.groupId ? `/groups/${result.groupId}` : result?.isPublic ? '/explore' : '/tracker', { replace: Boolean(result?.replaceEntry) })
               }}
             />
           )}

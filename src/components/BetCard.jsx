@@ -376,7 +376,7 @@ export default function BetCard({ post, memberNames, memberAvatars, variant = 'g
   const liveByEvent = useLiveScores(openEntries)
 
   return (
-    <div className={`bet-card status-${status}`}>
+    <div className={`bet-card status-${status}`} id={`bet-${post.id}`}>
       <div className="bet-card-header">
         <div className="bet-card-who">
           <Avatar name={authorName} photoUrl={authorAvatarUrl} />

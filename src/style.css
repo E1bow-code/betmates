@@ -5705,3 +5705,9 @@ a.btn,
 .home-draft-link { margin: calc(var(--space-4) * -1) 0 var(--space-8); font-size: var(--text-sm); }
 /* The sport filter row scrolls sideways: fade its right edge so a cut-off chip reads as "more this way". */
 .mode-switcher.leaderboard-sports { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); }
+
+/* A slip linked to from Home: flash it briefly so the eye finds it. */
+.bet-card--flash { animation: bet-card-flash 2.4s ease-out 1; }
+@keyframes bet-card-flash { 0%, 35% { box-shadow: 0 0 0 3px var(--accent), 0 0 24px rgba(var(--accent-rgb), 0.45); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .bet-card--flash { animation: none; outline: 2px solid var(--accent); } }
+.scan-target { margin: 0 0 var(--space-8); }
