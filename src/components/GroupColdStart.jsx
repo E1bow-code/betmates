@@ -17,10 +17,10 @@ export default function GroupColdStart({ group, memberCount, onInvite, shareStat
   return (
     <div className="cold-start">
       <div className="cold-start-icon" aria-hidden="true">🎯</div>
-      <h3 className="cold-start-title">{soloish ? "It's just you in here so far" : `${name} is quiet — kick it off`}</h3>
+      <h3 className="cold-start-title">{soloish ? `${name} is ready - bring in your first mate` : `${name} is quiet — kick it off`}</h3>
       <p className="cold-start-sub">
         {soloish
-          ? 'Groups are more fun with mates. Send the invite, then log a slip to get the leaderboard moving.'
+          ? `Send them the invite. They'll see "${name}" when they open it and land straight in the group once they've signed up. Then log a slip and the leaderboard is live.`
           : 'Be the first to log a slip — once one bet lands, the leaderboard and the banter follow.'}
       </p>
 
@@ -28,7 +28,7 @@ export default function GroupColdStart({ group, memberCount, onInvite, shareStat
         {soloish ? (
           <>
             <button className="btn btn-primary" type="button" onClick={onInvite}>
-              Invite your mates
+              Send the invite
             </button>
             <button className="btn btn-secondary" type="button" onClick={logFirst}>
               Log the first slip

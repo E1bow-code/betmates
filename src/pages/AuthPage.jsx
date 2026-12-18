@@ -246,7 +246,7 @@ export default function AuthPage() {
           <img src="/favicon.svg" alt="" className="auth-logo-mark" />
           Slipmates
         </h1>
-        <p className="auth-subtitle">Compare odds. Settle scores with your mates.</p>
+        <p className="auth-subtitle">Your group chat for bets. Settle scores with your mates.</p>
 
         <div className="auth-tabs">
           <button className={mode === 'signup' ? 'auth-tab active' : 'auth-tab'} onClick={() => setMode('signup')} type="button">

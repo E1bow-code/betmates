@@ -34,9 +34,13 @@ import { startConnectOnboarding } from '../api/groupBillingClient.js'
 import { computeGroupEarnings } from '../utils/groupEarnings.js'
 import { groupSubscribersToCsv, downloadCsv } from '../lib/csvExport.js'
 import { CommentIcon, PencilIcon } from '../components/icons/Icons.jsx'
+import FirstInviteCard from '../components/FirstInviteCard.jsx'
+import { rememberLastGroup } from '../lib/lastGroup.js'
 import { toSquareLogo } from '../lib/squareImage.js'
 
 const EXTRAS_EXPANDED_KEY = 'betmates:groupExtrasExpanded'
+// The per-group "Later" on the invite prompt.
+const firstInviteKey = (groupId) => `slipmates:firstInviteDismissed:${groupId}`
 
 export default function GroupFeedPage() {
   const { id } = useParams()
@@ -81,6 +85,27 @@ export default function GroupFeedPage() {
   // not something that varies group to group.
   const [extrasOpen, setExtrasOpen] = useState(() => localStorage.getItem(EXTRAS_EXPANDED_KEY) !== '0') // open unless the user closed it: the leaderboard IS the product
   const runAsync = useAsyncAction()
+  const [firstInviteDismissed, setFirstInviteDismissed] = useState(() => {
+    try {
+      return localStorage.getItem(firstInviteKey(id)) === '1'
+    } catch {
+      return false
+    }
+  })
+
+  // Remember the group so opening the app lands back here.
+  useEffect(() => {
+    if (group) rememberLastGroup(id)
+  }, [group, id])
+
+  function dismissFirstInvite() {
+    setFirstInviteDismissed(true)
+    try {
+      localStorage.setItem(firstInviteKey(id), '1')
+    } catch {
+      /* ignore */
+    }
+  }
 
   function toggleExtras() {
     setExtrasOpen((open) => {
@@ -418,6 +443,10 @@ export default function GroupFeedPage() {
           {!error && items === null && <div className="loading">Catching up on the feed…</div>}
 
           {group && <PushPrompt hasActivity />}
+
+          {isCreator && members.length <= 1 && items && items.length > 0 && !firstInviteDismissed && (
+            <FirstInviteCard group={group} onInvite={handleShareInvite} shareStatus={shareStatus} onDismiss={dismissFirstInvite} />
+          )}
 
           {posts && posts.length > 0 && <WinnerOfTheWeek posts={posts} memberNames={memberNames} currentUserId={user.id} />}
 

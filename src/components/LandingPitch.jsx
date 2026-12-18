@@ -1,4 +1,4 @@
-import { OddsIcon, TrackerIcon, SocialIcon } from './icons/NavIcons.jsx'
+import { TrackerIcon, SocialIcon, HomeIcon } from './icons/NavIcons.jsx'
 import LandingPreview from './LandingPreview.jsx'
 import { enterDemo } from '../lib/demoMode.js'
 
@@ -10,29 +10,29 @@ import { enterDemo } from '../lib/demoMode.js'
 // for an email address.
 const FEATURES = [
   {
+    Icon: HomeIcon,
+    title: "Everyone's slips in one place",
+    body: "See what your mates backed and what's still open - no scrolling back through a chat full of screenshots."
+  },
+  {
     Icon: SocialIcon,
-    title: 'A leaderboard for every sport',
-    body: "Football, UFC, boxing, racing - who's the best bettor in your group, per sport. The receipts stay whether you're up or down."
+    title: 'A leaderboard that settles it',
+    body: "Who's up this week, who's down, and a crown for the Winner of the Week. Results settle themselves, so there's nothing left to argue about."
   },
   {
     Icon: TrackerIcon,
-    title: 'Your actual record',
-    body: "P&L, ROI, win rate, streaks. Not vibes about who's good at picking winners - numbers."
-  },
-  {
-    Icon: OddsIcon,
-    title: 'Odds from the major UK bookmakers',
-    body: 'Compare prices across the major UK bookmakers, with links straight to the bet. We never place it for you.'
+    title: 'Your own record too',
+    body: 'P&L, win rate and streaks, kept for you - private unless you choose to post a slip to the group.'
   }
 ]
 
 export default function LandingPitch({ onGetStarted }) {
   return (
     <div className="landing-pitch">
-      <h2 className="landing-pitch-title">Who's the best bettor in your group?</h2>
+      <h2 className="landing-pitch-title">Your group chat for bets, with a leaderboard that settles the arguments.</h2>
       <p className="landing-pitch-lead">
-        Log the bets you've placed, share the wins (and the bad beats) with your mates, and let the leaderboard settle who's actually
-        good - by sport, by week, with the receipts. Odds comparison included.
+        Post the slips you've placed and see what everyone backed - nobody has to scroll back through screenshots to work out who
+        actually finished up this week.
       </p>
 
       {/* Up here, not at the bottom: seeing a group with a crowned leader and the "Ouch" reactions is what makes people

@@ -12,7 +12,7 @@ import { backdropDismissProps } from '../lib/sheetDismiss.js'
 // (src/pages/FriendsPage.jsx) - this used to have a second "friends" branch
 // gated by a `segment` prop, back when Groups and Friends shared one page.
 
-export default function ManageSheet({ groups, onClose, onChanged }) {
+export default function ManageSheet({ groups, onClose, onChanged, onCreated }) {
   const { user } = useAuth()
   const { closing, requestClose } = useDelayedClose(onClose)
   useEscapeKey(requestClose)
@@ -37,9 +37,11 @@ export default function ManageSheet({ groups, onClose, onChanged }) {
     setSubmitting(true)
     setError(null)
     try {
-      await dataStore.createGroup(name.trim(), user.id)
+      const created = await dataStore.createGroup(name.trim(), user.id)
       setName('')
       onChanged()
+      // The caller takes the creator straight into the new group - the next step is inviting a mate, not a list of groups.
+      onCreated?.(created)
     } catch (err) {
       setError(err.message)
     } finally {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { SHOW_PUBLIC } from '../lib/features.js'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useActivity } from '../context/ActivityContext.jsx'
 import * as dataStore from '../lib/dataStore.js'
@@ -28,6 +28,7 @@ import { CommentIcon, SearchIcon, PeopleIcon, SwordsIcon, BellOffIcon } from '..
 // several unrelated global rankings/content segments - those moved to
 // FriendsPage.jsx and ExplorePage.jsx respectively.
 export default function GroupsHomePage() {
+  const navigate = useNavigate()
   const { user } = useAuth()
   const { markSeen, hasUnseenMessages } = useActivity()
   const [groups, setGroups] = useState(null)
@@ -130,7 +131,14 @@ export default function GroupsHomePage() {
         </div>
       )}
 
-      {showManage && <ManageSheet groups={groups} onChanged={refresh} onClose={() => setShowManage(false)} />}
+      {showManage && (
+        <ManageSheet
+          groups={groups}
+          onChanged={refresh}
+          onClose={() => setShowManage(false)}
+          onCreated={(g) => g?.id && navigate(`/groups/${g.id}`, { state: { justCreated: true } })}
+        />
+      )}
       {showGroupCompare && groups?.length > 1 && <GroupVsGroupSheet groups={groups} onClose={() => setShowGroupCompare(false)} />}
     </PullToRefresh>
   )

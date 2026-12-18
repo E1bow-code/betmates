@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import * as dataStore from './lib/dataStore.js'
+import { pickStartGroup, readLastGroup } from './lib/lastGroup.js'
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext.jsx'
 import { BetSlipProvider } from './context/BetSlipContext.jsx'
@@ -175,6 +176,7 @@ function StashChallengeCode() {
 // component would behave with StrictMode off / in production.
 function HomeRedirect() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const handled = useRef(false)
 
   useEffect(() => {
@@ -188,10 +190,20 @@ function HomeRedirect() {
     } else if (pendingChallenge) {
       localStorage.removeItem(PENDING_CHALLENGE_KEY)
       navigate(`/challenge/${pendingChallenge}`, { replace: true })
-    } else {
+    } else if (!user) {
       navigate('/dashboard', { replace: true })
+    } else {
+      // The group is the product: someone who is in one opens the app on it (the last one they looked at). Everyone else,
+      // and anyone whose groups can't be read, gets Home.
+      dataStore
+        .listMyGroups(user.id)
+        .then((groups) => {
+          const start = pickStartGroup(groups, readLastGroup())
+          navigate(start ? `/groups/${start.id}` : '/dashboard', { replace: true })
+        })
+        .catch(() => navigate('/dashboard', { replace: true }))
     }
-  }, [navigate])
+  }, [navigate, user])
 
   return null
 }
