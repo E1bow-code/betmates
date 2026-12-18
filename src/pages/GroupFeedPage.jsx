@@ -35,6 +35,8 @@ import { computeGroupEarnings } from '../utils/groupEarnings.js'
 import { groupSubscribersToCsv, downloadCsv } from '../lib/csvExport.js'
 import { CommentIcon, PencilIcon } from '../components/icons/Icons.jsx'
 import FirstInviteCard from '../components/FirstInviteCard.jsx'
+import { isDemoMode } from '../lib/demoMode.js'
+import { useToast } from '../context/ToastContext.jsx'
 import { rememberLastGroup } from '../lib/lastGroup.js'
 import { toSquareLogo } from '../lib/squareImage.js'
 
@@ -46,6 +48,7 @@ export default function GroupFeedPage() {
   const { id } = useParams()
   const { user } = useAuth()
   const navigate = useNavigate()
+  const { showToast } = useToast()
   const [group, setGroup] = useState(null)
   const [posts, setPosts] = useState(null)
   // Server-recorded closing lines, same fetch TrackerPage.jsx/
@@ -297,6 +300,11 @@ export default function GroupFeedPage() {
   const quiet = quietMembers(activityRows, user.id)
 
   async function handleShareInvite() {
+    // The demo group only exists in this browser, so a link to it would open the plain homepage for whoever got it.
+    if (isDemoMode) {
+      showToast("This is a demo group - create a free account to invite your real mates")
+      return
+    }
     let result
     const ok = await runAsync(async () => {
       result = await shareOrCopy({
