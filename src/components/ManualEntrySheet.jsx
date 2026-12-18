@@ -1044,6 +1044,13 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
               {groupId === PUBLIC ? (
                 <p className="hint">Anyone on Slipmates can see this bet, and it counts on the public leaderboard for its sport. It can't be taken back once the game starts.</p>
               ) : null}
+              {/* Said before posting, not when someone wonders why their win didn't count: a typed-in slip is marked by its
+                  poster, and boards leave hand-marked results out unless the group opts in (src/utils/resultVerification.js). */}
+              {groupId && (handMode || bets || typedExtras) ? (
+                <p className="hint hand-marked-heads-up" role="note">
+                  Your mates can see this slip, but hand-marked results don't count on the board by default.
+                </p>
+              ) : null}
               {groupId ? (
                 <label className="field-check">
                   <input type="checkbox" checked={hideStake} onChange={(e) => setHideStake(e.target.checked)} />

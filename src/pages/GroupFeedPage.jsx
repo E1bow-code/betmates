@@ -582,7 +582,8 @@ export default function GroupFeedPage() {
 
       {tab === 'members' && (
         <div>
-          {group && (
+          {/* Not in the demo: its code (DEMOGP) isn't a real one, so telling people to share it would be a dead end. */}
+          {group && !isDemoMode && (
             <p className="hint">
               Invite code <span className="group-invite-code">{group.inviteCode}</span> - friends can type it in, or send the link with Invite
               mates.
@@ -608,7 +609,7 @@ export default function GroupFeedPage() {
                   )}
                   {activityByMember[m.id] && <span className="member-activity">{activityLabel(activityByMember[m.id])}</span>}
                 </span>
-                {isCreator && m.id !== user.id && (
+                {isCreator && !isDemoMode && m.id !== user.id && (
                   <button
                     className="link-button members-remove"
                     onClick={() => handleRemoveMember(m.id, m.displayName)}
