@@ -9,7 +9,7 @@ test('a brand-new user has all three steps open', () => {
   assert.equal(out.complete, false)
   assert.deepEqual(
     out.steps.map((s) => s.key),
-    ['group', 'bet', 'follow']
+    ['bet', 'group', 'follow']
   )
   assert.ok(out.steps.every((s) => s.done === false))
 })
@@ -41,6 +41,6 @@ test('computeOnboardingSteps drops the follow step when stranger surfaces are pa
   assert.equal(all.complete, false)
   const friendsOnly = computeOnboardingSteps({ hasBet: true, inGroup: true, includeFollow: false })
   assert.equal(friendsOnly.total, 2)
-  assert.deepEqual(friendsOnly.steps.map((s) => s.key), ['group', 'bet'])
+  assert.deepEqual(friendsOnly.steps.map((s) => s.key), ['bet', 'group'])
   assert.equal(friendsOnly.complete, true)
 })

@@ -343,6 +343,18 @@ export default function GroupFeedPage() {
     )
   }
 
+
+  // The feed, narrowed by the sport chips, split so the latest few slips can sit above the recap and the rest below it.
+  const FEED_LATEST_COUNT = 3
+  const visibleFeed = (items ?? []).filter((item) => feedSport === 'all' || (item.kind === 'bet' && item.data.sport === feedSport))
+  const latestFeed = visibleFeed.slice(0, FEED_LATEST_COUNT)
+  const restFeed = visibleFeed.slice(FEED_LATEST_COUNT)
+  const renderFeedItem = (item) =>
+    item.kind === 'bet' ? (
+      <BetCard key={`bet-${item.data.id}`} post={item.data} memberNames={memberNames} memberAvatars={memberAvatars} onChanged={refresh} />
+    ) : (
+      <VideoCard key={`video-${item.data.id}-${item.data.sharedAt}`} post={item.data} />
+    )
   return (
     <PullToRefresh onRefresh={refreshCurrentTab}>
       <SportHeroBanner sport="group" />
@@ -409,6 +421,18 @@ export default function GroupFeedPage() {
 
           {posts && posts.length > 0 && <WinnerOfTheWeek posts={posts} memberNames={memberNames} currentUserId={user.id} />}
 
+          {/* Winner of the Week first, then the latest slips - the actual bets are what people open the group for - and
+              only then the longer recap/leaderboard below, with the rest of the feed after it. */}
+          {posts && (
+            <SportChips
+              sports={[...new Set(posts.map((p) => p.sport).filter(Boolean))]}
+              value={feedSport}
+              onChange={setFeedSport}
+            />
+          )}
+
+          {latestFeed.length > 0 && <div className="bet-feed">{latestFeed.map(renderFeedItem)}</div>}
+
           {/* Empty groups skip this box (nothing to recap) - unless a themed contest is on offer, which is the
               moment the creator wants to start one, before any bets exist. */}
           {posts && (posts.length > 0 || (isCreator && upcomingTemplates().length > 0)) && (
@@ -455,27 +479,7 @@ export default function GroupFeedPage() {
             <GroupConsensusCard picks={computeGroupConsensus(posts ?? [])} currentUserId={user.id} />
           )}
 
-          {posts && (
-            <SportChips
-              sports={[...new Set(posts.map((p) => p.sport).filter(Boolean))]}
-              value={feedSport}
-              onChange={setFeedSport}
-            />
-          )}
-
-          {items && items.length > 0 && (
-            <div className="bet-feed">
-              {items
-                .filter((item) => feedSport === 'all' || (item.kind === 'bet' && item.data.sport === feedSport))
-                .map((item) =>
-                item.kind === 'bet' ? (
-                  <BetCard key={`bet-${item.data.id}`} post={item.data} memberNames={memberNames} memberAvatars={memberAvatars} onChanged={refresh} />
-                ) : (
-                  <VideoCard key={`video-${item.data.id}-${item.data.sharedAt}`} post={item.data} />
-                )
-              )}
-            </div>
-          )}
+          {restFeed.length > 0 && <div className="bet-feed">{restFeed.map(renderFeedItem)}</div>}
         </>
       )}
 

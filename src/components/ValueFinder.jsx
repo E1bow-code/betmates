@@ -9,7 +9,9 @@ import { DiamondIcon } from './icons/Icons.jsx'
 // what you want to bet on. Collapsible and self-hiding: renders nothing when
 // nothing clears the value threshold (see valueFinder.js / bestValue.js).
 export default function ValueFinder({ items, sportKey, format }) {
-  const [open, setOpen] = useState(true)
+  // Closed to begin with: opened, it pushed the fixtures (what most people came for) a full screen down. The header
+  // still shows how many edges there are, so it stays one tap away.
+  const [open, setOpen] = useState(false)
   const value = useMemo(() => findBoardValue(items, sportKey), [items, sportKey])
 
   if (!value.length) return null

@@ -151,6 +151,10 @@ export default function HomePage() {
         )}
       </div>
 
+      {entries && entries.length === 0 && (
+        <p className="home-composer-hint">Private to you until you choose to share it - your record builds up in the Tracker.</p>
+      )}
+
       <SettleNudge entries={entries} onChanged={loadEntries} />
 
       {/* One suggestion at a time, in priority order. Each of these hides itself when it has nothing to say,

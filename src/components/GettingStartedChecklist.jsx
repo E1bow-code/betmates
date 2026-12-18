@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useBetSlip } from '../context/BetSlipContext.jsx'
+import { useQuickAdd } from '../context/QuickAddContext.jsx'
 import * as dataStore from '../lib/dataStore.js'
 import { SHOW_PUBLIC } from '../lib/features.js'
 import { computeOnboardingSteps } from '../utils/onboardingSteps.js'
@@ -20,7 +20,7 @@ const NEW_LIMIT = 3
 // signals are two cheap best-effort reads gated behind the newness check so
 // established users never pay for them.
 export default function GettingStartedChecklist({ user, entries }) {
-  const { openSheet } = useBetSlip()
+  const quickAdd = useQuickAdd()
   const [dismissed, setDismissed] = useState(() => localStorage.getItem(DISMISSED_KEY) === '1')
   const [signals, setSignals] = useState(null)
 
@@ -77,7 +77,7 @@ export default function GettingStartedChecklist({ user, entries }) {
             </span>
             {!step.done &&
               (step.key === 'bet' ? (
-                <button type="button" className="btn btn-primary btn-small getting-started-cta" onClick={openSheet}>
+                <button type="button" className="btn btn-primary btn-small getting-started-cta" onClick={() => quickAdd?.openQuickAdd()}>
                   {step.cta}
                 </button>
               ) : (

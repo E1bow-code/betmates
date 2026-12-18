@@ -3864,6 +3864,7 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
 }
 .home-composer:hover, .home-composer:focus-visible { border-color: var(--accent-dim); outline: none; }
 .home-composer-placeholder { flex: 1; }
+.home-composer-hint { margin: calc(var(--space-4) * -1) 0 var(--space-12); padding: 0 var(--space-4); color: var(--text-dim); font-size: 0.8rem; }
 
 /* Record-a-tip entry point that used to live only on Social's Tips
    segment - Home's own feed interleaves tips now (PublicFeedView.jsx), so
