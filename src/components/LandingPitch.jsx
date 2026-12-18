@@ -35,6 +35,17 @@ export default function LandingPitch({ onGetStarted }) {
         good - by sport, by week, with the receipts. Odds comparison included.
       </p>
 
+      {/* Up here, not at the bottom: seeing a group with a crowned leader and the "Ouch" reactions is what makes people
+          get it, so the demo is the first thing on offer rather than something found after scrolling the pitch. */}
+      <div className="landing-cta-row">
+        <button className="btn btn-primary landing-cta" type="button" onClick={enterDemo}>
+          See a demo group
+        </button>
+        <button className="btn btn-secondary landing-cta" type="button" onClick={onGetStarted}>
+          Sign up free ↓
+        </button>
+      </div>
+
       <LandingPreview />
 
       <div className="landing-features">
@@ -63,7 +74,7 @@ export default function LandingPitch({ onGetStarted }) {
         Get started free ↓
       </button>
       <button className="btn btn-secondary landing-cta" type="button" onClick={enterDemo}>
-        Try it without an account
+        See a demo group
       </button>
     </div>
   )

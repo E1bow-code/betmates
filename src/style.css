@@ -1030,6 +1030,8 @@ body:has([role="dialog"]) .bet-slip-bar { display: none; }
 
 .landing-cta { width: 100%; max-width: 300px; }
 .landing-cta + .landing-cta { margin-top: var(--space-8); }
+.landing-cta-row { display: flex; flex-direction: column; align-items: center; gap: var(--space-8); margin: 0 0 28px; }
+.landing-cta-row .landing-cta + .landing-cta { margin-top: 0; }
 .auth-google { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-8); }
 .auth-google svg { flex: none; margin-right: var(--space-8); }
 .auth-or { margin: var(--space-12) 0 var(--space-12); text-align: center; font-size: var(--text-sm); color: var(--text-dim); }
@@ -5144,7 +5146,8 @@ a.btn,
   font-size: var(--text-base);
 }
 @media (min-width: 880px) {
-  .cookie-consent { bottom: 24px; }
+  /* Bottom-left, not centred: centred it sat on top of the sign-up form's Create account button and the demo link. */
+  .cookie-consent { bottom: 24px; left: 24px; transform: none; width: 360px; }
 }
 
 /* --- Agent HQ (admin control room) ------------------------------------------
