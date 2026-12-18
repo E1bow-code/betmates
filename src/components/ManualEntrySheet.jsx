@@ -292,6 +292,14 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
     setShowHand(!d.firstMeta || Boolean(d.event || d.market || d.selection))
     setResumeOffer(null)
   }
+  // Opened from "Scan a slip screenshot": the scan panel sits below the game list, so bring it into view (the sheet used to open
+  // at the top with the game picker and nothing saying where the scanning was).
+  useEffect(() => {
+    if (!startWithImport) return
+    const t = setTimeout(() => document.getElementById('import-slip-panel')?.scrollIntoView({ block: 'start' }), 150)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on open
+  }, [])
   // From Home's "Resume your unfinished slip": put it back without asking again.
   useEffect(() => {
     if (resumeOnOpen && resumeOffer) resumeDraft()

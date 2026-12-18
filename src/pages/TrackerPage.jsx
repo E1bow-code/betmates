@@ -31,6 +31,7 @@ import { trackerEntriesToCsv, downloadCsv } from '../lib/csvExport.js'
 import PullToRefresh from '../components/PullToRefresh.jsx'
 import ShareRecapButton from '../components/ShareRecapButton.jsx'
 import ChallengeMateButton from '../components/ChallengeMateButton.jsx'
+import { XIcon } from '../components/icons/Icons.jsx'
 import ShareBetButton from '../components/ShareBetButton.jsx'
 import ShareStreakButton from '../components/ShareStreakButton.jsx'
 import SpendPaceNote from '../components/SpendPaceNote.jsx'
@@ -87,6 +88,22 @@ export default function TrackerPage() {
   const { user } = useAuth()
   const { format } = useOddsFormat()
   const { showToast } = useToast()
+  // "Think a mate can do better?" can be put away for good (kept on this phone).
+  const [challengeCtaHidden, setChallengeCtaHidden] = useState(() => {
+    try {
+      return localStorage.getItem('betmates:challengeCtaHidden') === '1'
+    } catch {
+      return false
+    }
+  })
+  function hideChallengeCta() {
+    try {
+      localStorage.setItem('betmates:challengeCtaHidden', '1')
+    } catch {
+      /* ignore */
+    }
+    setChallengeCtaHidden(true)
+  }
   const [entries, setEntries] = useState(null)
   const [celebrate, setCelebrate] = useState(false)
   // Server-recorded closing lines for the outcomes these bets reference, keyed
@@ -386,7 +403,7 @@ export default function TrackerPage() {
       {/* Once there's a real record to flex (3+ decided bets), let the user dare
           a mate to beat it - a gauntlet card carrying their headline stat and a
           challenge deep-link (see ChallengeMateButton). */}
-      {stats.decidedCount >= 3 && (
+      {stats.decidedCount >= 3 && !challengeCtaHidden && (
         <div className="tracker-challenge-cta">
           <span className="hint">Think a mate can do better?</span>
           <ChallengeMateButton
@@ -399,6 +416,10 @@ export default function TrackerPage() {
                 : formatSignedGBP(stats.profit)
             }
           />
+          {/* A real way to put it away (it used to have none, and the crossed-swords icon on the button looked like one). */}
+          <button type="button" className="tracker-challenge-dismiss" onClick={hideChallengeCta} aria-label="Hide this">
+            <XIcon width={14} height={14} />
+          </button>
         </div>
       )}
 

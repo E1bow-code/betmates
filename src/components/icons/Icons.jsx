@@ -150,10 +150,18 @@ export function PeopleIcon(props) {
 
 // Crossed swords - head-to-head challenges.
 export function SwordsIcon(props) {
+  // Two crossed swords with guards and pommels (Lucide "swords", ISC licence). The old version was two plain crossing lines,
+  // which read as a close button.
   return (
     <svg {...base} {...props}>
-      <path d="M5 19 18 6M5 6l13 13" strokeWidth={2} />
-      <path d="M5 19l-1.5 1.5M18 6l1.5-1.5M5 6 3.5 4.5M18 19l1.5 1.5" strokeWidth={1.4} />
+      <path d="M14.5 17.5 3 6V3h3l11.5 11.5" />
+      <path d="M13 19l6-6" />
+      <path d="M16 16l4 4" />
+      <path d="M19 21l2-2" />
+      <path d="M14.5 6.5 18 3h3v3l-3.5 3.5" />
+      <path d="M5 14l4 4" />
+      <path d="M7 17l-3 3" />
+      <path d="M3 19l2 2" />
     </svg>
   )
 }

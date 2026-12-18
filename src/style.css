@@ -5711,3 +5711,7 @@ a.btn,
 @keyframes bet-card-flash { 0%, 35% { box-shadow: 0 0 0 3px var(--accent), 0 0 24px rgba(var(--accent-rgb), 0.45); } 100% { box-shadow: 0 0 0 0 transparent; } }
 @media (prefers-reduced-motion: reduce) { .bet-card--flash { animation: none; outline: 2px solid var(--accent); } }
 .scan-target { margin: 0 0 var(--space-8); }
+
+.tracker-challenge-cta { position: relative; padding-right: 48px; }
+.tracker-challenge-dismiss { position: absolute; top: 2px; right: 2px; background: none; border: none; color: var(--text-dim); padding: var(--space-6); min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; border-radius: var(--radius-pill); }
+.tracker-challenge-dismiss:active { filter: brightness(0.8); }
