@@ -539,6 +539,10 @@ function evaluateStatMarket(/** @type {any} */ leg, /** @type {any} */ game, /**
     return hits.length === 1 ? hits[0] : null
   }
 
+  // Two stat markets in one bet ("Over 4.5 corners & over 1.5 cards", "Each Team Corners & Cards Shown") are not the first
+  // one alone: reading just that part would settle the whole bet on half of it.
+  if ((/&|\band\b/.test(m) || /&/.test(selection)) && /corner|card|shot|foul|assist|save/.test(m + ' ' + selection.toLowerCase())) return 'undetermined'
+
   // ---- shots, fouls, assists, goalkeeper saves (need the match detail) -------------------------------------------
   const detail = evaluateDetailMarket(leg, game, stats)
   if (detail) return detail

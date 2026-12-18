@@ -88,13 +88,16 @@ test('covers the corners, shots, cards and goalscorer markets a bookmaker lists'
 
 test('every market builds a leg from a complete form', () => {
   for (const m of allMarkets) {
-    const res = buildFootballLeg({ market: m, fixture, fields: SAMPLE[m.kind], odds: 2.5 })
+    const fields = m.id === 'correct-score-combo' ? { text: '1-0, 2-0 or 2-1' } : SAMPLE[m.kind]
+    const res = buildFootballLeg({ market: m, fixture, fields, odds: 2.5 })
     assert.ok(res.leg, `${m.id}: ${res.error}`)
     assert.equal(res.leg.event, 'Spurs v Everton')
     assert.equal(res.leg.market, m.name)
     assert.equal(res.leg.odds, 2.5)
     assert.equal(res.leg.sport, 'football')
-    assert.equal(res.leg.eventId, 'f1')
+    assert.equal(res.leg.kickoff, fixture.kickoff)
+    // the listed-match id rides along only where the system can settle the market (see the honesty test at the bottom)
+    assert.equal(res.leg.eventId, m.autoSettles === false ? undefined : 'f1')
     assert.ok(res.leg.selection.length > 1)
   }
 })
@@ -219,4 +222,70 @@ test('everything else stays undetermined rather than being guessed', () => {
     const outcome = settle(id, f)
     assert.equal(outcome, 'undetermined', `${id} (${f.player ?? f.text ?? f.team ?? ''}) was settled as ${outcome}`)
   }
+})
+
+// ---- the list stays honest ----------------------------------------------------------------------------------------
+// Which markets carry the listed-match id decides who may settle a bet: with it, only the system can. So the flag
+// `autoSettles: false` must be on EXACTLY the markets the settler can't answer - a market missing the flag would leave a bet
+// nobody can settle, and one wrongly flagged would let its poster mark a bet the system could have checked. This runs every
+// market against a full real match (Arsenal 4-1 AFC Bournemouth) and compares.
+import { readFileSync } from 'node:fs'
+import { normalizeSummary } from '../lib/espnResults.js'
+const DETAIL = normalizeSummary(JSON.parse(readFileSync(new URL('../lib/fixtures/espn-summary-arsenal-bournemouth.json', import.meta.url), 'utf8')), '1')
+const FULL_GAME = {
+  source: 'espn',
+  id: '1',
+  homeTeam: 'Arsenal',
+  awayTeam: 'AFC Bournemouth',
+  scores: [{ name: 'Arsenal', score: 4 }, { name: 'AFC Bournemouth', score: 1 }],
+  stats: {
+    corners: { home: 5, away: 6 },
+    goals: [
+      { player: 'Martin Ødegaard', side: 'home', half: 1 }, { player: 'Bruno Guimarães', side: 'home', half: 1 }, { player: 'James Hill', side: 'away', half: 2 },
+      { player: 'Martin Ødegaard', side: 'home', half: 2 }, { player: 'Kai Havertz', side: 'home', half: 2 }
+    ],
+    cards: [{ player: 'Ryan Christie', side: 'away', red: false }],
+    teamStats: DETAIL.teamStats,
+    players: DETAIL.players
+  }
+}
+const REAL_FIXTURE = { id: 'espn-1', homeTeam: 'Arsenal', awayTeam: 'AFC Bournemouth', kickoff: '2026-12-13T14:00:00Z' }
+const REAL_SAMPLE = {
+  result3: { pick: 'Arsenal' }, result2: { pick: 'Arsenal' }, yesno: { pick: 'Yes' }, total: { side: 'Over', line: '1.5' },
+  teamTotal: { team: 'Arsenal', side: 'Over', line: '1.5' }, team: { team: 'Arsenal' }, handicap: { team: 'Arsenal', line: '-0.5' },
+  player: { player: 'Martin Ødegaard' }, playerLine: { player: 'Martin Ødegaard', atLeast: '1' }, score: { home: '4', away: '1' },
+  margin: { team: 'Arsenal', margin: '3 goals' }, text: { text: 'Arsenal & Over 2.5' }
+}
+
+test('autoSettles: false is on exactly the markets the settler cannot answer', () => {
+  const cannot = []
+  const flagged = []
+  for (const m of allMarkets) {
+    const fields = m.id === 'correct-score-combo' ? { text: '4-1, 3-1 or 2-1' } : REAL_SAMPLE[m.kind]
+    const res = buildFootballLeg({ market: m, fixture: REAL_FIXTURE, fields, odds: 2 })
+    assert.ok(res.leg, `${m.id}: ${res.error}`)
+    if (evaluateLeg(res.leg, [FULL_GAME]) === 'undetermined') cannot.push(m.id)
+    if (m.autoSettles === false) flagged.push(m.id)
+    // the leg carries the listed-match id only when the system can settle it
+    assert.equal(Boolean(res.leg.eventId), m.autoSettles !== false, `${m.id} eventId`)
+  }
+  assert.deepEqual(flagged.sort(), cannot.sort())
+})
+
+test('a typed combination the settler could not read is refused up front, not left stuck', () => {
+  const m = FOOTBALL_MARKETS_BY_ID['result-and-goals']
+  assert.match(buildSelection(m, teams, { text: 'Arsenal win and some goals' }).error, /result and the line/)
+  assert.equal(buildSelection(m, teams, { text: 'Arsenal & Over 2.5' }).selection, 'Arsenal & Over 2.5')
+  assert.equal(buildSelection(m, teams, { text: 'Under 3.5 & Draw' }).selection, 'Under 3.5 & Draw')
+  const c = FOOTBALL_MARKETS_BY_ID['correct-score-combo']
+  assert.match(buildSelection(c, teams, { text: '1-0' }).error, /at least two scores/)
+  assert.equal(buildSelection(c, teams, { text: '1-0, 2-0 or 2-1' }).selection, '1-0, 2-0 or 2-1')
+})
+
+test('two stat markets in one typed bet are never settled on just the first', () => {
+  const g = FULL_GAME
+  const run = (market, selection) => evaluateLeg({ sport: 'football', event: 'Arsenal v Bournemouth', market, selection, odds: 2 }, [g])
+  assert.equal(run('Corners & Cards', 'Over 4.5 corners & over 1.5 cards'), 'undetermined')
+  assert.equal(run('Each Team Corners & Cards Shown', 'Arsenal Over 2.5'), 'undetermined')
+  assert.equal(run('Total Match Corners', 'Over 9.5'), 'won') // a plain one still settles
 })

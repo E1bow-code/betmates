@@ -117,7 +117,10 @@ function ExtraMarketForm({ market, fixture, onAdd }) {
   return (
     <div className="extra-market-form">
       <p className="extra-market-note">
-        Not priced here - enter the line and the odds you were offered. We settle it for you when we can find the result; if not, you can mark it off yourself.
+        Not priced here - enter the line and the odds you were offered.{' '}
+        {market.autoSettles === false
+          ? "We can't check this one automatically yet, so you'll mark the result yourself - it will show as hand-marked and won't count on the leaderboard."
+          : "We check the result for you once the match is over."}
       </p>
       {has('pick') && (
         <label className="field">
