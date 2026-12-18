@@ -199,6 +199,9 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   const pickedFirst = Boolean(firstMeta) && firstMeta.event?.trim() === event.trim() && firstMeta.market === market && firstMeta.selection === selection
   const showFirstFields = showHand || scannedLegs.length > 0 || (Boolean(event || market || selection) && !pickedFirst)
   const typedExtras = extraLegs.some((l) => !l.picked)
+  // The typed first-leg boxes are showing (hand entry, or a scan that filled them): the picker steps aside. A scan split into
+  // separate bets keeps the picker, as before.
+  const handMode = showFirstFields && !bets
   // Is there anything in the form a scan would wipe? (see scanImage)
   const draftRef = useRef(false)
   draftRef.current = Boolean(event || market || selection || extraLegs.length || bets?.length || oddsInput || stake)
@@ -670,14 +673,23 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
         <div className="sheet-handle" />
         <h2 className="sheet-title">Log a bet</h2>
 
-        {(!showFirstFields || bets) && (
+        {/* How the game gets in: picked from the list, or typed. A switch rather than a small link, and it sits above the
+            Sport box so Sport stays on screen in both modes. */}
+        <div className="mode-switcher log-mode-switch" role="group" aria-label="How to enter the game">
+          <button type="button" className={!handMode ? 'mode-tab active' : 'mode-tab'} aria-pressed={!handMode} onClick={() => handMode && backToPicker()}>
+            Pick the game
+          </button>
+          <button type="button" className={handMode ? 'mode-tab active' : 'mode-tab'} aria-pressed={handMode} onClick={() => setShowHand(true)}>
+            Enter by hand
+          </button>
+        </div>
+        {!handMode && (
           <GamePicker
             title="Pick the game, then your selection"
             emptyHint="Nothing listed for that sport right now - use Enter by hand."
             onPick={fillFromPick}
             sport={sport}
             onSportChange={setSport}
-            handAction={{ label: 'Enter by hand', onClick: () => setShowHand(true) }}
           />
         )}
         {summaryLegs.length > 0 && (
@@ -702,12 +714,21 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
         {!bets && (showFirstFields || typedExtras) && (
           <div className="hand-legs">
             {showFirstFields && (
-              <div className="hand-legs-head">
-                <strong>{scanReview && !showHand ? 'What we read - check it' : 'Enter the bet by hand'}</strong>
-                <button type="button" className="link-button" onClick={backToPicker}>
-                  Pick from the list instead
-                </button>
-              </div>
+              <>
+                <div className="hand-legs-head">
+                  <strong>{scanReview && !showHand ? 'What we read - check it' : 'Enter the bet by hand'}</strong>
+                </div>
+                <label className="field">
+                  <span>Sport</span>
+                  <select value={sport} onChange={(e) => setSport(e.target.value)}>
+                    {SPORT_OPTIONS.map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </>
             )}
           {showFirstFields && (
             <>

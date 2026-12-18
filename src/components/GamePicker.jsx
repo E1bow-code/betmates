@@ -232,7 +232,7 @@ function ExtraMarketForm({ market, fixture, onAdd }) {
 // has to type a fixture by hand. It fetches the upcoming list for the chosen sport when it mounts, so mount it only
 // while it's wanted. `onPick` gets the finished leg ({event, market, selection, odds, bookmaker, sport, kickoff,
 // eventId, ...}); after a pick the Market choice resets so a second leg can be chosen from the same game.
-export default function GamePicker({ onPick, title = 'Pick a game', emptyHint = 'You can still enter the bet by hand.', initialSport = 'football', startEventId = '', sport: controlledSport, onSportChange, handAction = null }) {
+export default function GamePicker({ onPick, title = 'Pick a game', emptyHint = 'You can still enter the bet by hand.', initialSport = 'football', startEventId = '', sport: controlledSport, onSportChange }) {
   const { format } = useOddsFormat()
   const [pickerSport, setPickerSport] = useState(controlledSport ?? initialSport)
   // With a `sport` prop the parent owns the choice (Log a bet has ONE Sport selector, shared with the form below and set
@@ -359,14 +359,7 @@ export default function GamePicker({ onPick, title = 'Pick a game', emptyHint = 
         </select>
       </label>
       <div className="field">
-        <span className="picker-event-label">
-          Event
-          {handAction && (
-            <button type="button" className="link-button picker-hand-link" onClick={handAction.onClick}>
-              {handAction.label}
-            </button>
-          )}
-        </span>
+        <span>Event</span>
         {pickerLoading ? (
           <div className="picker-event-status">Loading…</div>
         ) : !pickerItems?.length ? (
