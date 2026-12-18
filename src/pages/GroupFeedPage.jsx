@@ -315,7 +315,10 @@ export default function GroupFeedPage() {
     }, "Couldn't share that - try again")
     if (!ok) return
     setShareStatus(result === 'copied' ? 'Link copied' : null)
-    if (result === 'copied') setTimeout(() => setShareStatus(null), 2000)
+    if (result === 'copied') {
+      showToast('Invite link copied - send it to your mates')
+      setTimeout(() => setShareStatus(null), 2000)
+    }
   }
 
   useEffect(() => {
@@ -409,19 +412,14 @@ export default function GroupFeedPage() {
               <Avatar name={group.name} photoUrl={group.avatarUrl} size={48} />
             ))}
           <h1>{group?.name ?? 'Group'}</h1>
-        </div>
-        {group && (
-          <div className="group-invite-tag">
-            <span>
-              Invite code<span className="group-invite-code">{group.inviteCode}</span>
-            </span>
-            {/* Always one tap away - this used to live only in the Members tab,
-                which nobody opens when they're trying to pull mates in. */}
-            <button className="btn btn-primary btn-small" type="button" onClick={handleShareInvite}>
+          {/* Always one tap away. The code itself is in the Members tab: opening the group should show what your mates
+              posted, not a code you only need once. */}
+          {group && (
+            <button className="btn btn-primary btn-small group-invite-btn" type="button" onClick={handleShareInvite}>
               Invite mates
             </button>
-          </div>
-        )}
+          )}
+        </div>
         <div className="mode-switcher">
           <button className={tab === 'feed' ? 'mode-tab active' : 'mode-tab'} onClick={() => setTab('feed')}>
             Feed
@@ -562,6 +560,12 @@ export default function GroupFeedPage() {
 
       {tab === 'members' && (
         <div>
+          {group && (
+            <p className="hint">
+              Invite code <span className="group-invite-code">{group.inviteCode}</span> - friends can type it in, or send the link with Invite
+              mates.
+            </p>
+          )}
           <div className="manage-list">
             {members.map((m) => (
               <div key={m.id} className="manage-list-row">

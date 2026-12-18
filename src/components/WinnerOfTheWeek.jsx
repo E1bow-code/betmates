@@ -20,10 +20,11 @@ export default function WinnerOfTheWeek({ posts, memberNames, currentUserId }) {
       </span>
       <span className="winner-week-main">
         <span className="winner-week-label">Winner of the week</span>
-        <span className="winner-week-name">{isYou ? 'You' : winner.name}</span>
-        <span className="winner-week-sub">
-          +£{winner.profit.toFixed(2)} on {winner.settledCount} {winner.settledCount === 1 ? 'bet' : 'bets'}
-          {winner.runnerUp ? ` · ${winner.runnerUp.name} is next` : ''}
+        <span className="winner-week-line">
+          <span className="winner-week-name">{isYou ? 'You' : winner.name}</span>
+          <span className="winner-week-sub">
+            +£{winner.profit.toFixed(2)} · {winner.settledCount} {winner.settledCount === 1 ? 'bet' : 'bets'}
+          </span>
         </span>
       </span>
       <ShareLeaderboardButton

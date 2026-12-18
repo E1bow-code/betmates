@@ -17,7 +17,7 @@ const FEATURES = [
   {
     Icon: SocialIcon,
     title: 'A leaderboard that settles it',
-    body: "Who's up this week, who's down, and a crown for the Winner of the Week. Results settle themselves, so there's nothing left to argue about."
+    body: "Who's up this week, who's down, and a crown for the Winner of the Week. We check football and UFC results for you; for anything we can't check, whoever posted the slip marks it off."
   },
   {
     Icon: TrackerIcon,

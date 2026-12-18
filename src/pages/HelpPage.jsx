@@ -57,10 +57,13 @@ export default function HelpPage() {
         <section>
           <h2>How does auto-settlement work?</h2>
           <p>
-            Once an event finishes, Slipmates checks the result and marks your bet Won, Lost, or Void automatically
-            - no need to do it yourself. This runs on a schedule in the background, and also instantly whenever you
-            open Tracker. A small number of markets (goalscorer props, boxing, some racing edge cases) can't be read
-            automatically and stay as "Mark result" for you to settle by hand.
+            Once an event finishes, Slipmates looks up the result and marks the bet Won, Lost, or Void. This runs on a
+            schedule in the background, and also whenever you open Tracker. It reads football (match result, goals,
+            both teams to score, corners, cards and goalscorers) and UFC (winner, method, distance) from live results,
+            plus other sports and horse-racing win bets when a result is published. It can't read everything:
+            shots, fouls, handicaps, winning margin, combined (bet builder) markets, boxing and anything very old stay
+            as "Mark result". Only the person who posted a slip can mark it, so for those it relies on them being
+            straight - Slipmates is a trust-based scoreboard between mates, not a bookmaker's record.
           </p>
         </section>
 
