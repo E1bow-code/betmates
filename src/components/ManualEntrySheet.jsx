@@ -209,6 +209,8 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   // The typed first-leg boxes are showing (hand entry, or a scan that filled them): the picker steps aside. A scan split into
   // separate bets keeps the picker, as before.
   const handMode = showFirstFields && !bets
+  // Typed in or scanned (no picked game behind it), so its result is marked by hand.
+  const handMarkedBet = Boolean(handMode || bets || typedExtras)
   // Is there anything in the form a scan would wipe? (see scanImage)
   draftRef.current = Boolean(event || market || selection || extraLegs.length || bets?.length || oddsInput || stake)
   const summaryLegs = [...(pickedFirst ? [{ event, market, selection }] : []), ...extraLegs.filter((l) => l.picked)]
@@ -1041,14 +1043,18 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
                   ))}
                 </select>
               </label>
-              {groupId === PUBLIC ? (
+              {/* A typed-in slip is marked by its poster, so on a public post the "counts on the public leaderboard" line would
+                  contradict the hand-marked line: say it once. */}
+              {groupId === PUBLIC && !handMarkedBet ? (
                 <p className="hint">Anyone on Slipmates can see this bet, and it counts on the public leaderboard for its sport. It can't be taken back once the game starts.</p>
               ) : null}
               {/* Said before posting, not when someone wonders why their win didn't count: a typed-in slip is marked by its
                   poster, and boards leave hand-marked results out unless the group opts in (src/utils/resultVerification.js). */}
-              {groupId && (handMode || bets || typedExtras) ? (
+              {groupId && handMarkedBet ? (
                 <p className="hint hand-marked-heads-up" role="note">
-                  Your mates can see this slip, but hand-marked results don't count on the board by default.
+                  {groupId === PUBLIC
+                    ? "Anyone on Slipmates can see this slip. Hand-marked results don't count on the public leaderboard."
+                    : "Your mates can see this slip, but hand-marked results don't count on the board by default."}
                 </p>
               ) : null}
               {groupId ? (
