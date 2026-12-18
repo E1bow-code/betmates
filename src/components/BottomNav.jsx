@@ -114,7 +114,9 @@ export default function BottomNav({ onAddClick }) {
           onClose={() => setShowChooser(false)}
           onLogBet={() => {
             setShowChooser(false)
-            onAddClick()
+            // Started inside a group: log it to that group. Anywhere else it opens private (see ManualEntrySheet).
+            const inGroup = pathname.match(/^\/groups\/([^/]+)/)?.[1]
+            onAddClick(inGroup && inGroup !== 'discover' ? inGroup : undefined)
           }}
           onPostPrediction={() => {
             setShowChooser(false)

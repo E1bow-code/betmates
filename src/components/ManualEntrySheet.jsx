@@ -35,7 +35,6 @@ const SPORT_OPTIONS = Object.entries(SPORT_LABEL).filter(([key]) => key !== 'mul
 // another's, so event/market/selection always stay free text for the user
 // to type from what they can see in the photo or the raw recognised text
 // shown below the scan control.
-const LAST_GROUP_KEY = 'betmates:lastLogGroup'
 // "Share with: Everyone" - a public post (no group; counts on the public Ranks board and is visible to
 // every signed-in user). Never a remembered default: going public is a deliberate choice, each time.
 const PUBLIC = 'public'
@@ -120,21 +119,12 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
       .then((list) => {
         if (cancelled) return
         setGroups(list)
-        let stored = null
-        try {
-          stored = localStorage.getItem(LAST_GROUP_KEY)
-        } catch {
-          /* private mode - no remembered choice */
-        }
-        // Private unless there's a clear reason to share. Order: where the sheet was opened from
-        // ('' = private, an id = that group) -> the user's last choice ('none' = private) -> their
-        // only group -> private. Never an arbitrary group: a bet shared by accident is shown to
-        // mates, notified, and (after kick-off) can't be taken back.
+        // Private unless the sheet was opened from inside a group (then that group). Nothing else preselects one - not the
+        // user's last choice, not "their only group": the + on Home used to open on "Post to group" for anyone in a single
+        // group, and the Share with box is far enough down a phone screen to miss. A bet shared by accident is shown to mates,
+        // notified, and (after kick-off) can't be taken back.
         let pick = ''
         if (preferredGroupId !== undefined) pick = list.some((g) => g.id === preferredGroupId) ? preferredGroupId : ''
-        else if (stored === 'none') pick = ''
-        else if (stored && list.some((g) => g.id === stored)) pick = stored
-        else if (list.length === 1) pick = list[0].id
         setGroupId(pick)
       })
       .catch(() => {})
@@ -144,18 +134,6 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
     // eslint-disable-next-line react-hooks/exhaustive-deps -- preferredGroupId is only read when the sheet opens (it's fixed for the life of the sheet)
   }, [userId])
 
-  // Remember where the user last chose to put a bet (a group id, or 'none' for private) so the global +
-  // button opens on it next time. Only from the global + sheet: the Tracker's button (always private)
-  // and an empty group's button (that group) are one-off entry points and shouldn't overwrite it.
-  function rememberChoice() {
-    if (preferredGroupId !== undefined) return
-    try {
-      localStorage.setItem(LAST_GROUP_KEY, groupId && groupId !== PUBLIC ? groupId : 'none')
-    } catch {
-      /* ignore */
-    }
-  }
-
   const destName = (dest) => (dest === PUBLIC ? 'the public leaderboard' : (groups.find((g) => g.id === dest)?.name ?? 'your group'))
 
   // Saves one bet: into the chosen group (feed + leaderboard) or, with no group, the private
@@ -163,7 +141,6 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   async function saveEntry({ sport, marketType, selections, stake, potentialReturn }, { notify = true } = {}) {
     if (!groupId) {
       await dataStore.addManualEntry({ userId, sport, marketType, selections, stake, potentialReturn })
-      rememberChoice()
       return null
     }
     if (groupId === PUBLIC) {
@@ -182,7 +159,6 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
         videoUrl: null,
         tag: null
       })
-      rememberChoice()
       return PUBLIC
     }
     await dataStore.createBetPost({
@@ -200,7 +176,6 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
       videoUrl: null,
       tag: null
     })
-    rememberChoice()
     if (!notify) return groupId
     const groupName = groups.find((g) => g.id === groupId)?.name ?? 'your group'
     const first = selections[0]
@@ -337,6 +312,20 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
     setStake('')
     setError(null)
     setScanEmptyGuess(false)
+  }
+
+  // "Enter by hand" is a switch: while the typed boxes are showing the picker is hidden (two Event sections at once read as
+  // a mistake), and this puts the picker back, clearing the first leg that was typed or scanned into those boxes.
+  function backToPicker() {
+    if ((event || market || selection) && !window.confirm('Clear what is typed here and pick the game from the list instead?')) return
+    setEvent('')
+    setMarket('')
+    setSelection('')
+    setFirstMeta(null)
+    setShowHand(false)
+    setScannedLegs([])
+    setLegsNote(null)
+    setFoldShort(null)
   }
 
   async function scanImage(fileOrFiles) {
@@ -681,14 +670,16 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
         <div className="sheet-handle" />
         <h2 className="sheet-title">Log a bet</h2>
 
-        <GamePicker
-          title="Pick the game, then your selection"
-          emptyHint="Nothing listed for that sport right now - use Enter by hand."
-          onPick={fillFromPick}
-          sport={sport}
-          onSportChange={setSport}
-          handAction={showFirstFields ? null : { label: 'Enter by hand', onClick: () => setShowHand(true) }}
-        />
+        {(!showFirstFields || bets) && (
+          <GamePicker
+            title="Pick the game, then your selection"
+            emptyHint="Nothing listed for that sport right now - use Enter by hand."
+            onPick={fillFromPick}
+            sport={sport}
+            onSportChange={setSport}
+            handAction={{ label: 'Enter by hand', onClick: () => setShowHand(true) }}
+          />
+        )}
         {summaryLegs.length > 0 && (
           <div className="picked-legs">
             <p className="picked-legs-title">{summaryLegs.length > 1 ? `Your bet - ${summaryLegs.length} selections` : 'Your bet'}</p>
@@ -710,6 +701,14 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
         )}
         {!bets && (showFirstFields || typedExtras) && (
           <div className="hand-legs">
+            {showFirstFields && (
+              <div className="hand-legs-head">
+                <strong>{scanReview && !showHand ? 'What we read - check it' : 'Enter the bet by hand'}</strong>
+                <button type="button" className="link-button" onClick={backToPicker}>
+                  Pick from the list instead
+                </button>
+              </div>
+            )}
           {showFirstFields && (
             <>
               <label className="field">
