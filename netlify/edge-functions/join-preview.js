@@ -27,9 +27,13 @@ export default async (request, context) => {
     const key = Netlify.env.get('SUPABASE_SERVICE_ROLE_KEY')
     if (!base || !key) return
 
-    const lookup = await fetch(`${base}/rest/v1/groups?select=name,member_count,avatar_url&invite_code=ilike.${code}&limit=1`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}` }
-    })
+    const find = (select) =>
+      fetch(`${base}/rest/v1/groups?select=${select}&invite_code=ilike.${code}&limit=1`, {
+        headers: { apikey: key, Authorization: `Bearer ${key}` }
+      })
+    // The host's first name is a nice-to-have: if that join ever fails, the plain lookup still greets by group.
+    let lookup = await find('name,member_count,avatar_url,owner:profiles!created_by(display_name)')
+    if (!lookup.ok) lookup = await find('name,member_count,avatar_url')
     if (!lookup.ok) return
     const [group] = await lookup.json()
     if (!group?.name) {
@@ -49,7 +53,7 @@ export default async (request, context) => {
     if (bot) html = injectMeta(html, previewMeta({ name: group.name, memberCount: group.member_count, avatarUrl: group.avatar_url }), `${url.origin}${url.pathname}`)
     // ...and everyone (people included) gets the group's name and size as data, so the sign-up page can say
     // "You're invited to Sunday League" instead of the generic homepage.
-    const out = injectInvite(html, { code, name: group.name, memberCount: group.member_count, avatarUrl: group.avatar_url })
+    const out = injectInvite(html, { code, name: group.name, memberCount: group.member_count, avatarUrl: group.avatar_url, host: group.owner?.display_name })
 
     const headers = new Headers(page.headers)
     headers.delete('content-length') // body changed size

@@ -58,8 +58,17 @@ function setMeta(html, attr, key, value) {
 // What the sign-up page needs to greet an invited friend by name: the group's name and size plus the
 // invite code (so the page can check it's the same one that was stashed). Carried in a plain <meta>
 // tag, which is data - never executed - so it needs no CSP change.
-export function inviteMetaTag({ code, name, memberCount, avatarUrl }) {
-  const data = { code: String(code), name: String(name ?? '').trim().slice(0, 60), memberCount: Number(memberCount) || 0, avatarUrl: safeLogoUrl(avatarUrl) }
+// First name only of whoever started the group ("host"): enough to say "Sam started this", nothing more.
+export function firstNameOnly(displayName) {
+  const first = String(displayName ?? '').trim().split(/\s+/)[0] ?? ''
+  return first.slice(0, 24)
+}
+
+// Left out entirely when there's no name, so older pages and tests keep their exact shape.
+const hostField = (h) => (firstNameOnly(h) ? { host: firstNameOnly(h) } : {})
+
+export function inviteMetaTag({ code, name, memberCount, avatarUrl, host }) {
+  const data = { code: String(code), name: String(name ?? '').trim().slice(0, 60), memberCount: Number(memberCount) || 0, avatarUrl: safeLogoUrl(avatarUrl), ...hostField(host) }
   return `<meta name="slipmates-invite" content="${escapeHtml(JSON.stringify(data))}" />`
 }
 
@@ -73,7 +82,7 @@ export function parseInvite(content) {
   try {
     const data = JSON.parse(content)
     if (!data || typeof data.code !== 'string' || typeof data.name !== 'string' || !data.name) return null
-    return { code: data.code, name: data.name.slice(0, 60), memberCount: Math.max(0, Number(data.memberCount) || 0), avatarUrl: safeLogoUrl(data.avatarUrl) }
+    return { code: data.code, name: data.name.slice(0, 60), memberCount: Math.max(0, Number(data.memberCount) || 0), avatarUrl: safeLogoUrl(data.avatarUrl), ...hostField(data.host) }
   } catch {
     return null
   }

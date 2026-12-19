@@ -61,22 +61,30 @@ export default function CopyBetButton({ post, userId, copyCount = 0, onCopied })
     // The button label already flips to "Copied!" for a couple of seconds,
     // but that's silent about the tab that may have just opened behind it -
     // this toast is what actually tells the user where their bet slip went.
-    showToast(isBetslipLink ? `Copied - opened your slip in ${bookmaker}` : link ? `Copied - opening ${bookmaker}` : 'Copied to your clipboard')
+    showToast(isBetslipLink ? `Copied - opened your slip in ${bookmaker}` : link ? `Copied - opening ${bookmaker}'s page. Add the pick there yourself.` : 'Copied to your clipboard')
   }
 
+  // Only Sky Bet hands over a pre-filled slip; everyone else's link is their match/home page. Say which,
+  // so nobody expects the pick to be waiting in the slip when it isn't.
+  const hint = !link ? '' : isBetslipLink ? `Opens your slip in ${bookmaker}` : `Opens ${bookmaker}'s page - pick is copied, add it there`
+
   return (
-    <div className="copy-bet-row">
-      <button
-        className="btn btn-secondary btn-small"
-        onClick={handleCopy}
-        aria-label={
-          copied
-            ? 'Copied to clipboard'
-            : `Copy bet${link ? ` and open ${bookmaker}` : ''}${copyCount > 0 ? ` · copied ${copyCount} time${copyCount === 1 ? '' : 's'}` : ''}`
-        }
-      >
-        {copied ? 'Copied!' : copyCount > 0 ? `Copy Bet · ${copyCount}` : 'Copy Bet'}
-      </button>
-    </div>
+    <>
+      <div className="copy-bet-row">
+        <button
+          className="btn btn-secondary btn-small"
+          onClick={handleCopy}
+          aria-label={
+            copied
+              ? 'Copied to clipboard'
+              : `Copy bet${link ? ` and open ${bookmaker}${isBetslipLink ? ' slip' : ' page'}` : ''}${copyCount > 0 ? ` · copied ${copyCount} time${copyCount === 1 ? '' : 's'}` : ''}`
+          }
+        >
+          {copied ? 'Copied!' : copyCount > 0 ? `Copy Bet · ${copyCount}` : 'Copy Bet'}
+        </button>
+      </div>
+      {/* Its own line under the action row (full width, last in the flex row) so it never squeezes the buttons. */}
+      {hint && <span className="copy-bet-hint">{hint}</span>}
+    </>
   )
 }

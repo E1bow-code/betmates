@@ -13,6 +13,7 @@ export default function InviteBanner({ invite }) {
         <Avatar name={invite.name} photoUrl={invite.avatarUrl} size={40} />
         {invite.name}
       </strong>
+      {invite.host && <span className="invite-banner-host">{invite.host} started this group</span>}
       <span className="invite-banner-sub">
         {others > 1 ? `${others} mates are already in.` : others === 1 ? '1 mate is already in.' : 'Be the first one in.'} Sign up to join - it
         takes a minute.

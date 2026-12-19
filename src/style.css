@@ -5715,3 +5715,6 @@ a.btn,
 .tracker-challenge-cta { position: relative; padding-right: 48px; }
 .tracker-challenge-dismiss { position: absolute; top: 2px; right: 2px; background: none; border: none; color: var(--text-dim); padding: var(--space-6); min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; border-radius: var(--radius-pill); }
 .tracker-challenge-dismiss:active { filter: brightness(0.8); }
+.invite-banner-host { font-size: var(--text-sm); color: var(--text); font-weight: 600; }
+/* Under the bet card's action row: says where Copy Bet really opens (only Sky Bet pre-fills a slip). */
+.copy-bet-hint { order: 10; flex: 0 0 100%; font-size: var(--text-xs); color: var(--text-dim); line-height: 1.3; }

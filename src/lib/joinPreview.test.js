@@ -97,3 +97,13 @@ test('the invite data carries a safe logo through to the sign-up page', () => {
   assert.equal(parseInvite(content).avatarUrl, LOGO)
   assert.equal(parseInvite(JSON.stringify({ code: 'A', name: 'N', avatarUrl: 'javascript:alert(1)' })).avatarUrl, null)
 })
+
+test('invite data carries only the first name of whoever started the group', async () => {
+  const { inviteMetaTag, parseInvite, firstNameOnly } = await import('./joinPreview.js')
+  assert.equal(firstNameOnly('  Sam   Taylor-Jones '), 'Sam')
+  assert.equal(firstNameOnly(null), '')
+  const tag = inviteMetaTag({ code: 'ABC123', name: 'Sunday League', memberCount: 4, host: 'Sam Taylor-Jones' })
+  const content = tag.match(/content="([^"]*)"/)[1].replace(/&quot;/g, '"')
+  assert.equal(parseInvite(content).host, 'Sam')
+  assert.equal('host' in parseInvite(JSON.stringify({ code: 'A', name: 'B' })), false)
+})
