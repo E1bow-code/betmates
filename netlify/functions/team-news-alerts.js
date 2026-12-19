@@ -116,9 +116,8 @@ export default async (req) => {
 }
 
 export const config = {
-  // PRE-LAUNCH: dialled down from '*/30 * * * *' to once daily to cut Netlify
-  // invocations while there are no real users following teams/players yet.
-  // Restore '*/30 * * * *' at launch. (See the header note - matches on
+  // Restored to '*/30 * * * *' for the Festive Cup (25 Dec 2026). To cut Netlify
+  // invocations again, '0 8 * * *' works: (See the header note - matches on
   // pubDate > watermark, so a slower cadence just widens each run's window.)
-  schedule: '0 8 * * *'
+  schedule: '*/30 * * * *'
 }

@@ -143,17 +143,10 @@ default and restorable with one switch each (see `src/lib/features.js`,
 
 Netlify cron, configured per-file via `export const config = { schedule }`:
 
-> **Cost note:** `auto-settle` now runs **every 3 hours** (the core loop needs it; it only checks bets whose games should be over - `settleWindow.js`).
-> The other four functions the table below lists as
-> `*/30 * * * *` (alert-checks, streak-reminders,
-> team-news-alerts, odds-snapshot) are currently dialled down
-> to **once daily** to cut Netlify usage credits while there are no real
-> users — every one of them has essentially nothing to do without users, and
-> test bets still settle via `settlement.js` on Tracker load. Each file's
-> `config` block carries the restore instruction; **bump them back to
-> `*/30` (or `*/15` for alert-checks if kickoff-reminder timing needs it) at
-> launch.** streak-reminders is pinned to `0 19 * * *` so its 19:00-UTC daily
-> nudge still fires. The table below shows the intended (at-launch) cadence.
+> **Cost note:** `auto-settle` runs **every 3 hours** (it only checks bets whose games should be over - `settleWindow.js`).
+> `alert-checks`, `streak-reminders`, `team-news-alerts` and `odds-snapshot` were dialled down to once daily
+> pre-launch to save Netlify credits and were **restored to `*/30 * * * *` on 25 Dec 2026** for the Festive Cup.
+> Each file's `config` block says how to dial it back if credits run short.
 
 | Function | Schedule | Does |
 |---|---|---|

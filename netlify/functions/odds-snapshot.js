@@ -269,8 +269,7 @@ export const config = {
   // Normally every 30 min: a fixture's price gets sampled repeatedly as kickoff
   // nears, and the last sample at or before kickoff is its closing line. Only
   // fixtures with an open bet, or a follow, are ever fetched.
-  // PRE-LAUNCH: dialled down to once daily to cut Netlify invocations while
-  // there are no real users (CLV sampling is coarse until then). Restore
-  // '*/30 * * * *' at launch - fine-grained closing lines need the fast cadence.
-  schedule: '0 5 * * *'
+  // Restored to every 30 min for the Festive Cup (25 Dec 2026). Dial back to
+  // '0 5 * * *' to cut Netlify invocations - CLV sampling is then coarse.
+  schedule: '*/30 * * * *'
 }

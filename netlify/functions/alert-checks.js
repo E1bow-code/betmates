@@ -598,11 +598,9 @@ export default async (req) => {
 }
 
 export const config = {
-  // PRE-LAUNCH: dialled down to once daily to cut Netlify invocations while
-  // there's no real traffic. This one bundles kickoff reminders, odds alerts,
-  // followed-fixture results and the spend/trial/renewal nudges - all of which
-  // have essentially nobody to serve pre-launch. At launch restore a frequent
-  // cadence ('*/30 * * * *', or '*/15' if the pre-kickoff timing needs it):
-  // kickoff reminders in particular have to fire close to kickoff to be useful.
-  schedule: '0 7 * * *'
+  // Restored to every 30 min for the Festive Cup (25 Dec 2026): kickoff reminders
+  // have to fire close to kickoff to be useful. Dial back to once daily
+  // ('0 7 * * *') if Netlify credits run short and there's little traffic;
+  // '*/15' if the pre-kickoff timing needs to be tighter.
+  schedule: '*/30 * * * *'
 }
