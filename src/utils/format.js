@@ -1,25 +1,25 @@
 // Render a GBP amount for display: always 2dp, matching how money is stored
 // (rounded to 2dp at store time). Returns '' for a null/undefined/non-numeric
 // value, so a caller that already guards truthiness stays safe and nothing ever
-// renders "£NaN". Deliberately NO thousands separators: this mirrors the plain
-// `£${Number(x).toFixed(2)}` it replaces across the UI, so adopting it is a pure
-// consolidation with no change to what users see.
+// renders "£NaN". Deliberately NO thousands separators. Negatives put the minus
+// before the pound sign (-£5.00), matching UK sterling convention and the
+// landing-page example board.
 export function formatGBP(value) {
   if (value == null || value === '') return '' // no value (null/undefined/empty) -> render nothing, NOT £0.00
   const n = Number(value)
   if (!Number.isFinite(n)) return ''
-  return `£${n.toFixed(2)}`
+  const abs = Math.abs(n).toFixed(2)
+  return n < 0 ? `-£${abs}` : `£${abs}`
 }
 
-// Same, but for a signed figure (profit/P&L), preserving the app's existing
-// convention exactly: a non-negative value gets a leading '+' (so +£5.00 and
-// +£0.00), a negative value keeps the minus that toFixed already renders after
-// the £ (£-5.00) - i.e. identical output to `${n >= 0 ? '+' : ''}£${n.toFixed(2)}`.
+// Same, but for a signed figure (profit/P&L): a non-negative value gets a
+// leading '+' (so +£5.00 and +£0.00), a negative value is -£5.00.
 export function formatSignedGBP(value) {
   if (value == null || value === '') return ''
   const n = Number(value)
   if (!Number.isFinite(n)) return ''
-  return `${n >= 0 ? '+' : ''}£${n.toFixed(2)}`
+  if (n < 0) return `-£${Math.abs(n).toFixed(2)}`
+  return `+£${n.toFixed(2)}`
 }
 
 export function formatKickoff(iso) {

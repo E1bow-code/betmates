@@ -287,7 +287,7 @@ export default function GroupFeedPage() {
 
   function handleExportSubscribers() {
     const date = new Date().toISOString().slice(0, 10)
-    downloadCsv(`betmates-${group.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-subscribers-${date}.csv`, groupSubscribersToCsv(subscribers))
+    downloadCsv(`slipmates-${group.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-subscribers-${date}.csv`, groupSubscribersToCsv(subscribers))
   }
 
   async function handleSavePrice(e) {

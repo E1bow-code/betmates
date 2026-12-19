@@ -88,9 +88,7 @@ test('formatDateTime returns a non-empty string', () => {
 })
 
 // ---- formatGBP / formatSignedGBP (money display) ----
-// These must reproduce the exact strings the inline `£${Number(x).toFixed(2)}`
-// and `${x >= 0 ? '+' : ''}£${x.toFixed(2)}` sites produced, so adoption is a
-// no-op for what users see.
+// 2dp, no thousands separators. Negatives are -£X.XX (minus before the pound).
 
 test('formatGBP renders 2dp with a £ sign', () => {
   assert.equal(formatGBP(5), '£5.00')
@@ -98,6 +96,8 @@ test('formatGBP renders 2dp with a £ sign', () => {
   assert.equal(formatGBP(1234.5), '£1234.50') // no thousands separator, by design
   assert.equal(formatGBP('10'), '£10.00') // string numerics coerce, as Number(x) did
   assert.equal(formatGBP(0), '£0.00') // a real zero still renders (only null/undefined are blank)
+  assert.equal(formatGBP(-2), '-£2.00')
+  assert.equal(formatGBP(-0.5), '-£0.50')
 })
 
 test('formatGBP returns empty string for a null/undefined/non-numeric value', () => {
@@ -107,11 +107,12 @@ test('formatGBP returns empty string for a null/undefined/non-numeric value', ()
   assert.equal(formatGBP('abc'), '')
 })
 
-test('formatSignedGBP keeps the app sign convention (+ on >= 0, minus after £)', () => {
+test('formatSignedGBP keeps + on >= 0 and puts the minus before £ on negatives', () => {
   assert.equal(formatSignedGBP(5), '+£5.00')
   assert.equal(formatSignedGBP(0), '+£0.00')
-  assert.equal(formatSignedGBP(-5), '£-5.00') // matches `${n>=0?'+':''}£${n.toFixed(2)}`
-  assert.equal(formatSignedGBP(-0.5), '£-0.50')
+  assert.equal(formatSignedGBP(-5), '-£5.00')
+  assert.equal(formatSignedGBP(-0.5), '-£0.50')
+  assert.equal(formatSignedGBP(-23.4), '-£23.40')
 })
 
 test('formatSignedGBP returns empty string for a non-numeric value', () => {
@@ -120,11 +121,13 @@ test('formatSignedGBP returns empty string for a non-numeric value', () => {
   assert.equal(formatSignedGBP(NaN), '')
 })
 
-// The equivalence that makes the refactor safe: helper output == the old inline
-// expression for a spread of values.
-test('formatGBP/formatSignedGBP match the inline expressions they replaced', () => {
-  for (const v of [0, 0.5, 2.5, 5, 10, 12.34, 1000, -0.5, -5, -12.34]) {
+test('formatGBP/formatSignedGBP stay 2dp for a spread of values, including negatives', () => {
+  for (const v of [0, 0.5, 2.5, 5, 10, 12.34, 1000]) {
     assert.equal(formatGBP(v), `£${Number(v).toFixed(2)}`)
-    assert.equal(formatSignedGBP(v), `${v >= 0 ? '+' : ''}£${v.toFixed(2)}`)
+    assert.equal(formatSignedGBP(v), `+£${v.toFixed(2)}`)
+  }
+  for (const v of [-0.5, -5, -12.34, -23.4]) {
+    assert.equal(formatGBP(v), `-£${Math.abs(v).toFixed(2)}`)
+    assert.equal(formatSignedGBP(v), `-£${Math.abs(v).toFixed(2)}`)
   }
 })

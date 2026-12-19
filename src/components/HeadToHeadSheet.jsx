@@ -7,6 +7,7 @@ import { useDelayedClose } from '../lib/useDelayedClose.js'
 import UserLink from './UserLink.jsx'
 import ChallengeSection from './ChallengeSection.jsx'
 import { backdropDismissProps } from '../lib/sheetDismiss.js'
+import { formatSignedGBP } from '../utils/format.js'
 
 // Compares two people using only bets both of them could actually see -
 // their shared groups' posts plus the public feed - not either person's
@@ -76,7 +77,7 @@ function H2HStats({ stats }) {
   return (
     <>
       <div className={`h2h-stat ${stats.profit >= 0 ? 'tone-good' : 'tone-bad'}`}>
-        {stats.profit >= 0 ? '+' : ''}£{stats.profit.toFixed(2)}
+        {formatSignedGBP(stats.profit)}
       </div>
       <div className="h2h-stat-label">P&L</div>
       <div className="h2h-meta">{stats.winRate === null ? '-' : `${stats.winRate}% win rate`}</div>

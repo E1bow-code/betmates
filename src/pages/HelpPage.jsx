@@ -8,7 +8,7 @@ export default function HelpPage() {
   const { user } = useAuth()
 
   return (
-    <div>
+    <div className="legal-page">
       <div className="topbar">
         <Link to={user ? '/account' : '/'} className="back">
           &larr; Back
@@ -105,8 +105,11 @@ export default function HelpPage() {
           <p>
             Most of the rest is covered in{' '}
             <Link to="/legal">Terms, Privacy &amp; Responsible Gambling</Link>. If gambling itself has stopped
-            being fun, BeGambleAware.org and the National Gambling Helpline (0808 8020 133) are there to help,
-            not just Slipmates.
+            being fun,{' '}
+            <a href="https://www.begambleaware.org" target="_blank" rel="noreferrer">
+              BeGambleAware.org
+            </a>{' '}
+            and the National Gambling Helpline (0808 8020 133) are there to help, not just Slipmates.
           </p>
         </section>
       </div>

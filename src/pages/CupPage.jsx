@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import * as dataStore from '../lib/dataStore.js'
 import { isSupabaseConfigured } from '../lib/supabaseClient.js'
+import { exitDemo } from '../lib/demoMode.js'
 import { CUPS, MIN_SETTLED_FOR_BOARD, MAX_ENTRIES_PER_CUP, computeCupBoard, pickPoints } from '../lib/cup.js'
 import { formatWindow } from '../lib/eventTemplates.js'
 import { formatRelativeTime } from '../utils/format.js'
@@ -97,7 +98,14 @@ export default function CupPage() {
         </div>
       )}
 
-      {!isSupabaseConfigured && <div className="error">The Cup is checked on our server, so it needs a real Slipmates account (not demo mode).</div>}
+      {!isSupabaseConfigured && (
+        <div className="account-section">
+          <div className="error">The Cup is checked on our server, so it needs a real Slipmates account (not demo mode).</div>
+          <button type="button" className="btn btn-primary" onClick={exitDemo}>
+            Create free account
+          </button>
+        </div>
+      )}
 
       {isSupabaseConfigured && !ended && (
         <div className="account-section">
@@ -129,7 +137,11 @@ export default function CupPage() {
         {error && <div className="error">Couldn't load the board: {error}</div>}
         {!error && data === null && <div className="loading">Loading…</div>}
         {data && !board.length && (
-          <EmptyState icon={<TrophyIcon width={26} height={26} />} title="No picks yet" subtitle="Be the first on the board once the cup starts." />
+          <EmptyState
+            icon={<TrophyIcon width={26} height={26} />}
+            title="No picks yet"
+            subtitle={isSupabaseConfigured ? 'Be the first on the board once the cup starts.' : 'Create a free account to enter once the cup starts.'}
+          />
         )}
         {board.length > 0 && (
           <div className="leaderboard-list">

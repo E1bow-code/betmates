@@ -12,6 +12,7 @@ import { useAsyncAction } from '../lib/useAsyncAction.js'
 import { isSupabaseConfigured } from '../lib/supabaseClient.js'
 import { buildLocalProfile } from '../lib/localPublicProfile.js'
 import { TargetIcon, BadgeCheckIcon, CrownIcon } from '../components/icons/Icons.jsx'
+import { formatSignedGBP, formatGBP } from '../utils/format.js'
 
 const TIPSTER_BADGE_ICON = { sharp: TargetIcon, reliable: BadgeCheckIcon }
 
@@ -195,7 +196,7 @@ export default function PublicProfilePage() {
           <div className="stat-tiles profile-stat-tiles">
             <StatTile
               label="P&L"
-              value={`${data.stats.profit >= 0 ? '+' : ''}£${data.stats.profit.toFixed(2)}`}
+              value={formatSignedGBP(data.stats.profit)}
               tone={data.stats.profit >= 0 ? 'good' : 'bad'}
             />
             <StatTile
@@ -205,7 +206,7 @@ export default function PublicProfilePage() {
             />
             <StatTile label="Win rate" value={data.stats.winRate === null ? '-' : `${data.stats.winRate}%`} />
             <StatTile label="Picks" value={data.stats.settledCount} />
-            <StatTile label="Staked" value={`£${data.stats.staked.toFixed(2)}`} />
+            <StatTile label="Staked" value={formatGBP(data.stats.staked)} />
           </div>
 
           {data.recent.length > 0 && (

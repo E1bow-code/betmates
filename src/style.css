@@ -29,6 +29,8 @@
   --border: #2a3a5c; /* lifted, cooled slightly toward the navy accent for crisp edges on cards/lists */
   --text: #f2f4f8;
   --text-dim: #93a0b8;
+  /* Landing secondary copy sits on a photo+scrim, where --text-dim fails AA. */
+  --landing-copy: #d5dbe6;
   --accent: #f0b93a; /* clean azure - the brand color in dark mode, a brighter sibling of the light theme's navy; prices/CTAs/chrome */
   --accent-rgb: 240, 185, 58;
   --accent-dim: #c9982b;
@@ -142,6 +144,7 @@
   --border: #d8dfeb;
   --text: #121a2b;
   --text-dim: #5d6678;
+  --landing-copy: #3a4354;
   --accent: #16315c; /* deep confident navy - the light-theme brand color (see comment above), prices/CTAs/chrome */
   --accent-rgb: 22, 49, 92;
   --accent-dim: #0f2444;
@@ -979,7 +982,10 @@ body:has([role="dialog"]) .bet-slip-bar { display: none; }
 }
 
 .landing-pitch-title { font-size: 1.7rem; margin: 0 0 var(--space-12); text-wrap: balance; }
-.landing-pitch-lead { color: var(--text-dim); font-size: var(--text-lg); line-height: 1.6; margin: 0 0 28px; }
+/* Secondary landing copy sits on the photo+scrim, not solid navy. --text-dim
+   (#93a0b8) drops to ~2.6:1 over a bright patch of photo at the 0.7 scrim;
+   this lighter grey clears WCAG AA (~4.9:1) on that same worst case. */
+.landing-pitch-lead { color: var(--landing-copy); font-size: var(--text-lg); line-height: 1.6; margin: 0 0 28px; }
 
 .landing-features {
   display: flex;
@@ -1012,14 +1018,14 @@ body:has([role="dialog"]) .bet-slip-bar { display: none; }
   background: linear-gradient(180deg, var(--surface-2) 0%, var(--surface) 100%);
 }
 .landing-feature-title { font-weight: 600; margin-bottom: var(--space-2); padding-top: var(--space-6); }
-.landing-feature-body { color: var(--text-dim); font-size: 0.88rem; line-height: 1.5; margin: 0; }
+.landing-feature-body { color: var(--landing-copy); font-size: 0.88rem; line-height: 1.5; margin: 0; }
 
 .landing-trust {
   display: flex;
   align-items: flex-start;
   gap: var(--space-10);
   text-align: left;
-  color: var(--text-dim);
+  color: var(--landing-copy);
   font-size: var(--text-base);
   line-height: 1.5;
   background: color-mix(in srgb, var(--accent) 12%, transparent);
@@ -1037,9 +1043,26 @@ body:has([role="dialog"]) .bet-slip-bar { display: none; }
 .auth-google { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-8); }
 .auth-google svg { flex: none; margin-right: var(--space-8); }
 .auth-or { margin: var(--space-12) 0 var(--space-12); text-align: center; font-size: var(--text-sm); color: var(--text-dim); }
-/* Demo mode ("Try it without an account"): a sticky strip above the app. */
-.demo-banner { position: sticky; top: 0; z-index: 70; display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); padding: var(--space-6) var(--space-12); background: var(--surface-2); border-bottom: 1px solid var(--border); font-size: var(--text-sm); color: var(--text); }
+/* Demo mode ("Try it without an account"): a fixed strip so "Create free
+   account" stays on screen while the sample feed scrolls. The spacer keeps
+   page content from sitting underneath the bar. */
+.demo-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 70; display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); padding: calc(var(--space-6) + env(safe-area-inset-top, 0px)) var(--space-12) var(--space-6); background: var(--surface-2); border-bottom: 1px solid var(--border); font-size: var(--text-sm); color: var(--text); }
 .demo-banner .btn { flex: none; }
+.demo-banner-spacer { height: calc(44px + env(safe-area-inset-top, 0px)); }
+/* Keep the sticky app header and desktop sidebars from sliding under the fixed demo CTA. */
+body:has(.demo-banner) .app-header { top: calc(44px + env(safe-area-inset-top, 0px)); }
+@media (min-width: 880px) {
+  body:has(.demo-banner) .sidebar-nav {
+    top: calc(44px + env(safe-area-inset-top, 0px));
+    height: calc(100vh - 44px - env(safe-area-inset-top, 0px));
+  }
+}
+@media (min-width: 1280px) {
+  body:has(.demo-banner) .news-sidebar {
+    top: calc(44px + env(safe-area-inset-top, 0px));
+    height: calc(100vh - 44px - env(safe-area-inset-top, 0px));
+  }
+}
 
 /* LandingPreview.jsx - a static, clearly-tagged "Example" group board on the
    signed-out landing so a visitor sees the product before the email ask. The
@@ -1154,6 +1177,7 @@ body:has([role="dialog"]) .bet-slip-bar { display: none; }
 
 /* Forms & fields */
 .field { display: flex; flex-direction: column; gap: var(--space-4); font-size: var(--text-base); color: var(--text-dim); }
+.field-help { font-size: var(--text-sm); color: var(--text-dim); line-height: 1.4; }
 /* Two short fields side-by-side (see ManualEntrySheet) - each takes half the
    row and can shrink below its content so long option text doesn't force an
    overflow. */
@@ -4113,7 +4137,10 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
 .account-mono { font-family: var(--font-mono); }
 
 /* Legal */
-.legal-content { display: flex; flex-direction: column; gap: var(--space-16); padding: var(--space-8) var(--space-4) var(--space-32); }
+/* Extra bottom padding so the last paragraph can scroll clear of the cookie
+   banner - without it /legal looked cut off mid-sentence on a desktop review. */
+.legal-page { max-width: 720px; margin: 0 auto; padding: var(--space-16) var(--space-12) 0; }
+.legal-content { display: flex; flex-direction: column; gap: var(--space-16); padding: var(--space-8) var(--space-4) 240px; }
 .legal-content h2 { font-size: var(--text-lg); margin: 0 0 var(--space-6); }
 .legal-content p { color: var(--text-dim); font-size: 0.9rem; line-height: 1.5; margin: 0; }
 .legal-content a { color: var(--accent); }

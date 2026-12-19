@@ -187,12 +187,13 @@ export default function AuthPage() {
             <label className="field">
               <span>Date of birth</span>
               <input type="date" value={dob} onChange={(e) => setDob(e.target.value)} max={todayMinusYears(18)} required />
+              <span className="field-help">Used only to confirm you are 18 or older.</span>
             </label>
             <label className="field-check">
               <input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} />
               <span>
-                I confirm I am 18 or older and accept the <Link to="/legal">Terms</Link>, <Link to="/legal">Privacy Policy</Link> and
-                Responsible Gambling notice.
+                I confirm I am 18 or older and accept the <Link to="/legal">Terms</Link>, <Link to="/legal">Privacy Policy</Link> and{' '}
+                <Link to="/legal">Responsible Gambling notice</Link>.
               </span>
             </label>
             {error && <div className="auth-error">{error}</div>}
@@ -340,13 +341,14 @@ export default function AuthPage() {
               <label className="field">
                 <span>Date of birth</span>
                 <input type="date" value={dob} onChange={(e) => setDob(e.target.value)} max={todayMinusYears(18)} required />
+                <span className="field-help">Used only to confirm you are 18 or older.</span>
               </label>
 
               <label className="field-check">
                 <input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} />
                 <span>
                   I confirm I am 18 or older and accept the <Link to="/legal">Terms</Link>, <Link to="/legal">Privacy Policy</Link>{' '}
-                  and Responsible Gambling notice.
+                  and <Link to="/legal">Responsible Gambling notice</Link>.
                 </span>
               </label>
             </>

@@ -406,11 +406,13 @@ function Shell() {
         </a>
         <RouteTitle />
         <ScatteredSportPhotos />
-        {SHOW_NEWS && <NewsTickerBar headlines={newsHeadlines} />}
         {/* Outside .app-shell on purpose: at the desktop breakpoint the shell is
             a flex row (sidebar | content), so a banner inside it becomes its own
-            full-height column and leaves a big empty block beside the page. */}
+            full-height column and leaves a big empty block beside the page.
+            Above the news ticker so the demo "Create free account" CTA stays
+            the first thing on screen while the feed scrolls. */}
         <DemoBanner />
+        {SHOW_NEWS && <NewsTickerBar headlines={newsHeadlines} />}
         <div className="app-shell">
           <div className="app-content">
             <AppHeader />
