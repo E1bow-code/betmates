@@ -10,6 +10,8 @@
     <script>
       try { if (localStorage.getItem('betmates:theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}
     </script>
+    <!-- Standard PWA install hint; the Apple-prefixed tag stays for iOS Safari, which still reads it for standalone home-screen apps. -->
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Slipmates" />

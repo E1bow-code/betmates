@@ -6,6 +6,7 @@ import { useDelayedClose } from '../lib/useDelayedClose.js'
 import UserLink from './UserLink.jsx'
 import { MedalIcon } from './icons/Icons.jsx'
 import { backdropDismissProps } from '../lib/sheetDismiss.js'
+import { formatSignedGBP } from '../utils/format.js'
 
 // Compares two of the user's own groups head-to-head - same aggregate math
 // as Leaderboard.jsx (scoped to one group's members) and HeadToHeadSheet.jsx
@@ -112,7 +113,7 @@ function GroupTotals({ totals }) {
   return (
     <>
       <div className={`h2h-stat ${stats.profit >= 0 ? 'tone-good' : 'tone-bad'}`}>
-        {stats.profit >= 0 ? '+' : ''}£{stats.profit.toFixed(2)}
+        {formatSignedGBP(stats.profit)}
       </div>
       <div className="h2h-stat-label">Combined P&amp;L</div>
       <div className="h2h-meta">{stats.winRate === null ? '-' : `${stats.winRate}% win rate`}</div>

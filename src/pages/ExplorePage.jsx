@@ -5,7 +5,7 @@ import { useQuickAdd } from '../context/QuickAddContext.jsx'
 import * as dataStore from '../lib/dataStore.js'
 import { fetchSportsNews } from '../api/newsClient.js'
 import { computeStats } from '../utils/trackerStats.js'
-import { formatRelativeTime } from '../utils/format.js'
+import { formatRelativeTime, formatSignedGBP } from '../utils/format.js'
 import { LEADERBOARD_WINDOWS, isWithinWindow } from '../utils/dateWindows.js'
 import { computeTipsterRankings } from '../utils/tipsters.js'
 import { leaderboardSports } from '../utils/groupLeaderboard.js'
@@ -287,7 +287,7 @@ export default function ExplorePage() {
                     {row.name}
                   </UserLink>
                   <span className={`leaderboard-pnl ${row.profit >= 0 ? 'tone-good' : 'tone-bad'}`}>
-                    {row.profit >= 0 ? '+' : ''}£{row.profit.toFixed(2)}
+                    {formatSignedGBP(row.profit)}
                   </span>
                   <span className="leaderboard-meta">
                     {row.winRate === null ? '-' : `${row.winRate}% WR`} · {row.roi === null ? '-' : `${row.roi >= 0 ? '+' : ''}${row.roi}% ROI`}

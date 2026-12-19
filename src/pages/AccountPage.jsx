@@ -28,6 +28,7 @@ import UserLink from '../components/UserLink.jsx'
 import SportHeroBanner from '../components/SportHeroBanner.jsx'
 import { useAsyncAction } from '../lib/useAsyncAction.js'
 import { FlameIcon, SparkIcon, LockIcon, HandshakeIcon, MegaphoneIcon, TargetIcon, CrownIcon, PencilIcon, ChevronIcon } from '../components/icons/Icons.jsx'
+import { formatSignedGBP } from '../utils/format.js'
 
 const TIER_ICON = { handshake: HandshakeIcon, megaphone: MegaphoneIcon, target: TargetIcon, crown: CrownIcon }
 
@@ -541,7 +542,7 @@ export default function AccountPage() {
           {trackerStats.settledCount > 0 ? (
             <>
               <span className={`rank-teaser-rank ${trackerStats.profit >= 0 ? 'tone-good' : 'tone-bad'}`}>
-                {trackerStats.profit >= 0 ? '+' : '-'}£{Math.abs(trackerStats.profit).toFixed(0)}
+                {formatSignedGBP(trackerStats.profit)}
               </span>
               <span className="rank-teaser-body">
                 <span className="rank-teaser-group">Tracker</span>

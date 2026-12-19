@@ -7,6 +7,7 @@ import Avatar from './Avatar.jsx'
 import UserLink from './UserLink.jsx'
 import { TrophyIcon } from './icons/Icons.jsx'
 import { upcomingTemplates, formatWindow } from '../lib/eventTemplates.js'
+import { formatSignedGBP } from '../utils/format.js'
 
 const DURATIONS = [
   { days: 7, label: '1w' },
@@ -217,7 +218,7 @@ function ActiveTournament({ tournament, posts, memberNames }) {
                     ? value === null
                       ? '—'
                       : `${value >= 0 ? '+' : ''}${value}%`
-                    : `${value >= 0 ? '+' : ''}£${value.toFixed(2)}`}
+                    : formatSignedGBP(value)}
                 </span>
                 <span className="leaderboard-meta">{row.winRate === null ? '-' : `${row.winRate}% WR`}</span>
               </div>

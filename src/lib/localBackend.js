@@ -12,6 +12,7 @@ import { freezesGranted, computeStreakTransition } from '../utils/dailyStreak.js
 import { saveVideoBlob, getVideoBlob } from './videoStore.js'
 import { savePhotoBlob, getPhotoBlob } from './photoStore.js'
 import { shouldSkipErrorLog } from './errorLogThrottle.js'
+import { DEMO_BETS, DEMO_EMAIL_DOMAIN, DEMO_USERS, demoMarketLabel, demoPotentialReturn } from './demoWorld.js'
 
 // Records stored here use the same camelCase field names dataStore.js's
 // map* functions produce (this file *is* the shape the UI expects, not a
@@ -1920,15 +1921,16 @@ export function seedDemoWorld() {
   const iso = (msAgo) => new Date(now - msAgo).toISOString()
   const base = JSON.parse(JSON.stringify(EMPTY_DB))
   const mkUser = (id, displayName, code) => ({
-    id, email: `${id}@demo.betmates.app`, displayName, dob: '1990-01-01', bookmakerPrefs: [],
+    id, email: `${id}@${DEMO_EMAIL_DOMAIN}`, displayName, dob: '1990-01-01', bookmakerPrefs: [],
     notificationPrefs: { betPosted: true, betActivity: true, betSettled: true, oddsMoved: false, kickoffReminders: false },
     friendCode: code, acceptedTermsAt: iso(30 * day), createdAt: iso(30 * day), isAdmin: false, avatarUrl: null,
     stakeLimitAmount: null, stakeLimitPeriod: null, limitBuddyId: null, bankrollAmount: null, stakingRule: null,
     streakCurrentCount: 0, streakLastLoggedDate: null, streakFreezesUsed: 0, selfExclusionUntil: null,
     isPremium: false, premiumUntil: null, referredBy: null
   })
-  const me = mkUser('demo-you', 'Alex', 'DEMOYO')
-  const mates = [mkUser('demo-jess', 'Jess', 'DEMOJE'), mkUser('demo-danny', 'Danny', 'DEMODA'), mkUser('demo-priya', 'Priya', 'DEMOPR'), mkUser('demo-marcus', 'Marcus', 'DEMOMA')]
+  const seededUsers = DEMO_USERS.map((u) => mkUser(u.id, u.displayName, u.friendCode))
+  const me = seededUsers[0]
+  const mates = seededUsers.slice(1)
   base.users.push(me, ...mates)
   base.groups.push({
     id: 'demo-group', name: 'The Lads', inviteCode: 'DEMOGP', createdBy: me.id, createdAt: iso(25 * day), isDiscoverable: false,
@@ -1936,36 +1938,18 @@ export function seedDemoWorld() {
   })
   for (const u of [me, ...mates]) base.groupMembers.push({ groupId: 'demo-group', userId: u.id, joinedAt: iso(24 * day) })
 
+  // Same fixtures LandingPreview and the recap tests read, so the sample
+  // board, the demo group, Explore, and "This week" cannot disagree.
   let n = 0
-  // [user, sport, event, selection, odds, stake, status, days ago]
-  const BETS = [
-    ['demo-jess', 'football', 'Arsenal v Chelsea', 'Arsenal to win', 2.1, 20, 'won', 1],
-    ['demo-jess', 'football', 'Man City v Everton', 'Man City to win', 1.5, 30, 'won', 3],
-    ['demo-jess', 'ufc', 'Jones v Aspinall', 'Aspinall to win', 2.4, 10, 'lost', 4],
-    ['demo-jess', 'boxing', 'Usyk v Fury', 'Usyk to win', 1.8, 25, 'won', 6],
-    ['demo-danny', 'ufc', 'Pereira v Hill', 'Pereira by KO', 2.6, 15, 'won', 2],
-    ['demo-danny', 'ufc', 'Topuria v Volkanovski', 'Topuria to win', 1.7, 20, 'won', 5],
-    ['demo-danny', 'football', 'Spurs v Newcastle', 'Both teams to score', 1.8, 20, 'lost', 3],
-    ['demo-danny', 'racing', 'Ascot 3:15', 'Golden Mile', 4.5, 10, 'lost', 7],
-    ['demo-priya', 'football', 'Liverpool v United', 'Liverpool to win', 1.65, 25, 'won', 2],
-    ['demo-priya', 'football', 'Villa v West Ham', 'Over 2.5 goals', 1.9, 20, 'won', 4],
-    ['demo-priya', 'boxing', 'Joshua v Dubois', 'Dubois to win', 2.9, 10, 'lost', 8],
-    ['demo-marcus', 'football', 'Brighton v Fulham', 'Draw', 3.4, 15, 'lost', 2],
-    ['demo-marcus', 'racing', 'Cheltenham 2:40', 'Constitution Hill', 1.4, 40, 'won', 6],
-    ['demo-marcus', 'ufc', 'Makhachev v Tsarukyan', 'Makhachev to win', 1.5, 30, 'lost', 9],
-    [me.id, 'football', 'Leeds v Sunderland', 'Leeds to win', 2.2, 15, 'won', 1],
-    [me.id, 'boxing', 'Canelo v Crawford', 'Crawford to win', 2.0, 20, 'lost', 5],
-    [me.id, 'football', 'Chelsea v Spurs', 'Chelsea to win', 2.0, 10, 'open', 0]
-  ]
-  for (const [userId, sport, event, selection, odds, stake, status, daysAgo] of BETS) {
+  for (const [userId, sport, event, selection, odds, stake, status, daysAgo] of DEMO_BETS) {
     const settled = status !== 'open'
     base.betPosts.push({
       id: `demo-bet-${n++}`, groupId: 'demo-group', userId, sport, marketType: 'single',
-      selections: [{ event, market: 'Match result', selection, odds, bookmaker: 'Bet365' }],
-      stake, stakeHidden: false, potentialReturn: status === 'won' ? Math.round(stake * odds * 100) / 100 : status === 'lost' ? 0 : Math.round(stake * odds * 100) / 100,
+      selections: [{ event, market: demoMarketLabel(sport, selection), selection, odds, bookmaker: 'Bet365' }],
+      stake, stakeHidden: false, potentialReturn: demoPotentialReturn(stake, odds, status),
       status, createdAt: iso((daysAgo + 0.4) * day), settledAt: settled ? iso(daysAgo * day) : null, outcomes: null,
-      // Most demo bets are public so the Home feed ("Everyone's picks") isn't empty on first look.
-      visibility: n % 3 === 0 ? 'group' : 'public', caption: null, photoUrl: null, videoUrl: null, tag: null, autoHidden: false
+      // All public so Explore's all-time board matches the group leaderboard.
+      visibility: 'public', caption: null, photoUrl: null, videoUrl: null, tag: null, autoHidden: false
     })
   }
   writeDb(base)
