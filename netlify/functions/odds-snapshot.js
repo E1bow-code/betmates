@@ -90,7 +90,7 @@ async function fetchSportList(sport) {
     // Never record a mock price as if it were a real close - skip just this
     // sport's list rather than bailing the whole run, so one mock-configured
     // sport (or a dev/no-key environment) can't block real closes for others.
-    if (res.headers.get('x-data-source') === 'mock') return []
+    if (['mock', 'espn'].includes(res.headers.get('x-data-source') ?? '')) return []
     return await res.json()
   } catch {
     return []

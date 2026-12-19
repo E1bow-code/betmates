@@ -96,7 +96,10 @@ write the corrected figure.
 Keep that contract - the app is meant to run with zero keys configured.
 
 **Free API tiers are the constraint.** The Odds API is 500 req/month, which
-is why `src/lib/apiCache.js` sits in front of every proxy. Don't add a
+is why `src/lib/apiCache.js` sits in front of every proxy. When its credits run out,
+`odds.js` serves the last real list (up to 16 days, minus kicked-off games), then ESPN's free
+upcoming games with ESPN's one-bookmaker (DraftKings, no link) prices (`src/lib/espnFixtures.js`,
+`x-data-source: espn`), and only then sample data. The Festive Cup rejects `espn`/`mock` lists: it needs the UK feed's prices. Don't add a
 client-side poll without checking what it costs per user per day.
 
 **RLS is the only access control.** The Supabase anon key ships in the

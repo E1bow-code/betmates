@@ -28,6 +28,7 @@ import { FOOTBALL_SPORT_KEYS } from '../../src/lib/sportsConfig.js'
 import { cacheGet, cacheSet } from '../../src/lib/apiCache.js'
 import { reshapeEvent, reshapePlayerMarkets, reshapeExtraMarkets, EXTRA_MARKET_LABELS } from '../../src/lib/footballOddsShape.js'
 import { logProviderError } from '../../src/lib/logProviderError.js'
+import { fetchEspnFootballFixtures } from './_espnFixtures.js'
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL
 // Read-only public reference data (RLS: "anyone can read odds cache"), so the
@@ -187,9 +188,19 @@ async function resolveFixtures(apiKey) {
     const old = await readCachedList(STALE_MAX_AGE)
     return old?.length ? { fixtures: old, source: 'db-stale' } : null
   }
-  if (!apiKey || LIVE_DISABLED) return stale()
+  // Last resort when we HAVE a key but no list (credits spent, provider down, nothing cached): real upcoming
+  // games from ESPN, free and keyless, with no prices - better than invented sample fixtures. Without a key we
+  // keep the zero-keys contract (sample data), so a dev/no-key run behaves exactly as before.
+  const staleOrEspn = async () => {
+    const old = await stale()
+    if (old) return old
+    const games = await fetchEspnFootballFixtures().catch(() => [])
+    return games.length ? { fixtures: games, source: 'espn' } : null
+  }
+  if (!apiKey) return stale()
+  if (LIVE_DISABLED) return staleOrEspn()
   const events = await fetchLiveEvents(apiKey)
-  if (!events) return stale()
+  if (!events) return staleOrEspn()
   const fixtures = events.map(reshapeEvent).sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff))
   cacheSet(CACHE_KEY, fixtures, LIST_TTL)
   return { fixtures, source: 'live' }
@@ -223,7 +234,8 @@ async function serveFixture(id, apiKey) {
 
   // Without a key we can't make the per-event enrichment calls - serve the
   // base fixture (h2h + totals) as-is rather than nothing.
-  if (!apiKey || LIVE_DISABLED) return json(fixture, base.source)
+  // (An ESPN-sourced fixture has no Odds API id, so enriching it would only fail.)
+  if (!apiKey || LIVE_DISABLED || base.source === 'espn') return json(fixture, base.source)
 
   const enriched = { ...fixture, markets: [...fixture.markets] }
   const sportKey = fixture.sportKey

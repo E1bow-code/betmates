@@ -34,7 +34,8 @@ export default async (req) => {
     // The trusted fixture list: our own odds endpoint (cron-backed cache, then live, then sample data). Sample
     // data has no real kickoffs/prices, so a mock response must never be allowed to record entries.
     const res = await fetch(`${SITE_URL}/api/odds`)
-    if (!res.ok || res.headers.get('x-data-source') === 'mock') return json({ error: 'Live prices are unavailable right now, so picks cannot be checked. Try again soon.' }, 503)
+    // 'espn' = real games but no prices (the Odds API allowance is spent): nothing to record a price from.
+    if (!res.ok || ['mock', 'espn'].includes(res.headers.get('x-data-source') ?? '')) return json({ error: 'Live prices are unavailable right now, so picks cannot be checked. Try again soon.' }, 503)
     const fixtures = await res.json()
     if (!Array.isArray(fixtures)) return json({ error: 'Live prices are unavailable right now.' }, 503)
 
