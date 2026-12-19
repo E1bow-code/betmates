@@ -2,6 +2,7 @@ import { computeGroupRecap } from '../utils/groupRecap.js'
 import ShareRecapButton from './ShareRecapButton.jsx'
 import UserLink from './UserLink.jsx'
 import { MedalIcon, MoneyIcon } from './icons/Icons.jsx'
+import { formatSignedGBP } from '../utils/format.js'
 
 // "This week" summary at the top of a group feed: how the group did over the
 // last seven days, who's the week's top tipster, and the biggest win. Renders
@@ -11,13 +12,12 @@ export default function GroupRecapCard({ posts, memberNames }) {
   const recap = computeGroupRecap(posts, memberNames)
   if (!recap) return null
 
-  const pnlSign = recap.groupProfit >= 0 ? '+' : ''
   const shareRows = [
     { label: 'Bets settled', value: String(recap.settledCount) },
-    { label: 'Group P&L', value: `${pnlSign}£${recap.groupProfit.toFixed(2)}`, tone: recap.groupProfit >= 0 ? 'good' : 'bad' },
+    { label: 'Group P&L', value: formatSignedGBP(recap.groupProfit), tone: recap.groupProfit >= 0 ? 'good' : 'bad' },
     recap.topTipster && {
       label: 'Top tipster',
-      value: `${recap.topTipster.name} (${recap.topTipster.profit >= 0 ? '+' : ''}£${recap.topTipster.profit.toFixed(2)})`
+      value: `${recap.topTipster.name} (${formatSignedGBP(recap.topTipster.profit)})`
     },
     recap.biggestWin && { label: 'Biggest win', value: `${recap.biggestWin.name} +£${recap.biggestWin.profit.toFixed(2)}` }
   ].filter(Boolean)
@@ -32,7 +32,7 @@ export default function GroupRecapCard({ posts, memberNames }) {
       <div className="stat-tiles group-recap-tiles">
         <div className={`stat-tile ${recap.groupProfit >= 0 ? 'tone-good' : 'tone-bad'}`}>
           <div className="stat-tile-value">
-            {pnlSign}£{recap.groupProfit.toFixed(2)}
+            {formatSignedGBP(recap.groupProfit)}
           </div>
           <div className="stat-tile-label">Group P&amp;L</div>
         </div>
@@ -58,7 +58,7 @@ export default function GroupRecapCard({ posts, memberNames }) {
               </strong>{' '}
               is top tipster —{' '}
               <span className={recap.topTipster.profit >= 0 ? 'tone-good' : 'tone-bad'}>
-                {recap.topTipster.profit >= 0 ? '+' : ''}£{recap.topTipster.profit.toFixed(2)}
+                {formatSignedGBP(recap.topTipster.profit)}
               </span>{' '}
               over {recap.topTipster.settledCount} {recap.topTipster.settledCount === 1 ? 'bet' : 'bets'}
               {recap.topTipster.winRate === null ? '' : ` · ${recap.topTipster.winRate}% win rate`}

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 
 export default function LegalPage() {
   return (
-    <div>
+    <div className="legal-page">
       <div className="topbar">
         <Link to="/" className="back">
           &larr; Back

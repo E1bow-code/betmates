@@ -16,6 +16,7 @@ import WinStreakBadge from './WinStreakBadge.jsx'
 import PremiumGate from './PremiumGate.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import { CrownIcon, TargetIcon, TrophyIcon } from './icons/Icons.jsx'
+import { formatSignedGBP } from '../utils/format.js'
 
 // Section 2C's "aggregate group leaderboard" - ranks members of a single
 // group by P&L using the same computeStats math as the personal Tracker,
@@ -198,7 +199,7 @@ export default function Leaderboard({ posts, memberNames, currentUserId, closes 
                     <WinStreakBadge count={row.winStreak} />
                   </UserLink>
                   <span className={`leaderboard-pnl ${row.profit >= 0 ? 'tone-good' : 'tone-bad'}`}>
-                    {row.profit >= 0 ? '+' : ''}£{row.profit.toFixed(2)}
+                    {formatSignedGBP(row.profit)}
                   </span>
                   <span className="leaderboard-meta">
                     {row.winRate === null ? '-' : `${row.winRate}% WR`} ·{' '}
@@ -268,7 +269,7 @@ export default function Leaderboard({ posts, memberNames, currentUserId, closes 
                         <CrownIcon className="leader-crown" width={14} height={14} aria-hidden="true" /> {s.winnerName}
                       </span>
                       <span className={`season-champions-profit ${s.profit >= 0 ? 'tone-good' : 'tone-bad'}`}>
-                        {s.profit >= 0 ? '+' : ''}£{s.profit.toFixed(2)}
+                        {formatSignedGBP(s.profit)}
                       </span>
                     </div>
                     {s.clvWinnerName && (

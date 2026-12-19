@@ -64,7 +64,7 @@ test('pickChallengeWinner returns null when neither side has anything decided', 
 
 test('formatChallengeValue formats each metric distinctly', () => {
   assert.equal(formatChallengeValue({ profit: 12.5 }, 'profit'), '+£12.50')
-  assert.equal(formatChallengeValue({ profit: -12.5 }, 'profit'), '£-12.50')
+  assert.equal(formatChallengeValue({ profit: -12.5 }, 'profit'), '-£12.50')
   assert.equal(formatChallengeValue({ roi: 25 }, 'roi'), '+25%')
   assert.equal(formatChallengeValue({ roi: null }, 'roi'), '—')
   assert.equal(formatChallengeValue({ wins: 3, losses: 1 }, 'pickem'), '3-1')

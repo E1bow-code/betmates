@@ -1,4 +1,5 @@
 import { computeStats } from './trackerStats.js'
+import { formatSignedGBP } from './format.js'
 
 // A challenge's own fixed [startsAt, endsAt) window, not "now" - unlike
 // dateWindows.js's rolling week/month, a challenge already has both
@@ -54,5 +55,5 @@ export function pickChallengeWinner(statsA, statsB, metric) {
 export function formatChallengeValue(stats, metric) {
   if (metric === 'pickem') return `${stats.wins}-${stats.losses}`
   if (metric === 'roi') return stats.roi === null ? '—' : `${stats.roi >= 0 ? '+' : ''}${stats.roi}%`
-  return `${stats.profit >= 0 ? '+' : ''}£${stats.profit.toFixed(2)}`
+  return formatSignedGBP(stats.profit)
 }

@@ -262,7 +262,7 @@ export default function TrackerPage() {
 
   function handleExport() {
     const date = new Date().toISOString().slice(0, 10)
-    downloadCsv(`betmates-tracker-${date}.csv`, trackerEntriesToCsv(entries))
+    downloadCsv(`slipmates-tracker-${date}.csv`, trackerEntriesToCsv(entries))
   }
 
   const bySport = useMemo(() => {

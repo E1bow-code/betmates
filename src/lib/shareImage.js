@@ -1,3 +1,5 @@
+import { formatSignedGBP } from '../utils/format.js'
+
 // Renders a bet post as a branded PNG (canvas, no image library) for the
 // "share as image" button - the screenshot-style bet-slip graphic real
 // bookmaker apps let you post, rather than only a plain-text copy.
@@ -157,7 +159,7 @@ export async function renderBetSlipImage(post) {
 
 export async function shareBetSlipImage(post, { groupName, url } = {}) {
   const blob = await renderBetSlipImage(post)
-  const file = new File([blob], 'betmates-bet.png', { type: 'image/png' })
+  const file = new File([blob], 'slipmates-bet.png', { type: 'image/png' })
 
   // The picture is the slip; the text carries the tappable link (many share
   // targets drop `url` when files are attached, so it's repeated in the text).
@@ -175,7 +177,7 @@ export async function shareBetSlipImage(post, { groupName, url } = {}) {
   const objectUrl = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = objectUrl
-  a.download = 'betmates-bet.png'
+  a.download = 'slipmates-bet.png'
   a.click()
   URL.revokeObjectURL(objectUrl)
   return 'downloaded'
@@ -246,7 +248,7 @@ export async function renderWinImage(post, { groupName, inviteCode } = {}) {
     ctx.textAlign = 'right'
     ctx.fillStyle = COLORS.good
     ctx.font = '700 34px "IBM Plex Mono", monospace'
-    ctx.fillText(`${profit >= 0 ? '+' : ''}£${profit.toFixed(2)}`, WIDTH - padding, y - 8)
+    ctx.fillText(formatSignedGBP(profit), WIDTH - padding, y - 8)
     ctx.fillStyle = COLORS.textDim
     ctx.font = '600 12px "IBM Plex Sans", sans-serif'
     ctx.fillText('PROFIT', WIDTH - padding, y + 12)
@@ -347,7 +349,7 @@ export async function renderWinImage(post, { groupName, inviteCode } = {}) {
 
 export async function shareWinImage(post, { groupName, inviteCode, url } = {}) {
   const blob = await renderWinImage(post, { groupName, inviteCode })
-  const file = new File([blob], 'betmates-win.png', { type: 'image/png' })
+  const file = new File([blob], 'slipmates-win.png', { type: 'image/png' })
 
   // The image carries the WON graphic + join code; the share text carries the
   // tappable join link so whoever sees the win can go straight into the group.
@@ -361,7 +363,7 @@ export async function shareWinImage(post, { groupName, inviteCode, url } = {}) {
 
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = 'betmates-win.png'
+  a.download = 'slipmates-win.png'
   a.click()
   URL.revokeObjectURL(a.href)
   return 'downloaded'
@@ -476,7 +478,7 @@ export async function renderBadBeatImage(beat) {
 
 export async function shareBadBeatImage(beat) {
   const blob = await renderBadBeatImage(beat)
-  const file = new File([blob], 'betmates-badbeat.png', { type: 'image/png' })
+  const file = new File([blob], 'slipmates-badbeat.png', { type: 'image/png' })
 
   const missed = beat.wouldHaveReturned != null ? ` from £${Number(beat.wouldHaveReturned).toFixed(2)}` : ''
   const text = `One leg away${missed} on Slipmates. Feel my pain - track your bets and settle the score with your mates.`
@@ -487,7 +489,7 @@ export async function shareBadBeatImage(beat) {
 
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = 'betmates-badbeat.png'
+  a.download = 'slipmates-badbeat.png'
   a.click()
   URL.revokeObjectURL(a.href)
   return 'downloaded'
@@ -567,7 +569,7 @@ export async function renderStreakImage({ name, count }) {
 
 export async function shareStreakImage({ name, count }) {
   const blob = await renderStreakImage({ name, count })
-  const file = new File([blob], 'betmates-streak.png', { type: 'image/png' })
+  const file = new File([blob], 'slipmates-streak.png', { type: 'image/png' })
 
   const text = `${Number(count) || 0} on the bounce on Slipmates. On a heater - track your bets and settle the score with your mates.`
   if (navigator.canShare?.({ files: [file] })) {
@@ -577,7 +579,7 @@ export async function shareStreakImage({ name, count }) {
 
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = 'betmates-streak.png'
+  a.download = 'slipmates-streak.png'
   a.click()
   URL.revokeObjectURL(a.href)
   return 'downloaded'
@@ -632,7 +634,7 @@ export async function renderLeaderboardImage({ name, rank, profit, winRate, roi,
   ctx.fillStyle = good ? COLORS.good : COLORS.bad
   ctx.font = '800 48px "IBM Plex Mono", monospace'
   ctx.textAlign = 'left'
-  ctx.fillText(`${good ? '+' : ''}£${profit.toFixed(2)}`, padding, y)
+  ctx.fillText(formatSignedGBP(profit), padding, y)
   ctx.textAlign = 'left'
   y += 50
 
@@ -731,7 +733,7 @@ export async function renderRecapImage({ rows, periodLabel }) {
 
 export async function shareRecapImage(recap) {
   const blob = await renderRecapImage(recap)
-  const file = new File([blob], 'betmates-recap.png', { type: 'image/png' })
+  const file = new File([blob], 'slipmates-recap.png', { type: 'image/png' })
 
   if (navigator.canShare?.({ files: [file] })) {
     await navigator.share({ files: [file], title: 'My Slipmates recap' })
@@ -741,7 +743,7 @@ export async function shareRecapImage(recap) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = 'betmates-recap.png'
+  a.download = 'slipmates-recap.png'
   a.click()
   URL.revokeObjectURL(url)
   return 'downloaded'
@@ -869,7 +871,7 @@ export async function shareYearRecapImage(recap, blobIn) {
 
 export async function shareLeaderboardImage(rankInfo) {
   const blob = await renderLeaderboardImage(rankInfo)
-  const file = new File([blob], 'betmates-leaderboard.png', { type: 'image/png' })
+  const file = new File([blob], 'slipmates-leaderboard.png', { type: 'image/png' })
 
   if (navigator.canShare?.({ files: [file] })) {
     await navigator.share({ files: [file], title: 'My Slipmates leaderboard rank' })
@@ -879,7 +881,7 @@ export async function shareLeaderboardImage(rankInfo) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = 'betmates-leaderboard.png'
+  a.download = 'slipmates-leaderboard.png'
   a.click()
   URL.revokeObjectURL(url)
   return 'downloaded'
@@ -969,7 +971,7 @@ export async function renderChallengeImage({ metric, days, nameA, valueA, nameB,
 
 export async function shareChallengeImage(info) {
   const blob = await renderChallengeImage(info)
-  const file = new File([blob], 'betmates-challenge.png', { type: 'image/png' })
+  const file = new File([blob], 'slipmates-challenge.png', { type: 'image/png' })
 
   if (navigator.canShare?.({ files: [file] })) {
     await navigator.share({ files: [file], title: 'My Slipmates challenge' })
@@ -979,7 +981,7 @@ export async function shareChallengeImage(info) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = 'betmates-challenge.png'
+  a.download = 'slipmates-challenge.png'
   a.click()
   URL.revokeObjectURL(url)
   return 'downloaded'
@@ -1076,7 +1078,7 @@ export async function renderInviteImage({ name, code }) {
 
 export async function shareInviteImage({ name, code, url }) {
   const blob = await renderInviteImage({ name, code })
-  const file = new File([blob], 'betmates-invite.png', { type: 'image/png' })
+  const file = new File([blob], 'slipmates-invite.png', { type: 'image/png' })
 
   // The image carries the pitch + code; the share text carries the actual
   // tappable join link so a recipient can go straight in.
@@ -1088,7 +1090,7 @@ export async function shareInviteImage({ name, code, url }) {
 
   const link = document.createElement('a')
   link.href = URL.createObjectURL(blob)
-  link.download = 'betmates-invite.png'
+  link.download = 'slipmates-invite.png'
   link.click()
   URL.revokeObjectURL(link.href)
   return 'downloaded'
@@ -1196,7 +1198,7 @@ export async function renderChallengeInviteImage({ name, statLabel, statValue, c
 
 export async function shareChallengeInviteImage({ name, statLabel, statValue, code, url }) {
   const blob = await renderChallengeInviteImage({ name, statLabel, statValue, code })
-  const file = new File([blob], 'betmates-challenge.png', { type: 'image/png' })
+  const file = new File([blob], 'slipmates-challenge.png', { type: 'image/png' })
   const text = `${(name || 'A mate').trim()} is challenging you on Slipmates — think you can beat their record?`
   if (navigator.canShare?.({ files: [file] })) {
     await navigator.share({ files: [file], title: 'I challenge you on Slipmates', text, url })
@@ -1204,7 +1206,7 @@ export async function shareChallengeInviteImage({ name, statLabel, statValue, co
   }
   const link = document.createElement('a')
   link.href = URL.createObjectURL(blob)
-  link.download = 'betmates-challenge.png'
+  link.download = 'slipmates-challenge.png'
   link.click()
   URL.revokeObjectURL(link.href)
   return 'downloaded'
