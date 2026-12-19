@@ -11,7 +11,7 @@ export default function NewsTickerBar({ headlines }) {
 
   return (
     <div className="news-ticker-bar" aria-label="Sports news ticker">
-      <span className="news-ticker-label">Sport news</span>
+      <span className="news-ticker-label">News</span>
       {/* The scrolling track lives in its own clipped lane so the headlines
           never slide over the "Sport news" label (which left both unreadable). */}
       <div className="news-ticker-viewport">
