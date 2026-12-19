@@ -530,7 +530,7 @@ body.slip-bar-open .app-content {
 /* Quiet row-card idiom (see .tracker-row/.race-card etc.) instead of a
    continuous divided list - each destination is its own bordered/rounded
    row. Shared by both the mobile sheet and the desktop block. */
-.more-menu-list { display: flex; flex-direction: column; gap: 0; background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; overflow: hidden; }
+.more-menu-list { display: flex; flex-direction: column; gap: 0; background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; overflow: hidden; flex-shrink: 0; }
 
 .more-menu-item {
   position: relative;
@@ -2079,6 +2079,7 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
   display: flex;
   align-items: flex-end;
   z-index: 30;
+  overscroll-behavior: none;
   animation: sheet-backdrop-in 0.18s ease-out;
 }
 /* .closing plays the mount animation in reverse, driven by
@@ -2094,14 +2095,27 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
   background: var(--surface);
   border-radius: 16px 16px var(--radius-flat) var(--radius-flat);
   box-shadow: var(--shadow-modal);
-  padding: var(--space-12) 18px max(18px, env(safe-area-inset-bottom, 0));
+  padding: var(--space-12) 18px max(18px, env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: var(--space-14);
+  /* 90vh is the large viewport on iOS, so the sheet can grow taller than the
+     visible screen and clip its own header. dvh tracks the visible area. */
   max-height: 90vh;
+  max-height: 90dvh;
+  min-height: 0;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   animation: sheet-in 0.2s ease-out;
 }
+/* The sheet is a flex column with a max-height. Default flex-shrink:1 lets
+   children squash to fit instead of overflowing, so overflow-y:auto never
+   becomes a scroll container - iOS then has nothing to pan, and overflow:
+   hidden descendants (the More list) clip the rest of the menu. Keep every
+   child at its natural height so a tall sheet actually scrolls. */
+.sheet > * { flex-shrink: 0; }
 .sheet.closing { animation: sheet-out 0.2s ease-in forwards; }
 /* The sheet container is focused programmatically when it opens (dialog focus
    management, see lib/sheetA11y.js); it's not keyboard-reachable (tabindex -1),
@@ -2113,7 +2127,7 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
 @keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } }
 @keyframes sheet-out { to { transform: translateY(24px); opacity: 0; } }
 
-.sheet-handle { width: 36px; height: 4px; background: var(--border); border-radius: var(--radius-sharp); margin: 0 auto; }
+.sheet-handle { width: 36px; height: 4px; flex-shrink: 0; background: var(--border); border-radius: var(--radius-sharp); margin: 0 auto; }
 .sheet-title { margin: 0; font-size: var(--text-xl); }
 .sheet-actions { display: flex; flex-direction: column; gap: var(--space-8); }
 
@@ -3231,7 +3245,7 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
 .picked-legs .hint { padding: 0; }
 .hand-legs { display: flex; flex-direction: column; gap: var(--space-8); margin: var(--space-8) 0 var(--space-12); }
 .hand-legs-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-8); }
-.log-mode-switch { flex-shrink: 0; width: 100%; margin: var(--space-4) 0 var(--space-12); } /* the sheet is a flex column; overflow:hidden lets it squash this to 2px */
+.log-mode-switch { flex-shrink: 0; width: 100%; margin: var(--space-4) 0 var(--space-12); } /* sheet children must not shrink - see .sheet > * */
 .log-mode-switch .mode-tab { flex: 1; min-height: 44px; }
 .import-slip-toggle { display: flex; align-items: center; gap: var(--space-8); width: 100%; margin: var(--space-12) 0 var(--space-8); padding: var(--space-10) var(--space-12); text-align: left; border: 1px dashed var(--border); border-radius: var(--radius-lg); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 .import-slip-toggle:hover, .import-slip-toggle:focus-visible { border-color: var(--accent-dim); outline: none; }
@@ -4855,6 +4869,9 @@ a.btn,
 [role='button'] {
   touch-action: manipulation;
 }
+/* The sheet backdrop is a role=button dismiss target. Keep vertical pan so
+   a tall More / Log a bet sheet can still scroll on iOS. */
+.sheet-backdrop[role='button'] { touch-action: pan-y; }
 
 
 
