@@ -165,38 +165,43 @@ function NotificationRow({ item }) {
         )}
       </span>
       <div className="tracker-row-main">
-        <div className="selection-event">
-          {item.kind === 'posted' ? (
-            <>
-              <strong>
-                <UserLink id={item.userId} displayName={item.name} />
-              </strong>{' '}
-              posted a bet on {item.event}
-            </>
-          ) : item.kind === 'commented' ? (
-            <>
-              <strong>
-                <UserLink id={item.userId} displayName={item.name} />
-              </strong>{' '}
-              commented on your bet on {item.event}: "{item.body}"
-            </>
-          ) : item.kind === 'reacted' ? (
-            <>
-              <strong>
-                <UserLink id={item.userId} displayName={item.name} />
-              </strong>{' '}
-              {reactionVerb(item.emoji)} your bet on {item.event}
-            </>
-          ) : (
-            <>
-              Your bet on {item.event} was marked <strong>{item.status === 'won' ? 'won' : item.status === 'lost' ? 'lost' : 'void'}</strong>
-            </>
-          )}
-        </div>
-        <div className="race-card-meta">{formatRelativeTime(item.at)}</div>
+        {item.kind === 'settled' ? (
+          <>
+            <div className="notification-title">{item.event}</div>
+            <div className="race-card-meta">Your bet settled · {formatRelativeTime(item.at)}</div>
+          </>
+        ) : (
+          <>
+            <div className="notification-copy">
+              {item.kind === 'posted' ? (
+                <>
+                  <strong>
+                    <UserLink id={item.userId} displayName={item.name} />
+                  </strong>{' '}
+                  posted a bet on {item.event}
+                </>
+              ) : item.kind === 'commented' ? (
+                <>
+                  <strong>
+                    <UserLink id={item.userId} displayName={item.name} />
+                  </strong>{' '}
+                  commented on your bet on {item.event}: "{item.body}"
+                </>
+              ) : (
+                <>
+                  <strong>
+                    <UserLink id={item.userId} displayName={item.name} />
+                  </strong>{' '}
+                  {reactionVerb(item.emoji)} your bet on {item.event}
+                </>
+              )}
+            </div>
+            <div className="race-card-meta">{formatRelativeTime(item.at)}</div>
+          </>
+        )}
       </div>
       {item.kind === 'settled' && (
-        <span className={`chip chip--pill chip--sm chip--outline bet-status-pill status-${item.status}`}>{item.status === 'won' ? 'Won' : item.status === 'lost' ? 'Lost' : 'Void'}</span>
+        <span className={`notification-result status-${item.status}`}>{item.status === 'won' ? 'Won' : item.status === 'lost' ? 'Lost' : 'Void'}</span>
       )}
     </div>
   )

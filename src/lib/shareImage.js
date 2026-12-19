@@ -10,14 +10,14 @@ import { formatSignedGBP } from '../utils/format.js'
 // happens to have set for their own browsing.
 
 const COLORS = {
-  bg: '#0b1426',
-  surface: '#121d35',
-  border: '#2a3a5c',
-  text: '#f2f4f8',
-  textDim: '#93a0b8',
-  accent: '#f0b93a',
-  good: '#3ddc84',
-  bad: '#ff5c5c'
+  bg: '#121316',
+  surface: '#1b1c20',
+  border: '#2e3036',
+  text: '#f4f1ea',
+  textDim: '#a8a49a',
+  accent: '#d4af37',
+  good: '#5cb88a',
+  bad: '#e07a7a'
 }
 
 const WIDTH = 640
@@ -48,7 +48,7 @@ export async function renderBetSlipImage(post) {
   // wrapped event text will be, so the real canvas can be sized correctly
   // before anything is drawn (canvas height can't grow after the fact).
   const measure = document.createElement('canvas').getContext('2d')
-  measure.font = '600 20px "IBM Plex Sans", sans-serif'
+  measure.font = '600 20px "Source Sans 3", sans-serif'
   const legLines = legs.map((leg) => wrapText(measure, leg.event, contentWidth))
 
   let height = 150 // header
@@ -70,10 +70,10 @@ export async function renderBetSlipImage(post) {
   let y = padding
 
   ctx.fillStyle = COLORS.accent
-  ctx.font = '700 24px "Big Shoulders Display", sans-serif'
+  ctx.font = '700 24px "Fraunces", sans-serif'
   ctx.fillText('Slipmates', padding, y)
   ctx.fillStyle = COLORS.textDim
-  ctx.font = '600 13px "IBM Plex Sans", sans-serif'
+  ctx.font = '600 13px "Source Sans 3", sans-serif'
   ctx.textAlign = 'right'
   ctx.fillText(legs.length > 1 ? `${legs.length}-LEG BET BUILDER` : 'BET SLIP', WIDTH - padding, y - 2)
   ctx.textAlign = 'left'
@@ -87,14 +87,14 @@ export async function renderBetSlipImage(post) {
 
   legs.forEach((leg, i) => {
     ctx.fillStyle = COLORS.text
-    ctx.font = '600 20px "IBM Plex Sans", sans-serif'
+    ctx.font = '600 20px "Source Sans 3", sans-serif'
     for (const line of legLines[i]) {
       ctx.fillText(line, padding, y)
       y += 27
     }
     y += 4
     ctx.fillStyle = COLORS.textDim
-    ctx.font = '15px "IBM Plex Sans", sans-serif'
+    ctx.font = '15px "Source Sans 3", sans-serif'
     ctx.fillText(leg.market, padding, y)
     ctx.textAlign = 'right'
     ctx.fillStyle = COLORS.accent
@@ -103,10 +103,10 @@ export async function renderBetSlipImage(post) {
     ctx.textAlign = 'left'
     y += 8
     ctx.fillStyle = COLORS.text
-    ctx.font = '600 16px "IBM Plex Sans", sans-serif'
+    ctx.font = '600 16px "Source Sans 3", sans-serif'
     ctx.fillText(leg.selection, padding, y + 18)
     ctx.fillStyle = COLORS.textDim
-    ctx.font = '13px "IBM Plex Sans", sans-serif'
+    ctx.font = '13px "Source Sans 3", sans-serif'
     ctx.textAlign = 'right'
     ctx.fillText(leg.bookmaker, WIDTH - padding, y + 18)
     ctx.textAlign = 'left'
@@ -126,7 +126,7 @@ export async function renderBetSlipImage(post) {
   if (legs.length > 1) {
     const combined = legs.reduce((acc, l) => acc * l.odds, 1)
     ctx.fillStyle = COLORS.textDim
-    ctx.font = '15px "IBM Plex Sans", sans-serif'
+    ctx.font = '15px "Source Sans 3", sans-serif'
     ctx.fillText('Combined odds', padding, y)
     ctx.fillStyle = COLORS.accent
     ctx.font = '700 20px "IBM Plex Mono", monospace'
@@ -138,11 +138,11 @@ export async function renderBetSlipImage(post) {
 
   if (post.stake && !post.stakeHidden) {
     ctx.fillStyle = COLORS.textDim
-    ctx.font = '15px "IBM Plex Sans", sans-serif'
+    ctx.font = '15px "Source Sans 3", sans-serif'
     ctx.fillText(`£${post.stake} staked`, padding, y)
     if (post.potentialReturn) {
       ctx.fillStyle = COLORS.accent
-      ctx.font = '700 16px "IBM Plex Sans", sans-serif'
+      ctx.font = '700 16px "Source Sans 3", sans-serif'
       ctx.textAlign = 'right'
       ctx.fillText(`returns £${Number(post.potentialReturn).toFixed(2)}`, WIDTH - padding, y)
       ctx.textAlign = 'left'
@@ -151,7 +151,7 @@ export async function renderBetSlipImage(post) {
   }
 
   ctx.fillStyle = COLORS.textDim
-  ctx.font = '12px "IBM Plex Sans", sans-serif'
+  ctx.font = '12px "Source Sans 3", sans-serif'
   ctx.fillText('Slipmates does not place bets or hold funds. 18+. Gamble responsibly.', padding, height - padding + 20)
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
@@ -202,7 +202,7 @@ export async function renderWinImage(post, { groupName, inviteCode } = {}) {
   const profit = returned - stake
 
   const measure = document.createElement('canvas').getContext('2d')
-  measure.font = '600 20px "IBM Plex Sans", sans-serif'
+  measure.font = '600 20px "Source Sans 3", sans-serif'
   const legLines = legs.map((leg) => wrapText(measure, leg.event || leg.selection || 'Selection', contentWidth))
 
   let height = 110 // header (title + rule)
@@ -225,10 +225,10 @@ export async function renderWinImage(post, { groupName, inviteCode } = {}) {
 
   let y = padding
   ctx.fillStyle = COLORS.accent
-  ctx.font = '700 24px "Big Shoulders Display", sans-serif'
+  ctx.font = '700 24px "Fraunces", sans-serif'
   ctx.fillText('Slipmates', padding, y)
   ctx.fillStyle = COLORS.good
-  ctx.font = '600 13px "IBM Plex Sans", sans-serif'
+  ctx.font = '600 13px "Source Sans 3", sans-serif'
   ctx.textAlign = 'right'
   ctx.fillText('WINNER', WIDTH - padding, y - 2)
   ctx.textAlign = 'left'
@@ -242,7 +242,7 @@ export async function renderWinImage(post, { groupName, inviteCode } = {}) {
 
   // WON banner - big, in the good colour, profit aligned right.
   ctx.fillStyle = COLORS.good
-  ctx.font = '700 54px "Big Shoulders Display", sans-serif'
+  ctx.font = '700 54px "Fraunces", sans-serif'
   ctx.fillText('WON', padding, y)
   if (showMoney) {
     ctx.textAlign = 'right'
@@ -250,7 +250,7 @@ export async function renderWinImage(post, { groupName, inviteCode } = {}) {
     ctx.font = '700 34px "IBM Plex Mono", monospace'
     ctx.fillText(formatSignedGBP(profit), WIDTH - padding, y - 8)
     ctx.fillStyle = COLORS.textDim
-    ctx.font = '600 12px "IBM Plex Sans", sans-serif'
+    ctx.font = '600 12px "Source Sans 3", sans-serif'
     ctx.fillText('PROFIT', WIDTH - padding, y + 12)
     ctx.textAlign = 'left'
   }
@@ -258,14 +258,14 @@ export async function renderWinImage(post, { groupName, inviteCode } = {}) {
 
   legs.forEach((leg, i) => {
     ctx.fillStyle = COLORS.text
-    ctx.font = '600 20px "IBM Plex Sans", sans-serif'
+    ctx.font = '600 20px "Source Sans 3", sans-serif'
     for (const line of legLines[i]) {
       ctx.fillText(line, padding, y)
       y += 27
     }
     y += 4
     ctx.fillStyle = COLORS.textDim
-    ctx.font = '15px "IBM Plex Sans", sans-serif'
+    ctx.font = '15px "Source Sans 3", sans-serif'
     ctx.fillText(leg.market || '', padding, y)
     ctx.textAlign = 'right'
     ctx.fillStyle = COLORS.good
@@ -274,7 +274,7 @@ export async function renderWinImage(post, { groupName, inviteCode } = {}) {
     ctx.textAlign = 'left'
     y += 8
     ctx.fillStyle = COLORS.text
-    ctx.font = '600 16px "IBM Plex Sans", sans-serif'
+    ctx.font = '600 16px "Source Sans 3", sans-serif'
     ctx.fillText(leg.selection || '', padding, y + 18)
     y += 40
     if (i < legs.length - 1) {
@@ -292,7 +292,7 @@ export async function renderWinImage(post, { groupName, inviteCode } = {}) {
   if (legs.length > 1) {
     const combined = legs.reduce((acc, l) => acc * (Number(l.odds) || 1), 1)
     ctx.fillStyle = COLORS.textDim
-    ctx.font = '15px "IBM Plex Sans", sans-serif'
+    ctx.font = '15px "Source Sans 3", sans-serif'
     ctx.fillText('Combined odds', padding, y)
     ctx.fillStyle = COLORS.good
     ctx.font = '700 20px "IBM Plex Mono", monospace'
@@ -304,10 +304,10 @@ export async function renderWinImage(post, { groupName, inviteCode } = {}) {
 
   if (showMoney) {
     ctx.fillStyle = COLORS.textDim
-    ctx.font = '15px "IBM Plex Sans", sans-serif'
+    ctx.font = '15px "Source Sans 3", sans-serif'
     ctx.fillText(`£${stake.toFixed(2)} staked`, padding, y)
     ctx.fillStyle = COLORS.good
-    ctx.font = '700 16px "IBM Plex Sans", sans-serif'
+    ctx.font = '700 16px "Source Sans 3", sans-serif'
     ctx.textAlign = 'right'
     ctx.fillText(`returned £${returned.toFixed(2)}`, WIDTH - padding, y)
     ctx.textAlign = 'left'
@@ -332,7 +332,7 @@ export async function renderWinImage(post, { groupName, inviteCode } = {}) {
       ctx.strokeRect(padding, y, WIDTH - padding * 2, chipH)
     }
     ctx.fillStyle = COLORS.textDim
-    ctx.font = '600 12px "IBM Plex Sans", sans-serif'
+    ctx.font = '600 12px "Source Sans 3", sans-serif'
     ctx.fillText(groupName ? `JOIN "${String(groupName).toUpperCase()}"` : 'JOIN WITH CODE', padding + 16, y + 20)
     ctx.fillStyle = COLORS.good
     ctx.font = '700 22px "IBM Plex Mono", monospace'
@@ -341,7 +341,7 @@ export async function renderWinImage(post, { groupName, inviteCode } = {}) {
   }
 
   ctx.fillStyle = COLORS.textDim
-  ctx.font = '12px "IBM Plex Sans", sans-serif'
+  ctx.font = '12px "Source Sans 3", sans-serif'
   ctx.fillText('Slipmates does not place bets or hold funds. 18+. Gamble responsibly.', padding, height - padding + 20)
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
@@ -382,7 +382,7 @@ export async function renderBadBeatImage(beat) {
   const leg = beat.missedLeg || {}
 
   const measure = document.createElement('canvas').getContext('2d')
-  measure.font = '600 20px "IBM Plex Sans", sans-serif'
+  measure.font = '600 20px "Source Sans 3", sans-serif'
   const eventLines = wrapText(measure, leg.event || 'The one that got away', contentWidth)
 
   let height = 110 // header
@@ -404,10 +404,10 @@ export async function renderBadBeatImage(beat) {
 
   let y = padding
   ctx.fillStyle = COLORS.accent
-  ctx.font = '700 24px "Big Shoulders Display", sans-serif'
+  ctx.font = '700 24px "Fraunces", sans-serif'
   ctx.fillText('Slipmates', padding, y)
   ctx.fillStyle = COLORS.bad
-  ctx.font = '600 13px "IBM Plex Sans", sans-serif'
+  ctx.font = '600 13px "Source Sans 3", sans-serif'
   ctx.textAlign = 'right'
   ctx.fillText('BAD BEAT', WIDTH - padding, y - 2)
   ctx.textAlign = 'left'
@@ -421,32 +421,32 @@ export async function renderBadBeatImage(beat) {
 
   // SO CLOSE banner, with the "N-1 of N legs came in" tally aligned right.
   ctx.fillStyle = COLORS.bad
-  ctx.font = '700 52px "Big Shoulders Display", sans-serif'
+  ctx.font = '700 52px "Fraunces", sans-serif'
   ctx.fillText('SO CLOSE', padding, y)
   ctx.textAlign = 'right'
   ctx.fillStyle = COLORS.text
   ctx.font = '700 30px "IBM Plex Mono", monospace'
   ctx.fillText(`${beat.legCount - 1}/${beat.legCount}`, WIDTH - padding, y - 6)
   ctx.fillStyle = COLORS.textDim
-  ctx.font = '600 12px "IBM Plex Sans", sans-serif'
+  ctx.font = '600 12px "Source Sans 3", sans-serif'
   ctx.fillText('LEGS IN', WIDTH - padding, y + 14)
   ctx.textAlign = 'left'
   y += 46
 
   // The missed leg.
   ctx.fillStyle = COLORS.bad
-  ctx.font = '600 12px "IBM Plex Sans", sans-serif'
+  ctx.font = '600 12px "Source Sans 3", sans-serif'
   ctx.fillText('THE ONE THAT GOT AWAY', padding, y)
   y += 26
   ctx.fillStyle = COLORS.text
-  ctx.font = '600 20px "IBM Plex Sans", sans-serif'
+  ctx.font = '600 20px "Source Sans 3", sans-serif'
   for (const line of eventLines) {
     ctx.fillText(line, padding, y)
     y += 27
   }
   y += 4
   ctx.fillStyle = COLORS.textDim
-  ctx.font = '16px "IBM Plex Sans", sans-serif'
+  ctx.font = '16px "Source Sans 3", sans-serif'
   ctx.fillText(leg.selection || '', padding, y)
   if (leg.odds != null) {
     ctx.textAlign = 'right'
@@ -459,7 +459,7 @@ export async function renderBadBeatImage(beat) {
 
   if (beat.wouldHaveReturned != null) {
     ctx.fillStyle = COLORS.textDim
-    ctx.font = '15px "IBM Plex Sans", sans-serif'
+    ctx.font = '15px "Source Sans 3", sans-serif'
     ctx.fillText("Would've returned", padding, y)
     ctx.fillStyle = COLORS.text
     ctx.font = '700 18px "IBM Plex Mono", monospace'
@@ -470,7 +470,7 @@ export async function renderBadBeatImage(beat) {
   }
 
   ctx.fillStyle = COLORS.textDim
-  ctx.font = '12px "IBM Plex Sans", sans-serif'
+  ctx.font = '12px "Source Sans 3", sans-serif'
   ctx.fillText('Slipmates does not place bets or hold funds. 18+. Gamble responsibly.', padding, height - padding + 20)
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
@@ -517,10 +517,10 @@ export async function renderStreakImage({ name, count }) {
 
   let y = padding
   ctx.fillStyle = COLORS.accent
-  ctx.font = '700 24px "Big Shoulders Display", sans-serif'
+  ctx.font = '700 24px "Fraunces", sans-serif'
   ctx.fillText('Slipmates', padding, y)
   ctx.fillStyle = COLORS.good
-  ctx.font = '600 13px "IBM Plex Sans", sans-serif'
+  ctx.font = '600 13px "Source Sans 3", sans-serif'
   ctx.textAlign = 'right'
   ctx.fillText('ON A HEATER', WIDTH - padding, y - 2)
   ctx.textAlign = 'left'
@@ -534,17 +534,17 @@ export async function renderStreakImage({ name, count }) {
 
   // The number, big, with the label to its right.
   ctx.fillStyle = COLORS.good
-  ctx.font = '700 96px "Big Shoulders Display", sans-serif'
+  ctx.font = '700 96px "Fraunces", sans-serif'
   ctx.fillText(String(n), padding, y)
   const numW = ctx.measureText(String(n)).width
   ctx.fillStyle = COLORS.text
-  ctx.font = '700 30px "Big Shoulders Display", sans-serif'
+  ctx.font = '700 30px "Fraunces", sans-serif'
   ctx.fillText('WINS', padding + numW + 18, y - 34)
   ctx.fillText('IN A ROW', padding + numW + 18, y - 4)
   y += 40
 
   ctx.fillStyle = COLORS.text
-  ctx.font = '700 30px "Big Shoulders Display", sans-serif'
+  ctx.font = '700 30px "Fraunces", sans-serif'
   const hook = wrapText(ctx, `${who} is on fire`, WIDTH - padding * 2)
   for (const line of hook) {
     ctx.fillText(line, padding, y)
@@ -553,7 +553,7 @@ export async function renderStreakImage({ name, count }) {
   y += 10
 
   ctx.fillStyle = COLORS.textDim
-  ctx.font = '18px "IBM Plex Sans", sans-serif'
+  ctx.font = '18px "Source Sans 3", sans-serif'
   const pitch = wrapText(ctx, 'Consecutive winners on Slipmates. Track your bets and settle the score with your mates.', WIDTH - padding * 2)
   for (const line of pitch) {
     ctx.fillText(line, padding, y)
@@ -561,7 +561,7 @@ export async function renderStreakImage({ name, count }) {
   }
 
   ctx.fillStyle = COLORS.textDim
-  ctx.font = '12px "IBM Plex Sans", sans-serif'
+  ctx.font = '12px "Source Sans 3", sans-serif'
   ctx.fillText('Slipmates does not place bets or hold funds. 18+. Gamble responsibly.', padding, height - padding + 20)
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
@@ -605,10 +605,10 @@ export async function renderLeaderboardImage({ name, rank, profit, winRate, roi,
 
   let y = padding
   ctx.fillStyle = COLORS.accent
-  ctx.font = '700 24px "Big Shoulders Display", sans-serif'
+  ctx.font = '700 24px "Fraunces", sans-serif'
   ctx.fillText('Slipmates', padding, y)
   ctx.fillStyle = COLORS.textDim
-  ctx.font = '600 13px "IBM Plex Sans", sans-serif'
+  ctx.font = '600 13px "Source Sans 3", sans-serif'
   ctx.textAlign = 'right'
   ctx.fillText(`${windowLabel.toUpperCase()} LEADERBOARD`, WIDTH - padding, y - 2)
   ctx.textAlign = 'left'
@@ -621,11 +621,11 @@ export async function renderLeaderboardImage({ name, rank, profit, winRate, roi,
   y += 70
 
   ctx.fillStyle = COLORS.accent
-  ctx.font = '800 56px "Big Shoulders Display", sans-serif'
+  ctx.font = '800 56px "Fraunces", sans-serif'
   ctx.fillText(`#${rank}`, padding, y)
 
   ctx.fillStyle = COLORS.text
-  ctx.font = '600 26px "IBM Plex Sans", sans-serif'
+  ctx.font = '600 26px "Source Sans 3", sans-serif'
   ctx.textAlign = 'right'
   ctx.fillText(name, WIDTH - padding, y - 8)
   y += 20
@@ -639,13 +639,13 @@ export async function renderLeaderboardImage({ name, rank, profit, winRate, roi,
   y += 50
 
   ctx.fillStyle = COLORS.textDim
-  ctx.font = '15px "IBM Plex Sans", sans-serif'
+  ctx.font = '15px "Source Sans 3", sans-serif'
   const winRateText = winRate === null ? '-' : `${winRate}% win rate`
   const roiText = roi === null ? '-' : `${roi >= 0 ? '+' : ''}${roi}% ROI`
   ctx.fillText(`${winRateText} · ${roiText}`, padding, y)
 
   ctx.fillStyle = COLORS.textDim
-  ctx.font = '12px "IBM Plex Sans", sans-serif'
+  ctx.font = '12px "Source Sans 3", sans-serif'
   ctx.fillText('Slipmates does not place bets or hold funds. 18+. Gamble responsibly.', padding, height - padding + 20)
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
@@ -674,10 +674,10 @@ export async function renderRecapImage({ rows, periodLabel }) {
 
   let y = padding
   ctx.fillStyle = COLORS.accent
-  ctx.font = '700 24px "Big Shoulders Display", sans-serif'
+  ctx.font = '700 24px "Fraunces", sans-serif'
   ctx.fillText('Slipmates', padding, y)
   ctx.fillStyle = COLORS.textDim
-  ctx.font = '600 13px "IBM Plex Sans", sans-serif'
+  ctx.font = '600 13px "Source Sans 3", sans-serif'
   ctx.textAlign = 'right'
   ctx.fillText(`${periodLabel.toUpperCase()} RECAP`, WIDTH - padding, y - 2)
   ctx.textAlign = 'left'
@@ -725,7 +725,7 @@ export async function renderRecapImage({ rows, periodLabel }) {
   y += 40
 
   ctx.fillStyle = COLORS.textDim
-  ctx.font = '12px "IBM Plex Sans", sans-serif'
+  ctx.font = '12px "Source Sans 3", sans-serif'
   ctx.fillText('Slipmates does not place bets or hold funds. 18+. Gamble responsibly.', padding, y)
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
@@ -772,7 +772,7 @@ export async function renderYearRecapImage(recap) {
 
   let y = pad + 20
   ctx.fillStyle = COLORS.accent
-  ctx.font = '700 44px "Big Shoulders Display", sans-serif'
+  ctx.font = '700 44px "Fraunces", sans-serif'
   ctx.fillText('Slipmates', pad, y)
   ctx.textAlign = 'right'
   ctx.fillStyle = COLORS.textDim
@@ -782,12 +782,12 @@ export async function renderYearRecapImage(recap) {
 
   y += 240
   ctx.fillStyle = COLORS.text
-  ctx.font = '700 230px "Big Shoulders Display", sans-serif'
+  ctx.font = '700 230px "Fraunces", sans-serif'
   ctx.fillText(String(recap.year), pad - 6, y)
 
   const showMoney = recap.staked > 0
   y += 115
-  ctx.font = '700 118px "Big Shoulders Display", sans-serif'
+  ctx.font = '700 118px "Fraunces", sans-serif'
   if (showMoney) {
     const up = recap.profit >= 0
     ctx.fillStyle = up ? COLORS.good : COLORS.bad
@@ -823,7 +823,7 @@ export async function renderYearRecapImage(recap) {
     ctx.font = '600 24px "IBM Plex Mono", monospace'
     ctx.fillText(label, x + 30, ty + 50)
     ctx.fillStyle = COLORS.text
-    ctx.font = '700 64px "Big Shoulders Display", sans-serif'
+    ctx.font = '700 64px "Fraunces", sans-serif'
     ctx.fillText(value, x + 30, ty + 112)
   })
 
@@ -838,7 +838,7 @@ export async function renderYearRecapImage(recap) {
     ctx.font = '600 22px "IBM Plex Mono", monospace'
     ctx.fillText(label, pad, y)
     ctx.fillStyle = COLORS.text
-    ctx.font = '600 32px "IBM Plex Sans", sans-serif'
+    ctx.font = '600 32px "Source Sans 3", sans-serif'
     let text = value
     while (ctx.measureText(text).width > W - pad * 2 && text.length > 4) text = text.slice(0, -2)
     ctx.fillText(text === value ? text : text.trimEnd() + '…', pad, y + 40)
@@ -846,9 +846,9 @@ export async function renderYearRecapImage(recap) {
   }
 
   ctx.fillStyle = COLORS.textDim
-  ctx.font = '22px "IBM Plex Sans", sans-serif'
+  ctx.font = '22px "Source Sans 3", sans-serif'
   ctx.fillText('slipmates.co.uk', pad, H - pad - 34)
-  ctx.font = '20px "IBM Plex Sans", sans-serif'
+  ctx.font = '20px "Source Sans 3", sans-serif'
   ctx.fillText('Slipmates does not place bets or hold funds. 18+. Gamble responsibly.', pad, H - pad)
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
@@ -892,11 +892,11 @@ function drawChallengeColumn(ctx, { x, width, y, name, value, isWinner }) {
   const cx = x + width / 2
   if (isWinner) {
     ctx.fillStyle = COLORS.accent
-    ctx.font = '22px "IBM Plex Sans", sans-serif'
+    ctx.font = '22px "Source Sans 3", sans-serif'
     ctx.fillText('🏆', cx, y - 14)
   }
   ctx.fillStyle = COLORS.text
-  ctx.font = '600 20px "IBM Plex Sans", sans-serif'
+  ctx.font = '600 20px "Source Sans 3", sans-serif'
   ctx.fillText(name, cx, y + 16)
   ctx.fillStyle = isWinner ? COLORS.good : COLORS.textDim
   ctx.font = '800 36px "IBM Plex Mono", monospace'
@@ -928,10 +928,10 @@ export async function renderChallengeImage({ metric, days, nameA, valueA, nameB,
 
   let y = padding
   ctx.fillStyle = COLORS.accent
-  ctx.font = '700 24px "Big Shoulders Display", sans-serif'
+  ctx.font = '700 24px "Fraunces", sans-serif'
   ctx.fillText('Slipmates', padding, y)
   ctx.fillStyle = COLORS.textDim
-  ctx.font = '600 13px "IBM Plex Sans", sans-serif'
+  ctx.font = '600 13px "Source Sans 3", sans-serif'
   ctx.textAlign = 'right'
   ctx.fillText(`${days}-DAY ${metricLabel} CHALLENGE`, WIDTH - padding, y - 2)
   ctx.textAlign = 'left'
@@ -956,14 +956,14 @@ export async function renderChallengeImage({ metric, days, nameA, valueA, nameB,
 
   y += 140
   ctx.fillStyle = COLORS.textDim
-  ctx.font = '600 15px "IBM Plex Sans", sans-serif'
+  ctx.font = '600 15px "Source Sans 3", sans-serif'
   ctx.textAlign = 'center'
   const resultText = winner === 'tie' ? "It's a tie" : winner === 'a' ? `${nameA} wins` : winner === 'b' ? `${nameB} wins` : 'Still to be decided'
   ctx.fillText(resultText, WIDTH / 2, y)
   ctx.textAlign = 'left'
 
   ctx.fillStyle = COLORS.textDim
-  ctx.font = '12px "IBM Plex Sans", sans-serif'
+  ctx.font = '12px "Source Sans 3", sans-serif'
   ctx.fillText('Slipmates does not place bets or hold funds. 18+. Gamble responsibly.', padding, height - padding + 20)
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
@@ -1010,10 +1010,10 @@ export async function renderInviteImage({ name, code }) {
 
   let y = padding
   ctx.fillStyle = COLORS.accent
-  ctx.font = '700 24px "Big Shoulders Display", sans-serif'
+  ctx.font = '700 24px "Fraunces", sans-serif'
   ctx.fillText('Slipmates', padding, y)
   ctx.fillStyle = COLORS.textDim
-  ctx.font = '600 13px "IBM Plex Sans", sans-serif'
+  ctx.font = '600 13px "Source Sans 3", sans-serif'
   ctx.textAlign = 'right'
   ctx.fillText("YOU'RE INVITED", WIDTH - padding, y - 2)
   ctx.textAlign = 'left'
@@ -1027,7 +1027,7 @@ export async function renderInviteImage({ name, code }) {
 
   // The hook - who's inviting.
   ctx.fillStyle = COLORS.text
-  ctx.font = '700 34px "Big Shoulders Display", sans-serif'
+  ctx.font = '700 34px "Fraunces", sans-serif'
   const hook = wrapText(ctx, `${inviter} wants you on Slipmates`, WIDTH - padding * 2)
   for (const line of hook) {
     ctx.fillText(line, padding, y)
@@ -1037,7 +1037,7 @@ export async function renderInviteImage({ name, code }) {
 
   // What it is.
   ctx.fillStyle = COLORS.textDim
-  ctx.font = '18px "IBM Plex Sans", sans-serif'
+  ctx.font = '18px "Source Sans 3", sans-serif'
   const pitch = wrapText(ctx, 'Track your bets, compare the best odds, and settle the score with your mates.', WIDTH - padding * 2)
   for (const line of pitch) {
     ctx.fillText(line, padding, y)
@@ -1061,7 +1061,7 @@ export async function renderInviteImage({ name, code }) {
       ctx.strokeRect(padding, y, WIDTH - padding * 2, chipH)
     }
     ctx.fillStyle = COLORS.textDim
-    ctx.font = '600 12px "IBM Plex Sans", sans-serif'
+    ctx.font = '600 12px "Source Sans 3", sans-serif'
     ctx.fillText('JOIN WITH CODE', padding + 16, y + 20)
     ctx.fillStyle = COLORS.accent
     ctx.font = '700 22px "IBM Plex Mono", monospace'
@@ -1070,7 +1070,7 @@ export async function renderInviteImage({ name, code }) {
   }
 
   ctx.fillStyle = COLORS.textDim
-  ctx.font = '12px "IBM Plex Sans", sans-serif'
+  ctx.font = '12px "Source Sans 3", sans-serif'
   ctx.fillText('Slipmates does not place bets or hold funds. 18+. Gamble responsibly.', padding, height - padding + 20)
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
@@ -1119,10 +1119,10 @@ export async function renderChallengeInviteImage({ name, statLabel, statValue, c
 
   let y = padding
   ctx.fillStyle = COLORS.accent
-  ctx.font = '700 24px "Big Shoulders Display", sans-serif'
+  ctx.font = '700 24px "Fraunces", sans-serif'
   ctx.fillText('Slipmates', padding, y)
   ctx.fillStyle = COLORS.textDim
-  ctx.font = '600 13px "IBM Plex Sans", sans-serif'
+  ctx.font = '600 13px "Source Sans 3", sans-serif'
   ctx.textAlign = 'right'
   ctx.fillText('⚔️ I CHALLENGE YOU', WIDTH - padding, y - 2)
   ctx.textAlign = 'left'
@@ -1136,7 +1136,7 @@ export async function renderChallengeInviteImage({ name, statLabel, statValue, c
 
   // The dare.
   ctx.fillStyle = COLORS.text
-  ctx.font = '700 30px "Big Shoulders Display", sans-serif'
+  ctx.font = '700 30px "Fraunces", sans-serif'
   const hook = wrapText(ctx, `${challenger} bets you can't beat this`, WIDTH - padding * 2)
   for (const line of hook) {
     ctx.fillText(line, padding, y)
@@ -1147,18 +1147,18 @@ export async function renderChallengeInviteImage({ name, statLabel, statValue, c
   // The headline stat, big.
   if (statValue) {
     ctx.fillStyle = COLORS.accent
-    ctx.font = '800 60px "Big Shoulders Display", sans-serif'
+    ctx.font = '800 60px "Fraunces", sans-serif'
     ctx.fillText(String(statValue), padding, y)
     y += 20
     ctx.fillStyle = COLORS.textDim
-    ctx.font = '600 13px "IBM Plex Sans", sans-serif'
+    ctx.font = '600 13px "Source Sans 3", sans-serif'
     ctx.fillText(String(statLabel || '').toUpperCase(), padding, y)
     y += 34
   }
 
   // The pitch.
   ctx.fillStyle = COLORS.textDim
-  ctx.font = '17px "IBM Plex Sans", sans-serif'
+  ctx.font = '17px "Source Sans 3", sans-serif'
   const pitch = wrapText(ctx, 'Log your bets, track your record, and see who really knows their stuff.', WIDTH - padding * 2)
   for (const line of pitch) {
     ctx.fillText(line, padding, y)
@@ -1182,7 +1182,7 @@ export async function renderChallengeInviteImage({ name, statLabel, statValue, c
       ctx.strokeRect(padding, y, WIDTH - padding * 2, chipH)
     }
     ctx.fillStyle = COLORS.textDim
-    ctx.font = '600 12px "IBM Plex Sans", sans-serif'
+    ctx.font = '600 12px "Source Sans 3", sans-serif'
     ctx.fillText('TAKE THEM ON — JOIN WITH CODE', padding + 16, y + 19)
     ctx.fillStyle = COLORS.accent
     ctx.font = '700 20px "IBM Plex Mono", monospace'
@@ -1190,7 +1190,7 @@ export async function renderChallengeInviteImage({ name, statLabel, statValue, c
   }
 
   ctx.fillStyle = COLORS.textDim
-  ctx.font = '12px "IBM Plex Sans", sans-serif'
+  ctx.font = '12px "Source Sans 3", sans-serif'
   ctx.fillText('Slipmates does not place bets or hold funds. 18+. Gamble responsibly.', padding, height - padding + 20)
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
@@ -1247,7 +1247,7 @@ export async function renderLeagueCardImage({ league, inviter, code, linkText, f
 
   if (logo) ctx.drawImage(logo, pad, y, 120, 120)
   ctx.textBaseline = 'alphabetic'
-  ctx.font = '900 78px "Big Shoulders Display", sans-serif'
+  ctx.font = '900 78px "Fraunces", sans-serif'
   ctx.fillStyle = COLORS.text
   ctx.fillText('SLIP', pad + 150, y + 92)
   ctx.fillStyle = COLORS.accent
@@ -1255,7 +1255,7 @@ export async function renderLeagueCardImage({ league, inviter, code, linkText, f
   y += 120 + 70 + extra * 0.1
 
   ctx.fillStyle = COLORS.text
-  ctx.font = '900 190px "Big Shoulders Display", sans-serif'
+  ctx.font = '900 190px "Fraunces", sans-serif'
   y += 150
   ctx.fillText('JOIN MY', pad, y)
   y += 160
@@ -1263,7 +1263,7 @@ export async function renderLeagueCardImage({ league, inviter, code, linkText, f
 
   y += 100
   ctx.fillStyle = COLORS.accent
-  ctx.font = '800 84px "Big Shoulders Display", sans-serif'
+  ctx.font = '800 84px "Fraunces", sans-serif'
   for (const line of wrapText(ctx, String(league || 'My league').toUpperCase(), W - pad * 2).slice(0, 2)) {
     ctx.fillText(line, pad, y)
     y += 92
@@ -1276,7 +1276,7 @@ export async function renderLeagueCardImage({ league, inviter, code, linkText, f
 
   y += 78
   ctx.fillStyle = COLORS.text
-  ctx.font = '500 46px "IBM Plex Sans", sans-serif'
+  ctx.font = '500 46px "Source Sans 3", sans-serif'
   for (const line of wrapText(ctx, 'Log your bets. The leaderboard settles who is actually good.', W - pad * 2)) {
     ctx.fillText(line, pad, y)
     y += 62
@@ -1293,7 +1293,7 @@ export async function renderLeagueCardImage({ league, inviter, code, linkText, f
   ctx.fill()
   ctx.stroke()
   ctx.fillStyle = COLORS.textDim
-  ctx.font = '600 30px "IBM Plex Sans", sans-serif'
+  ctx.font = '600 30px "Source Sans 3", sans-serif'
   ctx.fillText('JOIN WITH CODE', pad + 44, y + 66)
   ctx.fillStyle = COLORS.accent
   ctx.font = '600 96px "IBM Plex Mono", monospace'
@@ -1306,7 +1306,7 @@ export async function renderLeagueCardImage({ league, inviter, code, linkText, f
   }
 
   ctx.fillStyle = COLORS.textDim
-  ctx.font = '500 27px "IBM Plex Sans", sans-serif'
+  ctx.font = '500 27px "Source Sans 3", sans-serif'
   ctx.fillText('Slipmates does not place bets or hold funds. 18+. Gamble responsibly.', pad, H - 70)
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))

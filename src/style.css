@@ -1,57 +1,42 @@
-/* Photo Finish palette: true near-black (not the old pine-green-black)
-   with a hot magenta accent for prices/CTAs/brand chrome - scoreboard-
-   flash-at-the-line energy. Deliberately not another green-or-blue
-   sportsbook (Bet365, DraftKings, FanDuel all live there) - magenta is
-   the one competitors don't own. "Won/positive" gets its own --good
-   (a cyan-teal, not magenta) so win/loss stays instantly scannable -
-   reusing the brand accent for both "tap this" and "you won this" would
-   have collapsed two different signals into one color. Numbers keep
-   their own display and mono faces (Big Shoulders Display / IBM Plex
-   Sans / IBM Plex Mono - see --font-display/--font-body/--font-mono
-   below).
+/* Slipmates craft palette: matte ink/charcoal surfaces, hairline dividers,
+   and a restrained gold brand accent used for primary actions. Won/lost
+   stay their own muted emerald/crimson so a result never reads as "tap
+   this". Numbers use tabular figures so odds, P&L and leaderboard columns
+   line up. Display is Fraunces (editorial, not condensed shout); body is
+   Source Sans 3.
 
-   Layout language (unchanged by the repaint): the feed - bet posts, the
-   nested bet-slip "ticket" inside each post, status pills, segmented
-   tabs, the primary Copy Bet action - is soft and pill-first, closer to
-   a consumer social app than a sharp-cornered-slip look. That treatment
-   is scoped to the feed/nav surfaces, not applied blanket app-wide:
-   - listings (fixtures, races, fights, tracker rows) stay a single
-     divided list, like a results sheet - not stacked boxed cards
-   - leaderboard and stats stay a scoreboard: monospace tabular numbers,
-     ranked rows, one bordered panel rather than many
-   - sheets/forms keep their existing moderate-radius buttons - only the
-     feed card and its action row went fully pill/rounded */
+   Layout language: listings (alerts, tracker, odds, messages) are divided
+   rows on one surface, not stacked neon-bordered cards. The feed keeps a
+   quiet post card. Gold is for the log-bet action and filled CTAs, not
+   for every chip and left stripe. */
 :root {
-  --bg: #0b1426;
-  --bg-rgb: 11, 20, 38;
-  --surface: #121d35;
-  --surface-2: #1a2744;
-  --border: #2a3a5c; /* lifted, cooled slightly toward the navy accent for crisp edges on cards/lists */
-  --text: #f2f4f8;
-  --text-dim: #93a0b8;
+  --bg: #121316;
+  --bg-rgb: 18, 19, 22;
+  --surface: #1b1c20;
+  --surface-2: #24252a;
+  --border: #2e3036;
+  --hairline: rgba(244, 241, 234, 0.08);
+  --text: #f4f1ea;
+  --text-dim: #a8a49a;
   /* Landing secondary copy sits on a photo+scrim, where --text-dim fails AA. */
-  --landing-copy: #d5dbe6;
-  --accent: #f0b93a; /* clean azure - the brand color in dark mode, a brighter sibling of the light theme's navy; prices/CTAs/chrome */
-  --accent-rgb: 240, 185, 58;
-  --accent-dim: #c9982b;
-  --accent-ink: #0b1426;
-  /* Positive/won - deliberately NOT --accent (see palette comment above).
-     A clear green reads as "won" the traditional way and stays distinct from
-     the blue brand accent, so win/loss never blurs into brand chrome. */
-  --good: #3ddc84;
-  --good-rgb: 61, 220, 132;
-  --good-dim: #2fb06a;
-  --bad: #ff5c5c;
-  --bad-rgb: 255, 92, 92;
-  --bad-dim: #d44444;
-  /* Text on a --bad background - flips per theme, same reasoning as
-     --accent-ink: dark theme's --bad is bright enough that white text on
-     it fails AA, dark ink clears it comfortably instead. Light theme's
-     --bad is dark enough that white already clears AA comfortably, so it
-     keeps the old always-white behavior there. */
-  --bad-ink: #0b1426;
-  --font-display: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
-  --font-body: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --landing-copy: #ddd8cc;
+  --accent: #d4af37;
+  --accent-rgb: 212, 175, 55;
+  --accent-dim: #b8922a;
+  --accent-ink: #14120c;
+  --cta: #d4af37;
+  --cta-ink: #14120c;
+  /* Muted emerald/crimson - AA on --bg and --surface, distinct from gold. */
+  --good: #5cb88a;
+  --good-rgb: 92, 184, 138;
+  --good-dim: #3d9b6e;
+  --bad: #e07a7a;
+  --bad-rgb: 224, 122, 122;
+  --bad-dim: #c45c5c;
+  /* Dark ink on the muted crimson fill still clears AA. */
+  --bad-ink: #14120c;
+  --font-display: 'Fraunces', 'Iowan Old Style', 'Palatino Linotype', Palatino, serif;
+  --font-body: 'Source Sans 3', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Consolas, 'Roboto Mono', monospace;
   color-scheme: dark;
 
@@ -114,47 +99,42 @@
      auth title (was already 2rem) all read from this single value now,
      rather than three different sizes for three hero contexts that should
      feel like the same typographic voice. */
-  --text-xs: 0.66rem;
-  --text-sm: 0.75rem;
-  --text-base: 0.85rem;
-  --text-md: 0.92rem;
-  --text-lg: 1rem;
-  --text-xl: 1.2rem;
-  --text-2xl: 1.4rem;
-  --text-3xl: 2rem;
+  --text-xs: 0.7rem;
+  --text-sm: 0.78rem;
+  --text-base: 0.9rem;
+  --text-md: 0.95rem;
+  --text-lg: 1.05rem;
+  --text-xl: 1.22rem;
+  --text-2xl: 1.45rem;
+  --text-3xl: 1.85rem;
 }
 
-/* Light mode keeps the same Photo Finish identity - a pale cool-mauve
-   paper ground with near-black ink, rather than switching to a generic
-   white-and-blue SaaS palette. Accent/good/bad all darken from their
-   dark-theme values since the bright dark-mode versions would fail
-   contrast on a light ground - each verified against both --surface and
-   --bg directly (both text colors get used on --bg in plenty of places -
-   stat-tile values, tone-good/tone-bad text - not just on cards), same
-   rigor the old Floodhouse palette's own light theme applied. Toggled via
-   a `data-theme` attribute on <html> (see src/lib/theme.js) instead of
-   prefers-color-scheme, since this is a deliberate, saved user choice
-   rather than following the OS. */
+/* Light mode keeps the same ink-and-gold identity on warm paper, not a
+   generic white-and-blue SaaS palette. Accent darkens so gold-as-text
+   still clears AA on --bg/--surface; filled CTAs stay gold via --cta.
+   Toggled via a `data-theme` attribute on <html> (see src/lib/theme.js). */
 :root[data-theme='light'] {
-  --bg: #f3f5f9; /* soft warm off-white - clean & bright, not stark white or pink */
-  --bg-rgb: 243, 245, 249;
-  --surface: #fbfcfe; /* warm off-white, not stark #fff - softens card glare while
-                         staying brighter than --bg so cards still lift off the page */
-  --surface-2: #e6ebf3;
-  --border: #d8dfeb;
-  --text: #121a2b;
-  --text-dim: #5d6678;
-  --landing-copy: #3a4354;
-  --accent: #16315c; /* deep confident navy - the light-theme brand color (see comment above), prices/CTAs/chrome */
-  --accent-rgb: 22, 49, 92;
-  --accent-dim: #0f2444;
-  --accent-ink: #f6c445; /* gold on navy - every filled button/active tab reads navy+gold */
-  --good: #14803f; /* clear green, darkened from the dark theme's #45d67f */
-  --good-rgb: 20, 128, 63;
-  --good-dim: #0f5e35;
-  --bad: #c62d2d; /* darkened from the dark theme's #ff8a3d */
-  --bad-rgb: 198, 45, 45;
-  --bad-dim: #a32323;
+  --bg: #f6f3ec;
+  --bg-rgb: 246, 243, 236;
+  --surface: #fffdf8;
+  --surface-2: #ece7dc;
+  --border: #ddd6c8;
+  --hairline: rgba(26, 25, 22, 0.1);
+  --text: #1a1916;
+  --text-dim: #5c584f;
+  --landing-copy: #3f3c36;
+  --accent: #7a5810;
+  --accent-rgb: 122, 88, 16;
+  --accent-dim: #5c420c;
+  --accent-ink: #fffdf8;
+  --cta: #d4af37;
+  --cta-ink: #14120c;
+  --good: #1b6b43;
+  --good-rgb: 27, 107, 67;
+  --good-dim: #145233;
+  --bad: #a33b3b;
+  --bad-rgb: 163, 59, 59;
+  --bad-dim: #822e2e;
   --bad-ink: #fff;
   color-scheme: light;
 }
@@ -173,7 +153,7 @@ html, body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  line-height: 1.4;
+  line-height: 1.45;
   /* iPhone: stop the text-size bump on rotate, and never let the page pan sideways. `clip` (iOS 16+)
      rather than `hidden` because hidden turns body into a scroll container and breaks the sticky header. */
   -webkit-text-size-adjust: 100%;
@@ -331,8 +311,9 @@ html, body {
    anything. */
 h1, h2, .topbar h1, .sheet-title, .auth-title {
   font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  font-weight: 640;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
 }
 h1, .auth-title { font-size: var(--text-3xl); }
 
@@ -347,11 +328,16 @@ h1, .auth-title { font-size: var(--text-3xl); }
 .stat-tile-value,
 .leaderboard-pnl,
 .leaderboard-meta,
+.leaderboard-rank,
 .off-time,
 .odds-price,
-.manage-list-code {
-  font-family: var(--font-mono);
+.manage-list-code,
+.scoreboard-headline-value,
+.bet-card-stat-value,
+.season-champions-profit,
+.landing-roi {
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
 }
 
 #app {
@@ -395,12 +381,14 @@ body.slip-bar-open .app-content {
   position: sticky;
   top: 0;
   z-index: 15;
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--hairline);
 }
 .brand-mark { width: 28px; height: 28px; flex-shrink: 0; }
-.app-header-brand { display: inline-flex; align-items: center; gap: var(--space-8); font-family: var(--font-display); font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; font-size: 1.15rem; color: var(--accent); text-decoration: none; }
-.app-header-bell { position: relative; display: flex; align-items: center; color: var(--text); background: none; border: none; padding: var(--space-6); border-radius: var(--radius-pill); }
+.app-header-brand { display: inline-flex; align-items: center; gap: var(--space-8); font-family: var(--font-display); font-weight: 640; letter-spacing: -0.03em; font-size: 1.28rem; color: var(--text); text-decoration: none; }
+.app-header-bell { position: relative; display: flex; align-items: center; justify-content: center; color: var(--text); background: none; border: none; padding: var(--space-6); border-radius: var(--radius-pill); min-width: 44px; min-height: 44px; }
 .app-header-bell .bottom-nav-dot { top: 4px; right: 4px; }
 
 /* Bottom nav */
@@ -411,9 +399,12 @@ body.slip-bar-open .app-content {
   right: 0;
   display: flex;
   justify-content: space-around;
-  background: var(--surface);
-  border-top: 1px solid var(--border);
-  padding: var(--space-8) 0 max(8px, env(safe-area-inset-bottom, 0));
+  align-items: flex-end;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--hairline);
+  padding: 6px 4px max(8px, env(safe-area-inset-bottom, 0));
   z-index: 20;
 }
 
@@ -421,18 +412,23 @@ body.slip-bar-open .app-content {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-2);
+  justify-content: center;
+  gap: 3px;
   color: var(--text-dim);
   text-decoration: none;
-  font-size: var(--text-sm);
-  padding: var(--space-4) var(--space-12);
-  border-top: 2px solid transparent;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  padding: 6px 10px 4px;
+  min-width: 56px;
+  min-height: 48px;
+  border-top: none;
 }
 
-.bottom-nav-item.active { color: var(--accent); border-top-color: var(--accent); }
+.bottom-nav-item.active { color: var(--text); }
 /* The More slot is a <button>, not a link: strip the button chrome (kept before the desktop sidebar rules so those still win). */
-.bottom-nav-more { background: none; border: 0; border-top: 2px solid transparent; font: inherit; font-size: var(--text-sm); cursor: pointer; }
-.bottom-nav-item.active .bottom-nav-icon { filter: drop-shadow(0 0 5px rgba(var(--accent-rgb), 0.55)); }
+.bottom-nav-more { background: none; border: 0; font: inherit; font-size: 0.7rem; cursor: pointer; }
+.bottom-nav-item.active .bottom-nav-icon { color: var(--accent); }
 .bottom-nav-icon { font-size: var(--text-xl); position: relative; display: inline-block; }
 .bottom-nav-label { display: flex; align-items: center; gap: 3px; }
 .bottom-nav-streak { font-size: var(--text-xs); font-weight: 700; }
@@ -444,14 +440,15 @@ body.slip-bar-open .app-content {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
-  margin-top: -22px;
+  width: 52px;
+  height: 52px;
+  margin-top: -18px;
+  margin-bottom: 2px;
   border-radius: var(--radius-pill);
   border: none;
-  background: linear-gradient(180deg, var(--accent) 0%, var(--accent-dim) 100%);
-  color: var(--accent-ink);
-  box-shadow: 0 4px 14px rgba(var(--accent-rgb), 0.4);
+  background: var(--cta);
+  color: var(--cta-ink);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
   cursor: pointer;
 }
 
@@ -533,7 +530,7 @@ body.slip-bar-open .app-content {
 /* Quiet row-card idiom (see .tracker-row/.race-card etc.) instead of a
    continuous divided list - each destination is its own bordered/rounded
    row. Shared by both the mobile sheet and the desktop block. */
-.more-menu-list { display: flex; flex-direction: column; gap: var(--space-4); }
+.more-menu-list { display: flex; flex-direction: column; gap: 0; background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; overflow: hidden; }
 
 .more-menu-item {
   position: relative;
@@ -544,11 +541,13 @@ body.slip-bar-open .app-content {
   color: var(--text);
   text-decoration: none;
   font-size: var(--text-md);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--hairline);
+  border-radius: 0;
   transition: background 0.12s ease;
 }
+.more-menu-list .more-menu-item:last-child { border-bottom: none; }
 .more-menu-item:active { background: var(--surface-2); }
 @media (hover: hover) {
   .more-menu-item:hover { background: var(--surface-2); }
@@ -674,12 +673,12 @@ body.slip-bar-open .app-content {
     align-items: center;
     gap: var(--space-8);
     font-family: var(--font-display);
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    font-size: 1.3rem;
-    color: var(--accent);
+    font-weight: 640;
+    letter-spacing: -0.03em;
+    font-size: 1.35rem;
+    color: var(--text);
     padding: 22px var(--space-24) 18px;
+    text-decoration: none;
   }
 
   .bottom-nav-item {
@@ -690,10 +689,11 @@ body.slip-bar-open .app-content {
     font-size: var(--text-md);
     padding: 11px var(--space-24);
     border-top: none;
-    border-left: 3px solid transparent;
+    border-left: none;
+    min-height: 44px;
   }
 
-  .bottom-nav-item.active { background: var(--surface); border-left-color: var(--accent); }
+  .bottom-nav-item.active { background: var(--surface); color: var(--text); }
   .bottom-nav-icon { font-size: 1.1rem; }
 
   /* Sidebar already carries the wordmark, so the header row only needs
@@ -709,13 +709,15 @@ body.slip-bar-open .app-content {
     width: auto;
     height: auto;
     margin-top: 0;
-    border-radius: var(--radius-lg);
+    margin-bottom: 0;
+    border-radius: 12px;
     flex-direction: row;
     justify-content: flex-start;
     gap: var(--space-12);
     padding: 11px var(--space-24);
-    margin: 0 var(--space-12);
+    margin: 4px var(--space-12);
     box-shadow: none;
+    font-weight: 700;
   }
 
   .bet-slip-bar { bottom: 20px; left: 252px; right: 32px; margin: 0; }
@@ -741,23 +743,24 @@ body.slip-bar-open .app-content {
 .news-ticker-bar {
   display: flex;
   align-items: center;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  border-bottom: 1px solid var(--hairline);
   overflow: hidden;
-  height: 30px;
+  height: 32px;
 }
 .news-ticker-label {
   flex-shrink: 0;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-size: 0.62rem;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  padding: 0 var(--space-10);
+  padding: 0 12px 0 14px;
   height: 100%;
   display: flex;
   align-items: center;
+  border-right: 1px solid var(--hairline);
   /* Above the track so a headline can never bleed over the label. */
   position: relative;
   z-index: 1;
@@ -781,15 +784,15 @@ body.slip-bar-open .app-content {
   display: flex;
   align-items: center;
   gap: var(--space-6);
-  padding: 0 var(--space-20);
+  padding: 0 var(--space-16);
   white-space: nowrap;
-  font-size: var(--text-sm);
+  font-size: 0.78rem;
   color: var(--text-dim);
   text-decoration: none;
-  border-right: 1px solid var(--border);
-  height: 30px;
+  border-right: none;
+  height: 32px;
 }
-.news-ticker-source { color: var(--accent); font-weight: 700; font-size: var(--text-xs); text-transform: uppercase; }
+.news-ticker-source { color: var(--text); font-weight: 600; font-size: 0.7rem; letter-spacing: 0.02em; }
 @keyframes news-scroll-x {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
@@ -966,7 +969,7 @@ body:has([role="dialog"]) .bet-slip-bar { display: none; }
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
-  background: linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%);
+  background: var(--surface);
   padding: var(--space-24) var(--space-20);
 }
 
@@ -1003,19 +1006,17 @@ body:has([role="dialog"]) .bet-slip-bar { display: none; }
    stacking in a perfectly uniform column - small moves, but enough that
    this reads as composed rather than a generated feature-list block. */
 .landing-feature { display: flex; align-items: flex-start; gap: var(--space-14); }
-.landing-feature:nth-child(2) { margin-left: 28px; }
-.landing-feature:nth-child(3) { margin-left: 14px; }
 .landing-feature-icon-tile {
   flex-shrink: 0;
-  width: 46px;
-  height: 46px;
+  width: 42px;
+  height: 42px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--accent);
-  border: 1px solid var(--accent-dim);
-  border-radius: var(--radius-md);
-  background: linear-gradient(180deg, var(--surface-2) 0%, var(--surface) 100%);
+  border: none;
+  border-radius: 12px;
+  background: var(--surface-2);
 }
 .landing-feature-title { font-weight: 600; margin-bottom: var(--space-2); padding-top: var(--space-6); }
 .landing-feature-body { color: var(--landing-copy); font-size: 0.88rem; line-height: 1.5; margin: 0; }
@@ -1046,21 +1047,22 @@ body:has([role="dialog"]) .bet-slip-bar { display: none; }
 /* Demo mode ("Try it without an account"): a fixed strip so "Create free
    account" stays on screen while the sample feed scrolls. The spacer keeps
    page content from sitting underneath the bar. */
-.demo-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 70; display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); padding: calc(var(--space-6) + env(safe-area-inset-top, 0px)) var(--space-12) var(--space-6); background: var(--surface-2); border-bottom: 1px solid var(--border); font-size: var(--text-sm); color: var(--text); }
-.demo-banner .btn { flex: none; }
-.demo-banner-spacer { height: calc(44px + env(safe-area-inset-top, 0px)); }
+.demo-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 70; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px; background: var(--surface); border-bottom: 1px solid var(--hairline); font-size: 0.78rem; color: var(--text); min-height: 48px; }
+.demo-banner span { min-width: 0; line-height: 1.3; }
+.demo-banner .btn { flex: none; min-height: 36px; white-space: nowrap; }
+.demo-banner-spacer { height: calc(52px + env(safe-area-inset-top, 0px)); }
 /* Keep the sticky app header and desktop sidebars from sliding under the fixed demo CTA. */
-body:has(.demo-banner) .app-header { top: calc(44px + env(safe-area-inset-top, 0px)); }
+body:has(.demo-banner) .app-header { top: calc(52px + env(safe-area-inset-top, 0px)); }
 @media (min-width: 880px) {
   body:has(.demo-banner) .sidebar-nav {
-    top: calc(44px + env(safe-area-inset-top, 0px));
-    height: calc(100vh - 44px - env(safe-area-inset-top, 0px));
+    top: calc(52px + env(safe-area-inset-top, 0px));
+    height: calc(100vh - 52px - env(safe-area-inset-top, 0px));
   }
 }
 @media (min-width: 1280px) {
   body:has(.demo-banner) .news-sidebar {
-    top: calc(44px + env(safe-area-inset-top, 0px));
-    height: calc(100vh - 44px - env(safe-area-inset-top, 0px));
+    top: calc(52px + env(safe-area-inset-top, 0px));
+    height: calc(100vh - 52px - env(safe-area-inset-top, 0px));
   }
 }
 
@@ -1253,10 +1255,10 @@ body:has(.demo-banner) .app-header { top: calc(44px + env(safe-area-inset-top, 0
 
 .btn-small { padding: var(--space-8) var(--space-12); font-size: 0.82rem; }
 .btn-primary {
-  background: linear-gradient(180deg, var(--accent) 0%, var(--accent-dim) 100%);
-  color: var(--accent-ink);
+  background: var(--cta);
+  color: var(--cta-ink);
   font-weight: 700;
-  box-shadow: 0 3px 10px rgba(var(--accent-rgb), 0.3);
+  box-shadow: none;
 }
 .btn-primary:disabled { opacity: 0.6; box-shadow: none; }
 .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
@@ -1277,20 +1279,26 @@ body:has(.demo-banner) .app-header { top: calc(44px + env(safe-area-inset-top, 0
 .conversation-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 0;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  overflow: hidden;
 }
 .conversation-row {
   display: flex;
   align-items: center;
   gap: var(--space-10);
-  padding: var(--space-10) var(--space-12);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface);
+  padding: 14px 14px;
+  border: none;
+  border-bottom: 1px solid var(--hairline);
+  border-radius: 0;
+  background: transparent;
   text-decoration: none;
   color: var(--text);
   transition: background-color 0.15s ease;
 }
+.conversation-list .conversation-row:last-child { border-bottom: none; }
 .conversation-row:hover, .conversation-row:focus-visible { background: rgba(var(--accent-rgb), 0.06); }
 .conversation-row-main { flex: 1; min-width: 0; }
 .conversation-row-name { font-weight: 600; font-size: var(--text-md); }
@@ -1314,17 +1322,23 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
 .discover-group-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 0;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  overflow: hidden;
 }
 .discover-group-row {
   display: flex;
   align-items: center;
   gap: var(--space-10);
-  padding: var(--space-10) var(--space-12);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface);
+  padding: 14px;
+  border: none;
+  border-bottom: 1px solid var(--hairline);
+  border-radius: 0;
+  background: transparent;
 }
+.discover-group-list .discover-group-row:last-child { border-bottom: none; }
 .discover-group-row-main { flex: 1; min-width: 0; }
 .discover-group-row-name { font-weight: 600; font-size: var(--text-md); display: flex; align-items: center; gap: var(--space-6); }
 .discover-group-row-meta { font-size: 0.8rem; color: var(--text-dim); }
@@ -1460,7 +1474,7 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
    bottom so it reads as mood-setting rather than a hard-edged photo box. */
 .sport-hero {
   position: relative;
-  height: 168px;
+  height: 112px;
   margin: 0 -12px;
   background-size: cover;
   background-position: center;
@@ -1489,9 +1503,9 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
   border-radius: var(--radius-circle);
   filter: grayscale(0.4);
 }
-.scattered-photo-1 { width: 340px; height: 340px; top: -60px; right: -60px; opacity: 0.28; }
-.scattered-photo-2 { width: 260px; height: 260px; bottom: 12vh; left: -70px; opacity: 0.22; }
-.scattered-photo-3 { width: 300px; height: 300px; bottom: -70px; right: -40px; opacity: 0.18; }
+.scattered-photo-1 { width: 340px; height: 340px; top: -60px; right: -60px; opacity: 0.1; }
+.scattered-photo-2 { width: 260px; height: 260px; bottom: 12vh; left: -70px; opacity: 0.08; }
+.scattered-photo-3 { width: 300px; height: 300px; bottom: -70px; right: -40px; opacity: 0.06; }
 
 :root[data-theme='light'] .scattered-photo-1 { opacity: 0.16; }
 :root[data-theme='light'] .scattered-photo-2 { opacity: 0.13; }
@@ -1673,7 +1687,7 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
   text-decoration: none;
   cursor: pointer;
 }
-.mode-tab.active { background: var(--accent); color: var(--accent-ink); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.4), 0 2px 6px rgba(var(--accent-rgb), 0.3); }
+.mode-tab.active { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
 /* Sport chips on the group leaderboard: a group can span many sports, so let the row scroll sideways on a phone rather than clipping (the base .mode-switcher hides overflow). */
 .mode-switcher.leaderboard-sports { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .leaderboard-sports .mode-tab { flex: none; white-space: nowrap; }
@@ -1792,7 +1806,7 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
    JSX) - position/cursor/text-decoration and the active glow are the
    bits unique to this being a clickable segment toggle. */
 .sport-pill { position: relative; cursor: pointer; text-decoration: none; }
-.sport-pill.active { box-shadow: 0 2px 8px rgba(var(--accent-rgb), 0.35); }
+.sport-pill.active { box-shadow: none; }
 
 /* Compact round button for a topbar action that isn't a page segment (e.g.
    Social's Messages link) - same rounded family as .sport-pill, sized to
@@ -2927,27 +2941,31 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
 .leaderboard-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 0;
   margin-top: var(--space-2);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  padding: 0 14px;
+  overflow: hidden;
 }
+.leaderboard-list .leaderboard-row:last-child { border-bottom: none; }
 .leaderboard-row {
   display: flex;
   align-items: center;
   gap: var(--space-10);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 3px solid transparent;
-  border-radius: var(--radius-md);
-  padding: var(--space-8) var(--space-14) var(--space-8) 11px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--hairline);
+  border-radius: 0;
+  padding: 12px 2px;
   font-size: var(--text-base);
 }
 
-/* Top row gets the same left-stripe treatment as a won bet or a settled
-   tracker row - the app's one recurring signal for "this one's the good
-   one" - instead of just a flat background tint. --good, not --accent -
-   same reasoning as .tone-good everywhere else. */
-.leaderboard-row-top { background: var(--surface-2); border-left-color: var(--good); }
-.leaderboard-row-top .leaderboard-rank { color: var(--good); }
+/* The leader is marked by a quiet surface lift and gold rank, not a
+   neon left stripe. */
+.leaderboard-row-top { background: rgba(var(--accent-rgb), 0.06); }
+.leaderboard-row-top .leaderboard-rank { color: var(--accent); }
 .leaderboard-rank {
   color: var(--text-dim);
   width: 22px;
@@ -2956,7 +2974,10 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
   font-weight: 700;
   text-align: right;
 }
-.leaderboard-name { flex: 1; font-weight: 600; }
+.leaderboard-name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leaderboard-row { flex-wrap: nowrap; }
+.leaderboard-pnl { white-space: nowrap; flex: none; }
+.leaderboard-meta { white-space: nowrap; flex: none; }
 /* A small gold crown for whoever is top of a board (and for past champions): the app awards it, nobody sets it. */
 .leader-crown { color: var(--accent); vertical-align: -2px; margin-left: var(--space-4); flex: none; }
 .leaderboard-pnl { font-weight: 700; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
@@ -3006,12 +3027,13 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
 
 .bet-card {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-feed);
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
   padding: var(--space-16);
   display: flex;
   flex-direction: column;
   gap: var(--space-10);
+  box-shadow: none;
 }
 
 .bet-card-header { display: flex; justify-content: space-between; align-items: center; }
@@ -3027,10 +3049,10 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
    pill + result status + odds), the leg list, a torn-perforation divider,
    then the stake/odds/returns stat row. */
 .bet-card-ticket {
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  box-shadow: none;
   padding: var(--space-12) var(--space-14);
   display: flex;
   flex-direction: column;
@@ -3295,8 +3317,8 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
    Scoped to the footer so sheets/forms elsewhere keep .btn-secondary's
    normal treatment. */
 .bet-card-actions .copy-bet-row .btn-secondary {
-  background: linear-gradient(180deg, var(--accent) 0%, var(--accent-dim) 100%);
-  color: var(--accent-ink);
+  background: var(--cta);
+  color: var(--cta-ink);
   border: none;
   font-weight: 700;
 }
@@ -3680,23 +3702,30 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
 .tracker-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 0;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  padding: 0 14px;
+  overflow: hidden;
 }
+.tracker-list .tracker-row:last-child { border-bottom: none; }
 /* Icon-led tracker row - Hall of Fame records and Insights facts both
    read as a plaque, not a bet-history line: the icon gets its own bordered
    badge instead of sitting inline with the title. Hall of Fame additionally
    gives the record holder a face next to their name (.hof-holder). */
 .icon-row-badge {
   flex-shrink: 0;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.1rem;
-  border: 1px solid var(--accent-dim);
-  border-radius: var(--radius-sharp);
-  background: linear-gradient(180deg, var(--surface-2) 0%, var(--surface) 100%);
+  font-size: 1.05rem;
+  border: none;
+  border-radius: var(--radius-circle);
+  background: var(--surface-2);
+  color: var(--text-dim);
 }
 .hof-holder { display: flex; align-items: center; gap: var(--space-6); flex-shrink: 0; }
 
@@ -3704,22 +3733,21 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: var(--space-10);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 3px solid transparent;
-  border-radius: var(--radius-md);
-  padding: var(--space-12) var(--space-14) var(--space-12) 11px;
+  gap: var(--space-12);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--hairline);
+  border-radius: 0;
+  padding: 14px 2px;
 }
 
-/* Won/lost/void reads at a glance off the left edge, like a marker pen
-   through a row on a paper results sheet - .tracker-row is shared well
-   beyond Tracker itself (Hall of Fame, Insights, notifications, public
-   profiles), so every one of those picks this up for free. */
-.tracker-row.status-won { border-left-color: var(--good); }
-.tracker-row.status-lost { border-left-color: var(--bad); }
-.tracker-row.status-void { border-left-color: var(--text-dim); }
-.tracker-row.status-triggered { border-left-color: var(--accent); }
+/* Won/lost/void is carried by the status word and a quiet tinted icon,
+   not a neon left stripe. Shared by Tracker, Hall of Fame, Insights,
+   notifications and public profiles. */
+.tracker-row.status-won .icon-row-badge { color: var(--good); background: rgba(var(--good-rgb), 0.12); }
+.tracker-row.status-lost .icon-row-badge { color: var(--bad); background: rgba(var(--bad-rgb), 0.12); }
+.tracker-row.status-void .icon-row-badge { color: var(--text-dim); }
+.tracker-row.status-triggered .icon-row-badge { color: var(--accent); background: rgba(var(--accent-rgb), 0.12); }
 .tracker-row-main { flex: 1; min-width: 0; }
 /* Was a real <a> until the row needed a nested, separately-clickable
    author link inside it (invalid HTML to nest <a> in <a>) - now a div
@@ -4353,8 +4381,8 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
   display: flex;
   align-items: stretch;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
   overflow: hidden;
   text-decoration: none;
   color: var(--text);
@@ -4815,7 +4843,7 @@ a.race-card:hover, a.race-card:focus-visible { background: rgba(var(--accent-rgb
 
 /* Bottom nav gets a real separation from the content scrolling under it. */
 .bottom-nav {
-  box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.35), 0 -10px 26px rgba(0, 0, 0, 0.22);
+  box-shadow: none;
 }
 
 /* touch-action: manipulation removes the ~300ms "wait for double-tap-to-zoom"
@@ -5156,12 +5184,12 @@ a.btn,
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(76px + env(safe-area-inset-bottom, 0));
+  bottom: calc(84px + env(safe-area-inset-bottom, 0));
   z-index: 90;
-  width: min(520px, calc(100% - 32px));
+  width: min(520px, calc(100% - 24px));
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
   box-shadow: var(--shadow-float);
   padding: var(--space-14) var(--space-16);
   display: flex;
@@ -5745,3 +5773,178 @@ a.btn,
 .invite-banner-host { font-size: var(--text-sm); color: var(--text); font-weight: 600; }
 /* Under the bet card's action row: says where Copy Bet really opens (only Sky Bet pre-fills a slip). */
 .copy-bet-hint { order: 10; flex: 0 0 100%; font-size: var(--text-xs); color: var(--text-dim); line-height: 1.3; }
+
+/* ============================================================
+   Craft redesign layer
+   Tightens remaining surfaces so the whole product shares one
+   ink/gold language: hairline lists, quiet cards, tabular numbers,
+   and chrome that doesn't shout. Desktop sidebar rules above still
+   win where they restyle the same selectors inside their breakpoint.
+   ============================================================ */
+
+.notification-title {
+  font-weight: 600;
+  font-size: 0.98rem;
+  line-height: 1.3;
+  color: var(--text);
+}
+.notification-copy {
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: var(--text);
+}
+.notification-result {
+  flex: none;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.notification-result.status-won { color: var(--good); }
+.notification-result.status-lost { color: var(--bad); }
+.notification-result.status-void { color: var(--text-dim); }
+
+.notification-row { min-height: 64px; }
+.notification-row .icon-row-badge { width: 32px; height: 32px; }
+
+.topbar {
+  border-bottom: 1px solid var(--hairline);
+  box-shadow: none;
+  background: var(--bg);
+}
+.topbar h1 {
+  font-size: 1.55rem;
+  font-weight: 640;
+}
+
+.btn {
+  border-radius: 12px;
+  min-height: 44px;
+}
+.btn-small { min-height: 36px; border-radius: 10px; }
+.btn-secondary, .btn-ghost { border-color: var(--hairline); }
+
+.sheet {
+  background: var(--surface);
+  border-top: 1px solid var(--hairline);
+  border-radius: 18px 18px 0 0;
+}
+.sheet-title { font-size: 1.35rem; }
+
+.auth-card {
+  border: 1px solid var(--hairline);
+  box-shadow: none;
+  border-radius: 16px;
+}
+.auth-title {
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
+}
+.landing-pitch-title {
+  font-family: var(--font-display);
+  font-weight: 640;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  font-size: 1.7rem;
+}
+.landing-preview {
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  background: var(--surface);
+  text-align: left;
+}
+.landing-preview .leaderboard-name { text-align: left; }
+
+.account-section .tracker-list,
+.account-section .leaderboard-list { margin-top: 8px; }
+
+.scoreboard-headline-value,
+.stat-tile-value,
+.leaderboard-pnl,
+.bet-card-stat-value,
+.selection-odds,
+.odds-price,
+.best-price {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.stat-tiles {
+  box-shadow: none;
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.consensus-card,
+.settle-nudge,
+.rank-teaser,
+.winner-week,
+.report-card,
+.limit-warning {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  box-shadow: none;
+}
+
+.more-menu-item--featured {
+  border: 1px solid var(--hairline);
+  background: rgba(var(--accent-rgb), 0.08);
+  box-shadow: none;
+  margin: 8px;
+  border-radius: 12px;
+}
+
+.app-content { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+
+.demo-banner {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.user-link { color: inherit; text-decoration: none; font-weight: 700; }
+.user-link:hover, .user-link:focus-visible { text-decoration: underline; text-underline-offset: 2px; }
+.hint a, p a, .legal-content a { color: var(--accent); }
+
+.landing-preview .leaderboard-row { flex-wrap: nowrap; }
+.landing-preview .leaderboard-meta { white-space: nowrap; font-size: 0.68rem; }
+.landing-preview .leaderboard-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 430px) {
+  .landing-preview .landing-roi { display: none; }
+  .leaderboard-list .leaderboard-meta { font-size: 0.64rem; }
+  /* The current user's row also carries a Share button; drop the WR/ROI
+     cluster on a phone so the name and P&L stay on one line. */
+  .leaderboard-row:has(.btn) .leaderboard-meta { display: none; }
+}
+
+.legal-content, .help-content, .account-section p, .hint {
+  line-height: 1.5;
+}
+
+:root[data-theme='light'] .bottom-nav,
+:root[data-theme='light'] .app-header {
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+}
+
+@media (min-width: 880px) {
+  .app-content { padding-bottom: 40px; }
+  .bottom-nav {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    align-items: stretch;
+    padding: 0;
+  }
+  .bottom-nav-item {
+    min-width: 0;
+    min-height: 44px;
+    font-size: var(--text-md);
+    font-weight: 600;
+  }
+  .cookie-consent { bottom: 24px; }
+  .topbar { position: static; }
+}
+
+@media (pointer: coarse) {
+  .btn-small { min-height: 44px; }
+}
