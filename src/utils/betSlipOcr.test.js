@@ -605,3 +605,38 @@ test('Bet365 bet builder: no kick-off to find the teams by, or an odd number of 
   const odd = B365_BUILDER_SPLIT.replace('Corners\n', '')
   assert.deepEqual(parseSlipText(odd).legs, [])
 })
+
+// The same slip exactly as the in-browser OCR returned it (checked by running the real scanner on the screenshot):
+// a long selection wrapped onto two lines, crest icons read as stray marks before the team names, and no badges.
+const B365_BUILDER_REAL_OCR = `£10.00 Bet Builder
+7 Reuse Selections (M Share
+© BET BUILDER 21/10
+Result: Bayer Leverkusen
+Full Time Result
+Over 9 Corners
+Corners
+Ibrahim Maza: 2+ Shots
+Player Shots
+Afonso Moreira: 1+ Shots on
+Target
+Player Shots on Target
+| °° Bayer Leverkusen Sat 19 Dec
+4 Eintracht Frankfurt 14:30
+Stake To Return
+£10.00 £31.00`
+
+test('Bet365 bet builder, as the real scanner read it: wrapped leg joined, crest noise dropped from the teams', () => {
+  const r = parseSlipText(B365_BUILDER_REAL_OCR)
+  assert.deepEqual(
+    r.legs.map((l) => [l.selection, l.market]),
+    [
+      ['Result: Bayer Leverkusen', 'Full Time Result'],
+      ['Over 9 Corners', 'Corners'],
+      ['Ibrahim Maza: 2+ Shots', 'Player Shots'],
+      ['Afonso Moreira: 1+ Shots on Target', 'Player Shots on Target']
+    ]
+  )
+  assert.ok(r.legs.every((l) => l.event === 'Bayer Leverkusen v Eintracht Frankfurt'))
+  assert.equal(r.odds, 3.1)
+  assert.equal(r.stake, 10)
+})

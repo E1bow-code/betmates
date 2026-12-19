@@ -204,20 +204,29 @@ export function parseBuilderLegsNoCount(lines) {
   }
   // The first line carrying a kick-off (a date, or a time) marks the teams block.
   const k = body.findIndex((l) => KICKOFF_INLINE.test(l) || TIMING_LINE.test(l))
+  // OCR reads each team's crest as stray marks ("| °° Bayer Leverkusen", "4 Eintracht Frankfurt"): drop them.
+  const cleanTeam = (/** @type {string} */ t) => t.replace(/^(?:[^\p{L}\p{N}]+\s*)+/u, '').replace(/^[0-9Il]\s+(?=\p{Lu}\p{L}{2,})/u, '').trim()
   if (k === -1) return []
   const stripped = body[k].replace(KICKOFF_INLINE, '').trim()
   let home, away, legLines
   if (stripped && stripped !== body[k].trim()) {
     // "Bayer Leverkusen  Sat 19 Dec" / "Eintracht Frankfurt  14:30": each team shares a line with its kick-off part.
-    home = stripped
-    away = (body[k + 1] ?? '').replace(KICKOFF_INLINE, '').trim()
+    home = cleanTeam(stripped)
+    away = cleanTeam((body[k + 1] ?? '').replace(KICKOFF_INLINE, ''))
     legLines = body.slice(0, k)
   } else {
     // Teams on their own lines, kick-off lines after them.
     if (k < 2) return []
-    home = body[k - 2]
-    away = body[k - 1]
+    home = cleanTeam(body[k - 2])
+    away = cleanTeam(body[k - 1])
     legLines = body.slice(0, k - 2)
+  }
+  // A long selection wraps onto a second line ("Afonso Moreira: 1+ Shots on" / "Target"): a line ending on a
+  // dangling word is joined to the next one, so each leg is still exactly selection + market.
+  const DANGLING = /\b(on|of|to|the|and|in|at|for|or|v|vs)$/i
+  for (let i = 0; i < legLines.length - 1; ) {
+    if (DANGLING.test(legLines[i])) legLines.splice(i, 2, `${legLines[i]} ${legLines[i + 1]}`)
+    else i++
   }
   if (!home || !away || TIMING_LINE.test(away) || legLines.length < 4 || legLines.length % 2) return []
   const event = `${home} v ${away}`
