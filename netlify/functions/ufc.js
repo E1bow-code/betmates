@@ -35,7 +35,7 @@ const DB_MAX_AGE = 12 * 60 * 60 * 1000
 // If the cron misses a run (provider quota, an outage) the durable row ages past DB_MAX_AGE. A
 // real list that's a day or two old beats invented sample fixtures, so serve it - minus anything
 // already kicked off - for up to this long before giving up and going to the mock.
-const STALE_MAX_AGE = 3 * 24 * 60 * 60 * 1000
+const STALE_MAX_AGE = 16 * 24 * 60 * 60 * 1000
 // The Odds API's MMA feed carries a long tail of speculative/rumoured
 // far-future "cards" - fighters listed against opponents they were never
 // actually booked with, sometimes the same fighter appearing in two

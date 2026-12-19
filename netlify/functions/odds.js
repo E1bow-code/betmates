@@ -64,7 +64,9 @@ const DB_MAX_AGE = 12 * 60 * 60 * 1000
 // If the cron misses a run (provider quota, an outage) the durable row ages past DB_MAX_AGE. A
 // real list that's a day or two old beats invented sample fixtures, so serve it - minus anything
 // already kicked off - for up to this long before giving up and going to the mock.
-const STALE_MAX_AGE = 3 * 24 * 60 * 60 * 1000
+// 16 days (was 3): the free Odds API allowance can run out mid-month and only resets on the 1st, and the
+// list already holds games weeks ahead, so real fixtures with slightly old prices beat invented ones.
+const STALE_MAX_AGE = 16 * 24 * 60 * 60 * 1000
 
 function json(body, source) {
   return new Response(JSON.stringify(body), {

@@ -56,7 +56,7 @@ const DB_MAX_AGE = 12 * 60 * 60 * 1000
 // If the cron misses a run (provider quota, an outage) the durable row ages past DB_MAX_AGE. A
 // real list that's a day or two old beats invented sample fixtures, so serve it - minus anything
 // already kicked off - for up to this long before giving up and going to the mock.
-const STALE_MAX_AGE = 3 * 24 * 60 * 60 * 1000
+const STALE_MAX_AGE = 16 * 24 * 60 * 60 * 1000
 
 function respond(id, items, dataSource) {
   const body = id ? items.find((i) => i.id === id) ?? null : items
