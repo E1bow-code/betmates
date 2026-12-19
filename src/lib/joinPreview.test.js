@@ -36,9 +36,21 @@ test('injectMeta swaps the tags on the real built page and escapes the group nam
   assert.match(out, /<meta name="twitter:title" content="Join Bad/)
   assert.match(out, /<title>Join Bad/)
   assert.doesNotMatch(out, /<b>/) // never lets the name become real markup
-  // Everything else is untouched - the image and the app mount point survive.
+  // Everything else is untouched - the image, brand handle, and the app mount point survive.
   assert.match(out, /og:image" content="https:\/\/slipmates\.co\.uk\/og-image\.jpg"/)
+  assert.match(out, /twitter:site" content="@SlipmatesHQ"/)
   assert.match(out, /<div id="app">/)
+})
+
+test('the default share card attributes the site to @SlipmatesHQ and uses the live JPEG', () => {
+  const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
+  assert.match(html, /<meta name="twitter:site" content="@SlipmatesHQ" \/>/)
+  assert.match(html, /<meta name="twitter:creator" content="@SlipmatesHQ" \/>/)
+  assert.doesNotMatch(html, /@E1boww/)
+  assert.match(html, /<meta property="og:url" content="https:\/\/slipmates\.co\.uk\/" \/>/)
+  assert.match(html, /<meta property="og:image" content="https:\/\/slipmates\.co\.uk\/og-image\.jpg" \/>/)
+  assert.match(html, /<meta name="twitter:image" content="https:\/\/slipmates\.co\.uk\/og-image\.jpg" \/>/)
+  assert.match(html, /<meta name="twitter:card" content="summary_large_image" \/>/)
 })
 
 test('injectInvite adds the group data as a meta tag and survives awkward names', () => {
