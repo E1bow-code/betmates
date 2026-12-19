@@ -184,6 +184,48 @@ export function parseBuilderLegs(lines) {
   return legs.length >= 2 ? legs : []
 }
 
+// Bet365's open "Bet Builder" card prints the price in the header ("BET BUILDER 21/10") but NOT how many legs there
+// are, and puts the teams and kick-off AFTER the legs. So the count can't be used as parseBuilderLegs does; instead the
+// legs are everything between that header and the teams block, read as selection-over-market pairs. It only answers
+// when the shape is unmistakable - a kick-off line to find the teams by, and an even number of lines to pair - and
+// returns [] otherwise, because a wrongly-read leg is worse than the "type it in" fallback.
+const BUILDER_BADGE = /\s*\b(early\s*payout|sub\s*on\s*play\s*on|cash\s*out(?:\s*available)?|bet\s*boost|boosted)\s*$/i
+const BUILDER_HEADER_PRICED = /^\W*bet\s*builder\s+\d{1,3}(?:\.\d{1,2})?\s*\/\s*\d{1,3}\s*$/i
+const KICKOFF_INLINE = /\s+((?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?\s+\d{1,2}\s+[a-z]{3,9}|\d{1,2}:\d{2})\s*$/i
+const BUILDER_STOP = /£|^(stake|to\s*return|potential|returns?|cash\s*out|reuse|share)\b/i
+export function parseBuilderLegsNoCount(lines) {
+  const headerIdx = lines.findIndex((l) => BUILDER_HEADER_PRICED.test(l.trim()))
+  if (headerIdx === -1) return []
+  const body = []
+  for (let i = headerIdx + 1; i < lines.length; i++) {
+    if (BUILDER_STOP.test(lines[i])) break
+    const clean = lines[i].replace(BUILDER_BADGE, '').trim()
+    if (clean) body.push(clean)
+  }
+  // The first line carrying a kick-off (a date, or a time) marks the teams block.
+  const k = body.findIndex((l) => KICKOFF_INLINE.test(l) || TIMING_LINE.test(l))
+  if (k === -1) return []
+  const stripped = body[k].replace(KICKOFF_INLINE, '').trim()
+  let home, away, legLines
+  if (stripped && stripped !== body[k].trim()) {
+    // "Bayer Leverkusen  Sat 19 Dec" / "Eintracht Frankfurt  14:30": each team shares a line with its kick-off part.
+    home = stripped
+    away = (body[k + 1] ?? '').replace(KICKOFF_INLINE, '').trim()
+    legLines = body.slice(0, k)
+  } else {
+    // Teams on their own lines, kick-off lines after them.
+    if (k < 2) return []
+    home = body[k - 2]
+    away = body[k - 1]
+    legLines = body.slice(0, k - 2)
+  }
+  if (!home || !away || TIMING_LINE.test(away) || legLines.length < 4 || legLines.length % 2) return []
+  const event = `${home} v ${away}`
+  const legs = []
+  for (let i = 0; i < legLines.length; i += 2) legs.push({ event, selection: legLines[i], market: legLines[i + 1] })
+  return legs
+}
+
 // Which bookmaker printed this? Only on unmistakable wording, and only when exactly one
 // matches - a wrong guess is worse than leaving the dropdown alone. Names are matched as
 // OCR tends to return them (spacing varies); "Money Back: 1" in the header is Paddy
@@ -372,6 +414,17 @@ export function parseSlipText(rawText) {
   if (builderCount > 1 && legs.length < builderCount) {
     const byLayout = parseBuilderLegs(lines)
     if (byLayout.length > legs.length) legs = byLayout
+  }
+  // Bet365's card: the price sits in the header and the leg count isn't printed at all.
+  if (legs.length < 2 && !builderCount) {
+    const byHeader = parseBuilderLegsNoCount(lines)
+    if (byHeader.length > legs.length) legs = byHeader
+    // Its first line states the stake outright ("£10.00 Bet Builder"), like a fold's header does.
+    const stakeHeader = byHeader.length >= 2 && stake === null ? lines.map((l) => l.match(/^£\s*(\d+(?:\.\d{1,2})?)\s+bet\s*builder\b/i)).find(Boolean) : null
+    if (stakeHeader) {
+      stake = Number(stakeHeader[1])
+      stakeSource = 'fold'
+    }
   }
   // A fold's card has no total price, and its first printed price is just leg one's: multiply them.
   if (foldHeaderMatch) {

@@ -536,3 +536,72 @@ test('a rounded fractional price still follows the slip\'s own returns (unchange
   const r = parseSlipText('Arsenal to win 1.28/1\nStake: £10.00\nReturns: £22.85')
   assert.equal(r.odds, 2.285)
 })
+
+// Bet365's open Bet Builder card, from a real screenshot (a collaborator's): the header carries the price ("21/10") but
+// not the number of legs, and the teams + kick-off come AFTER the legs. Two shapes OCR gives for it.
+const B365_BUILDER_SPLIT = `£10.00 Bet Builder
+Reuse Selections
+Share
+BET BUILDER 21/10
+Result: Bayer Leverkusen
+EARLY PAYOUT
+Full Time Result
+Over 9 Corners
+Corners
+Ibrahim Maza: 2+ Shots
+SUB ON PLAY ON
+Player Shots
+Afonso Moreira: 1+ Shots on Target
+SUB ON PLAY ON
+Player Shots on Target
+Bayer Leverkusen
+Eintracht Frankfurt
+Sat 19 Dec
+14:30
+Stake
+To Return
+£10.00
+£31.00
+Cash Out £10.00`
+const B365_BUILDER_INLINE = `£10.00 Bet Builder
+Reuse Selections Share
+© BET BUILDER 21/10
+Result: Bayer Leverkusen EARLY PAYOUT
+Full Time Result
+Over 9 Corners
+Corners
+Ibrahim Maza: 2+ Shots SUB ON PLAY ON
+Player Shots
+Afonso Moreira: 1+ Shots on Target SUB ON PLAY ON
+Player Shots on Target
+Bayer Leverkusen Sat 19 Dec
+Eintracht Frankfurt 14:30
+Stake To Return
+£10.00 £31.00
+Cash Out £10.00`
+
+for (const [name, text] of [['teams on their own lines', B365_BUILDER_SPLIT], ['teams beside the kick-off', B365_BUILDER_INLINE]]) {
+  test(`Bet365 bet builder (${name}): all four legs, the badges dropped, price and stake read`, () => {
+    const r = parseSlipText(text)
+    assert.deepEqual(
+      r.legs.map((l) => [l.selection, l.market]),
+      [
+        ['Result: Bayer Leverkusen', 'Full Time Result'],
+        ['Over 9 Corners', 'Corners'],
+        ['Ibrahim Maza: 2+ Shots', 'Player Shots'],
+        ['Afonso Moreira: 1+ Shots on Target', 'Player Shots on Target']
+      ]
+    )
+    assert.ok(r.legs.every((l) => l.event === 'Bayer Leverkusen v Eintracht Frankfurt'))
+    assert.equal(r.odds, 3.1)
+    assert.equal(r.stake, 10)
+    assert.equal(r.bookmaker, 'Bet365')
+  })
+}
+
+test('Bet365 bet builder: no kick-off to find the teams by, or an odd number of lines, means no legs rather than a guess', () => {
+  const noKickoff = B365_BUILDER_SPLIT.replace('Sat 19 Dec\n14:30\n', '')
+  assert.deepEqual(parseSlipText(noKickoff).legs, [])
+  const odd = B365_BUILDER_SPLIT.replace('Corners\n', '')
+  assert.deepEqual(parseSlipText(odd).legs, [])
+})
