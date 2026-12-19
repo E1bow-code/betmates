@@ -189,7 +189,10 @@ export function parseBuilderLegs(lines) {
 // legs are everything between that header and the teams block, read as selection-over-market pairs. It only answers
 // when the shape is unmistakable - a kick-off line to find the teams by, and an even number of lines to pair - and
 // returns [] otherwise, because a wrongly-read leg is worse than the "type it in" fallback.
-const BUILDER_BADGE = /\s*\b(early\s*payout|sub\s*on\s*play\s*on|cash\s*out(?:\s*available)?|bet\s*boost|boosted)\s*$/i
+// Smaller, compressed copies of the slip (a photo sent over WhatsApp) come back with the badge boxed in bars:
+// "Shots on | SUB ON PLAY ON |". So the badge may be followed by stray bars, and a leg may end in a stray bar or colon.
+const BUILDER_BADGE = /[\s|¦!]*\b(early\s*payout|sub\s*on\s*play\s*on|cash\s*out(?:\s*available)?|bet\s*boost|boosted)\b[\s|¦!.]*$/i
+const STRAY_END = /[\s|¦:;!]+$/
 const BUILDER_HEADER_PRICED = /^\W*bet\s*builder\s+\d{1,3}(?:\.\d{1,2})?\s*\/\s*\d{1,3}\s*$/i
 const KICKOFF_INLINE = /\s+((?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?\s+\d{1,2}\s+[a-z]{3,9}|\d{1,2}:\d{2})\s*$/i
 const BUILDER_STOP = /£|^(stake|to\s*return|potential|returns?|cash\s*out|reuse|share)\b/i
@@ -199,7 +202,7 @@ export function parseBuilderLegsNoCount(lines) {
   const body = []
   for (let i = headerIdx + 1; i < lines.length; i++) {
     if (BUILDER_STOP.test(lines[i])) break
-    const clean = lines[i].replace(BUILDER_BADGE, '').trim()
+    const clean = lines[i].replace(BUILDER_BADGE, '').replace(STRAY_END, '').trim()
     if (clean) body.push(clean)
   }
   // The first line carrying a kick-off (a date, or a time) marks the teams block.

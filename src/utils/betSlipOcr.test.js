@@ -640,3 +640,35 @@ test('Bet365 bet builder, as the real scanner read it: wrapped leg joined, crest
   assert.equal(r.odds, 3.1)
   assert.equal(r.stake, 10)
 })
+
+// The same slip as a small, compressed copy (a photo sent over WhatsApp) is read with its badges boxed in stray bars.
+const B365_BUILDER_SMALL_COPY = `£10.00 Bet Builder
+7) Reuse Selections (M Share
+© BET BUILDER 21/10
+Result: Bayer Leverkusen | EARLY PAYOUT
+Full Time Result :
+Over 9 Corners
+Corners
+Ibrahim Maza: 2+ Shots | SUB ON PLAY ON |
+Player Shots
+Afonso Moreira: 1+ Shots on | SUB ON PLAY ON |
+Target
+Player Shots on Target
+° Bayer Leverkusen Sat 19 Dec
+4 Eintracht Frankfurt 14:30
+Stake To Return
+£10.00 £31.00`
+
+test('Bet365 bet builder, small compressed copy: badges in stray bars and a trailing colon do not break the legs', () => {
+  const r = parseSlipText(B365_BUILDER_SMALL_COPY)
+  assert.deepEqual(
+    r.legs.map((l) => [l.selection, l.market]),
+    [
+      ['Result: Bayer Leverkusen', 'Full Time Result'],
+      ['Over 9 Corners', 'Corners'],
+      ['Ibrahim Maza: 2+ Shots', 'Player Shots'],
+      ['Afonso Moreira: 1+ Shots on Target', 'Player Shots on Target']
+    ]
+  )
+  assert.ok(r.legs.every((l) => l.event === 'Bayer Leverkusen v Eintracht Frankfurt'))
+})
