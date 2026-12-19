@@ -7,10 +7,16 @@ import { getMockFixtures, getMockFixture } from '../data/mockFootballOdds.js'
 
 const USE_MOCK = false
 
+// Where the last football list came from and when its prices were fetched (headers set by netlify/functions/odds.js),
+// so the odds page can say "Odds updated 14:02" instead of leaving old prices looking live.
+let lastOddsMeta = { source: null, updatedAt: null }
+export const getOddsMeta = () => lastOddsMeta
+
 export async function fetchFixtures() {
   if (USE_MOCK) return getMockFixtures()
   const res = await fetch('/api/odds')
   if (!res.ok) throw new Error(`Failed to load fixtures: ${res.status}`)
+  lastOddsMeta = { source: res.headers.get('x-data-source'), updatedAt: res.headers.get('x-data-updated') }
   return res.json()
 }
 

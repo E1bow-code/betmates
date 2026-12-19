@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { fetchFixtures } from '../api/oddsClient.js'
+import { fetchFixtures, getOddsMeta } from '../api/oddsClient.js'
+import { oddsFreshnessNote } from '../utils/oddsFreshness.js'
 import { fetchRaces, fetchRaceResults } from '../api/racingClient.js'
 import { fetchFights } from '../api/ufcClient.js'
 import { fetchEvents } from '../api/genericSportsClient.js'
@@ -340,6 +341,8 @@ export default function OddsListPage() {
               Add your bookmakers in <Link to="/account">Account</Link> to filter odds down to accounts you actually hold.
             </p>
           )}
+
+          {sport === 'football' && loaded?.length > 0 && oddsFreshnessNote(getOddsMeta()) && <p className="hint odds-freshness">{oddsFreshnessNote(getOddsMeta())}</p>}
 
           {error && <div className="error">Hmm, couldn't load {NOUN[sport]}: {error}</div>}
           {!error && !loaded && <div className="loading">Fetching the latest {NOUN[sport]}…</div>}

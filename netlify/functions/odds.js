@@ -69,11 +69,11 @@ const DB_MAX_AGE = 12 * 60 * 60 * 1000
 // list already holds games weeks ahead, so real fixtures with slightly old prices beat invented ones.
 const STALE_MAX_AGE = 16 * 24 * 60 * 60 * 1000
 
-function json(body, source) {
-  return new Response(JSON.stringify(body), {
-    status: 200,
-    headers: { 'content-type': 'application/json', 'x-data-source': source }
-  })
+function json(body, source, updatedAt) {
+  const headers = { 'content-type': 'application/json', 'x-data-source': source }
+  // When the prices were last fetched from the provider - the odds page says so ("Odds updated 14:02").
+  if (updatedAt) headers['x-data-updated'] = new Date(updatedAt).toISOString()
+  return new Response(JSON.stringify(body), { status: 200, headers })
 }
 
 async function serveMock(id) {
@@ -92,7 +92,8 @@ async function readCachedList(maxAge = DB_MAX_AGE) {
     const { data } = await supabase.from('odds_cache').select('payload, fetched_at').eq('cache_key', CACHE_KEY).maybeSingle()
     if (!data) return null
     if (Date.now() - new Date(data.fetched_at).getTime() > maxAge) return null
-    return maxAge === DB_MAX_AGE ? data.payload : data.payload.filter((f) => new Date(f.kickoff).getTime() > Date.now())
+    const list = maxAge === DB_MAX_AGE ? data.payload : data.payload.filter((f) => new Date(f.kickoff).getTime() > Date.now())
+    return { list, fetchedAt: data.fetched_at }
   } catch {
     return null
   }
@@ -178,15 +179,15 @@ async function fetchLiveEvents(apiKey) {
 // signal "serve mock". Priority: durable DB cache -> in-memory live cache ->
 // live fetch.
 async function resolveFixtures(apiKey) {
-  const dbList = await readCachedList()
-  if (dbList) return { fixtures: dbList, source: 'db' }
+  const db = await readCachedList()
+  if (db) return { fixtures: db.list, source: 'db', updatedAt: db.fetchedAt }
 
   const memList = cacheGet(CACHE_KEY)
   if (memList) return { fixtures: memList, source: 'live-cached' }
 
   const stale = async () => {
     const old = await readCachedList(STALE_MAX_AGE)
-    return old?.length ? { fixtures: old, source: 'db-stale' } : null
+    return old?.list?.length ? { fixtures: old.list, source: 'db-stale', updatedAt: old.fetchedAt } : null
   }
   // Last resort when we HAVE a key but no list (credits spent, provider down, nothing cached): real upcoming
   // games from ESPN, free and keyless, with no prices - better than invented sample fixtures. Without a key we
@@ -203,13 +204,13 @@ async function resolveFixtures(apiKey) {
   if (!events) return staleOrEspn()
   const fixtures = events.map(reshapeEvent).sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff))
   cacheSet(CACHE_KEY, fixtures, LIST_TTL)
-  return { fixtures, source: 'live' }
+  return { fixtures, source: 'live', updatedAt: Date.now() }
 }
 
 async function serveList(apiKey) {
   const base = await resolveFixtures(apiKey)
   if (!base) return serveMock(null)
-  return json(base.fixtures, base.source)
+  return json(base.fixtures, base.source, base.updatedAt)
 }
 
 async function serveFixture(id, apiKey) {

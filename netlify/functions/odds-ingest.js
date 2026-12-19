@@ -30,6 +30,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { denyUnlessCron } from './_cronAuth.js'
 import { FOOTBALL_SPORT_KEYS } from '../../src/lib/sportsConfig.js'
+import { creditsRemaining, creditsTooLow } from '../../src/lib/oddsQuota.js'
 import { reshapeEvent } from '../../src/lib/footballOddsShape.js'
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL
@@ -69,6 +70,13 @@ export default async (req) => {
   // serving mock. Not an error (the app runs with zero keys by design).
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY || !ODDS_API_KEY) {
     return json({ ingested: 0, reason: 'not configured' })
+  }
+
+  // The free allowance is nearly spent: skip this run (the last good list stays) instead of racing it to zero.
+  const remaining = await creditsRemaining(ODDS_API_KEY)
+  if (creditsTooLow(remaining)) {
+    console.error(`odds-ingest skipped: only ${remaining} Odds API credits left`)
+    return json({ ingested: 0, reason: 'credits low', remaining })
   }
 
   try {

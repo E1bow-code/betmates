@@ -12,6 +12,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { denyUnlessCron } from './_cronAuth.js'
 import { UFC_SPORT_KEY } from '../../src/lib/sportsConfig.js'
+import { creditsRemaining, creditsTooLow } from '../../src/lib/oddsQuota.js'
 import { reshapeEvent } from '../../src/lib/ufcOddsShape.js'
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL
@@ -41,6 +42,13 @@ export default async (req) => {
 
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY || !ODDS_API_KEY) {
     return json({ ingested: 0, reason: 'not configured' })
+  }
+
+  // The free allowance is nearly spent: skip this run (the last good list stays) instead of racing it to zero.
+  const remaining = await creditsRemaining(ODDS_API_KEY)
+  if (creditsTooLow(remaining)) {
+    console.error(`ufc-ingest skipped: only ${remaining} Odds API credits left`)
+    return json({ ingested: 0, reason: 'credits low', remaining })
   }
 
   try {
