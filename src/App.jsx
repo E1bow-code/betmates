@@ -11,7 +11,7 @@ import { QuickAddProvider, useQuickAdd } from './context/QuickAddContext.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import BottomNav from './components/BottomNav.jsx'
 import DemoBanner from './components/DemoBanner.jsx'
-import { SHOW_EXTRAS, SHOW_PUBLIC } from './lib/features.js'
+import { SHOW_NEWS, SHOW_PUBLIC } from './lib/features.js'
 import { isPushSupported, refreshStaleSubscription } from './lib/push.js'
 import MoreMenu from './components/MoreMenu.jsx'
 import AppHeader from './components/AppHeader.jsx'
@@ -264,8 +264,8 @@ function Shell() {
   // wide ones (see style.css's 1280px breakpoint) - share a single poll
   // instead of doubling up requests neither of them needs on its own.
   useEffect(() => {
-    // News is a parked extra (see lib/features.js) - don't even poll for it, which also saves the API quota.
-    if (!user || !SHOW_EXTRAS) return
+    // Own switch (SHOW_NEWS, lib/features.js) - when it's off, don't even poll for headlines.
+    if (!user || !SHOW_NEWS) return
     let cancelled = false
     function load() {
       fetchSportsNews()
@@ -406,7 +406,7 @@ function Shell() {
         </a>
         <RouteTitle />
         <ScatteredSportPhotos />
-        {SHOW_EXTRAS && <NewsTickerBar headlines={newsHeadlines} />}
+        {SHOW_NEWS && <NewsTickerBar headlines={newsHeadlines} />}
         {/* Outside .app-shell on purpose: at the desktop breakpoint the shell is
             a flex row (sidebar | content), so a banner inside it becomes its own
             full-height column and leaves a big empty block beside the page. */}
@@ -488,7 +488,7 @@ function Shell() {
             <BottomNav onAddClick={openQuickAdd} />
             <MoreMenu />
           </div>
-          {SHOW_EXTRAS && <NewsSidebar headlines={newsHeadlines} />}
+          {SHOW_NEWS && <NewsSidebar headlines={newsHeadlines} />}
           <RealityCheck />
         </div>
       </BetSlipProvider>

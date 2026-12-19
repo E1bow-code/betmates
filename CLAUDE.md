@@ -130,7 +130,7 @@ default and restorable with one switch each (see `src/lib/features.js`,
 
 - **AI coach (CoachGPT)** - removed entirely. No feature may call a paid LLM
   except Sage, and only when `AI_ENABLED=true`.
-- **Extras** (Achievements, Hall of Fame links, News strip, Fantasy) -
+- **Extras** (Achievements, Hall of Fame links, Explore News + Fantasy tabs) -
   `VITE_SHOW_EXTRAS=true`.
 - **Monetisation** (Slipmates Plus, paid groups) - `VITE_MONETISATION_ENABLED=true`.
   While off, every Plus analytics feature is unlocked for everyone (`hasPlus`).
