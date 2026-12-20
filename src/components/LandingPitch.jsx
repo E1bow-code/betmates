@@ -1,6 +1,10 @@
+import { Link } from 'react-router-dom'
 import { TrackerIcon, SocialIcon, HomeIcon } from './icons/NavIcons.jsx'
+import { TrophyIcon } from './icons/Icons.jsx'
 import LandingPreview from './LandingPreview.jsx'
 import { enterDemo } from '../lib/demoMode.js'
+import { CUPS, cupIsOpen } from '../lib/cup.js'
+import { formatWindow } from '../lib/eventTemplates.js'
 
 // Shown above the sign-up form for a first-time, logged-out visitor (see
 // AuthPage.jsx - only in signup mode, never in signin, so a returning
@@ -27,8 +31,18 @@ const FEATURES = [
 ]
 
 export default function LandingPitch({ onGetStarted }) {
+  const cup = CUPS.find((c) => cupIsOpen(c))
   return (
     <div className="landing-pitch">
+      {cup && (
+        <Link to="/cup" className="landing-cup-callout">
+          <span className="invite-banner-eyebrow icon-row">
+            <TrophyIcon width={14} height={14} /> {cup.name}
+          </span>
+          <strong className="landing-cup-title">Free Boxing Day competition · {formatWindow(cup.startsAt, cup.endsAt)}</strong>
+          <span className="landing-cup-sub">Log football picks, we check them, the board ranks who actually called it. See how it works →</span>
+        </Link>
+      )}
       <h2 className="landing-pitch-title">Your group chat for bets, with a leaderboard that settles the arguments.</h2>
       <p className="landing-pitch-lead">
         Post the slips you've placed and see what everyone backed - nobody has to scroll back through screenshots to work out who

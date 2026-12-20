@@ -6,7 +6,8 @@ import { requestPasswordReset, signInWithGoogle } from '../lib/dataStore.js'
 import { isSupabaseConfigured } from '../lib/supabaseClient.js'
 import { GOOGLE_SIGNIN_ENABLED } from '../lib/features.js'
 import { fetchSportPhoto } from '../api/photoClient.js'
-import { PENDING_REFERRAL_KEY, PENDING_SOURCE_KEY, cleanSource } from '../lib/referral.js'
+import { PENDING_REFERRAL_KEY, readPendingSignupSource, clearPendingSignupSource } from '../lib/referral.js'
+import { suggestEmailCorrection } from '../utils/emailTypo.js'
 import LandingPitch from '../components/LandingPitch.jsx'
 import InviteBanner from '../components/InviteBanner.jsx'
 import { readInviteFromPage, inviteMatchesPending, readMissingInviteFromPage, missingInviteMatchesPending } from '../lib/inviteContext.js'
@@ -77,6 +78,7 @@ export default function AuthPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [googleBusy, setGoogleBusy] = useState(false)
   const [bannerUrl, setBannerUrl] = useState(null)
+  const emailSuggestion = mode === 'signup' ? suggestEmailCorrection(email) : null
 
   useEffect(() => {
     fetchSportPhoto('auth').then(setBannerUrl)
@@ -121,9 +123,9 @@ export default function AuthPage() {
       if (age == null) throw new Error('Please enter a valid date of birth.')
       if (age < 18) throw new Error('You must be 18 or older to use Slipmates.')
       const referredByCode = localStorage.getItem(PENDING_REFERRAL_KEY)
-      const signupSource = cleanSource(localStorage.getItem(PENDING_SOURCE_KEY))
+      const signupSource = readPendingSignupSource()
       localStorage.removeItem(PENDING_REFERRAL_KEY)
-      localStorage.removeItem(PENDING_SOURCE_KEY)
+      clearPendingSignupSource()
       const newUser = await completeProfile({ displayName: displayName || pendingProfile.suggestedName, dob, referredByCode, signupSource })
       analytics.identify(newUser.id)
       analytics.capture('user_signed_up', { referred: !!referredByCode, method: 'google', source: signupSource })
@@ -145,9 +147,9 @@ export default function AuthPage() {
         if (age == null) throw new Error('Please enter a valid date of birth.')
         if (age < 18) throw new Error('You must be 18 or older to use Slipmates.')
         const referredByCode = localStorage.getItem(PENDING_REFERRAL_KEY)
-        const signupSource = cleanSource(localStorage.getItem(PENDING_SOURCE_KEY))
+        const signupSource = readPendingSignupSource()
         localStorage.removeItem(PENDING_REFERRAL_KEY)
-        localStorage.removeItem(PENDING_SOURCE_KEY)
+        clearPendingSignupSource()
         const newUser = await signUp({ email, password, displayName, dob, referredByCode, signupSource })
         analytics.identify(newUser.id)
         analytics.capture('user_signed_up', { referred: !!referredByCode, source: signupSource })
@@ -311,7 +313,12 @@ export default function AuthPage() {
 
           <label className="field">
             <span>Email</span>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+            {emailSuggestion && (
+              <button type="button" className="email-typo-suggest" onClick={() => setEmail(emailSuggestion)}>
+                Did you mean {emailSuggestion}?
+              </button>
+            )}
           </label>
 
           <label className="field">

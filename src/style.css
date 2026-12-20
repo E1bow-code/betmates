@@ -1037,6 +1037,22 @@ body:has([role="dialog"]) .bet-slip-bar { display: none; }
 }
 .landing-trust svg { color: var(--accent); flex-shrink: 0; margin-top: 1px; }
 
+.landing-cup-callout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  margin: 0 0 var(--space-16);
+  padding: var(--space-12) var(--space-14);
+  border: 1px solid var(--accent-dim);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  text-decoration: none;
+  color: inherit;
+  text-align: left;
+}
+.landing-cup-title { font-family: var(--font-display); font-size: 1.15rem; line-height: 1.2; }
+.landing-cup-sub { font-size: var(--text-sm); color: var(--landing-copy); }
 .landing-cta { width: 100%; max-width: 300px; }
 .landing-cta + .landing-cta { margin-top: var(--space-8); }
 .landing-cta-row { display: flex; flex-direction: column; align-items: center; gap: var(--space-8); margin: 0 0 28px; }
@@ -4333,6 +4349,7 @@ button.conversation-row { width: 100%; font: inherit; text-align: left; cursor: 
 }
 .cold-start-title { color: var(--text); font-weight: 700; font-size: var(--text-lg); margin: 0; text-wrap: balance; }
 .cold-start-sub { color: var(--text-dim); font-size: var(--text-base); line-height: 1.5; max-width: 360px; margin: 0; }
+.cold-start-actions .group-invite-actions { justify-content: center; width: 100%; }
 .cold-start-actions {
   display: flex;
   flex-wrap: wrap;
@@ -5547,6 +5564,34 @@ a.btn,
    stay a flex column - overriding its display ran the three lines together on one row. */
 .cup-banner { text-decoration: none; color: inherit; margin: var(--space-8) 0 var(--space-12); }
 .cup-banner .invite-banner-name { font-size: 1.15rem; }
+.cup-public-lead { color: var(--text); font-size: var(--text-lg); line-height: 1.5; margin: 0 0 var(--space-8); }
+.cup-share { margin: var(--space-12) 0; padding: var(--space-14) var(--space-16); border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--surface); }
+.cup-share-label { margin: 0 0 var(--space-8); font-weight: 600; }
+.cup-share-actions, .group-invite-actions { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+.group-created-invite { margin-bottom: var(--space-12); }
+.email-typo-suggest {
+  display: inline;
+  margin-top: var(--space-4);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.scan-junk-warning {
+  margin: var(--space-8) 0;
+  padding: var(--space-10) var(--space-12);
+  border: 1px solid var(--bad-dim);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  background: rgba(var(--bad-rgb), 0.08);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
 
 /* Account -> Pause all notifications. */
 .pause-notifications-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }

@@ -32,11 +32,38 @@ test('the found lines show exactly what was read', () => {
   ])
 })
 
-import { usableScanLines } from './scanReview.js'
+import { usableScanLines, scanJunkWarning } from './scanReview.js'
 
 test('usableScanLines offers game/market/pick lines and leaves out money, prices and furniture', () => {
   const text = 'Bet365\nDouble\n\nArsenal v Chelsea\nMatch Result\nArsenal\n\n2.50\n£10.00\nTotal odds 4.75\nStake £10.00\nReturns £47.50\nArsenal v Chelsea'
   assert.deepEqual(usableScanLines(text), ['Bet365', 'Double', 'Arsenal v Chelsea', 'Match Result', 'Arsenal'])
   assert.deepEqual(usableScanLines(''), [])
   assert.equal(usableScanLines(Array.from({ length: 30 }, (_, i) => `Team ${i} v Other ${i}`).join('\n')).length, 10)
+})
+
+test('a typed-in bet is never treated as scan junk', () => {
+  assert.equal(scanJunkWarning({ scanned: false, event: 'Football', selection: 'Home' }), null)
+})
+
+test('a scan that saved Football or BET BUILDER furniture is flagged', () => {
+  assert.match(scanJunkWarning({ scanned: true, sport: 'football', event: 'Football', market: 'Match Result', selection: 'Home' }), /incomplete or garbled|real fixture/)
+  assert.match(scanJunkWarning({ scanned: true, sport: 'football', event: '© BET BUILDER', market: 'Full Time Result', selection: 'Result: Bayer Leverkusen' }), /incomplete or garbled/)
+  assert.match(scanJunkWarning({ scanned: true, sport: 'football', event: '', market: '', selection: '' }), /incomplete or garbled|real fixture/)
+})
+
+test('a real scanned fixture is left alone', () => {
+  assert.equal(
+    scanJunkWarning({
+      scanned: true,
+      sport: 'football',
+      event: 'Bayer Leverkusen v Eintracht Frankfurt',
+      market: 'Full Time Result',
+      selection: 'Bayer Leverkusen'
+    }),
+    null
+  )
+})
+
+test('a racing scan can be a race name rather than A v B', () => {
+  assert.equal(scanJunkWarning({ scanned: true, sport: 'racing', event: 'King George VI Chase', market: 'Win', selection: 'Galopin Des Champs' }), null)
 })
