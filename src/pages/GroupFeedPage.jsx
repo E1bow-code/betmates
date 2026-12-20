@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { MONETISATION_ENABLED, SHOW_EXTRAS } from '../lib/features.js'
 import { upcomingTemplates } from '../lib/eventTemplates.js'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import * as dataStore from '../lib/dataStore.js'
 import BetCard from '../components/BetCard.jsx'
@@ -35,6 +35,7 @@ import { computeGroupEarnings } from '../utils/groupEarnings.js'
 import { groupSubscribersToCsv, downloadCsv } from '../lib/csvExport.js'
 import { CommentIcon, PencilIcon } from '../components/icons/Icons.jsx'
 import FirstInviteCard from '../components/FirstInviteCard.jsx'
+import GroupInviteActions from '../components/GroupInviteActions.jsx'
 import { isDemoMode } from '../lib/demoMode.js'
 import { scrollBelowPinned } from '../lib/scrollBelowPinned.js'
 import { useToast } from '../context/ToastContext.jsx'
@@ -48,6 +49,7 @@ const firstInviteKey = (groupId) => `slipmates:firstInviteDismissed:${groupId}`
 
 export default function GroupFeedPage() {
   const { id } = useParams()
+  const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -101,6 +103,8 @@ export default function GroupFeedPage() {
       return false
     }
   })
+  // GroupsHomePage navigates here with { justCreated: true } so the invite step is the first thing the creator sees.
+  const [justCreated, setJustCreated] = useState(() => Boolean(location.state?.justCreated))
 
   // Remember the group so opening the app lands back here.
   useEffect(() => {
@@ -509,10 +513,23 @@ export default function GroupFeedPage() {
           {error && <div className="error">Hmm, couldn't load this group: {error}</div>}
           {!error && items === null && <div className="loading">Catching up on the feed…</div>}
 
+          {justCreated && group && (
+            <section className="first-invite group-created-invite" aria-label="Invite mates to your new group">
+              <p className="first-invite-title">Group created - invite your mates</p>
+              <p className="first-invite-body">
+                A group of one has nothing to rank. Send the invite now so they land straight in "{group.name}" after they sign up.
+              </p>
+              <GroupInviteActions group={group} />
+              <button type="button" className="btn btn-ghost" onClick={() => setJustCreated(false)}>
+                I'll invite them later
+              </button>
+            </section>
+          )}
+
           {group && <PushPrompt hasActivity />}
 
-          {isCreator && members.length <= 1 && items && items.length > 0 && !firstInviteDismissed && (
-            <FirstInviteCard group={group} onInvite={handleShareInvite} shareStatus={shareStatus} onDismiss={dismissFirstInvite} />
+          {isCreator && members.length <= 1 && items && items.length > 0 && !firstInviteDismissed && !justCreated && (
+            <FirstInviteCard group={group} onDismiss={dismissFirstInvite} />
           )}
 
           {boardPosts && boardPosts.length > 0 && <WinnerOfTheWeek posts={boardPosts} memberNames={memberNames} currentUserId={user.id} onOpenStandings={() => openStandings('week')} />}
@@ -536,6 +553,7 @@ export default function GroupFeedPage() {
               memberCount={members.length}
               onInvite={handleShareInvite}
               shareStatus={shareStatus}
+              hideInvite={justCreated}
             />
           )}
 

@@ -11,7 +11,7 @@ import { SPORT_LABEL } from '../lib/sportsConfig.js'
 import { parseOddsInput } from '../utils/oddsFormat.js'
 import { groupLegsByEvent } from '../utils/betSlipOcr.js'
 import { setBetEvent, setBetLeg, removeBetLeg, splitBetLeg, canMergeUp, mergeBetUp, separateBetsProblem } from '../utils/separateBets.js'
-import { selectionChecks, foundLines, usableScanLines } from '../utils/scanReview.js'
+import { selectionChecks, foundLines, usableScanLines, scanJunkWarning } from '../utils/scanReview.js'
 import { scanSlipImages } from '../lib/slipScan.js'
 import { parseBetLink, importFromLink, betLinkKey } from '../lib/betLinks.js'
 import { detectLossChasing } from '../utils/lossChasing.js'
@@ -216,6 +216,17 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
   }
 
   const odds = parseOddsInput(oddsInput)
+  // Only after a scan: typed-in bets can be anything the person meant. A scan that filled "Football" or
+  // "© BET BUILDER" is OCR furniture, and saving it silently is how junk slips landed on the board.
+  const junkWarning = scanJunkWarning({
+    scanned: Boolean(scanReview),
+    sport,
+    event,
+    market,
+    selection,
+    extraLegs,
+    bets
+  })
   // The typed event/market/selection fields: shown once something is in them (picked, scanned or typed) or on request.
   // A first leg that came from the picker and hasn't been edited since is shown as a card under the picker, not as three
   // typed boxes (which made a picked bet look like something you had to type).
@@ -579,6 +590,10 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
       setError(problem)
       return
     }
+    if (junkWarning) {
+      setError(junkWarning)
+      return
+    }
     const parsed = bets.map((b) => ({ ...b, event: b.event.trim(), legs: b.legs.map((l) => ({ market: l.market.trim(), selection: l.selection.trim() })), price: parseOddsInput(b.odds), stakeN: b.stake ? Number(b.stake) : null }))
     const missing = parsed.findIndex((b) => !b.price)
     if (missing !== -1) {
@@ -738,6 +753,10 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
     const filledExtras = extraLegs.filter((l) => l.event.trim() || l.market.trim() || l.selection.trim())
     if (!event.trim() || !market.trim() || !selection.trim() || filledExtras.some((l) => !l.event.trim() || !l.market.trim() || !l.selection.trim())) {
       setError(filledExtras.length ? 'Fill in the event, market and selection for every leg.' : 'Fill in the event, market and selection.')
+      return
+    }
+    if (junkWarning) {
+      setError(junkWarning)
       return
     }
     if (!odds) {
@@ -1225,6 +1244,11 @@ export default function ManualEntrySheet({ userId, onClose, onSaved, preferredGr
                   </span>
                 </label>
               ) : null}
+            </div>
+          )}
+          {junkWarning && (
+            <div className="scan-junk-warning" role="status">
+              {junkWarning}
             </div>
           )}
           {error && <div className="auth-error">{error}</div>}

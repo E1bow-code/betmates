@@ -1,4 +1,5 @@
 import { useQuickAdd } from '../context/QuickAddContext.jsx'
+import GroupInviteActions from './GroupInviteActions.jsx'
 
 // The cold-start state for a group feed with no bets yet. A brand-new group is
 // make-or-break: land a member on a dead feed and they bounce. So instead of a
@@ -6,7 +7,7 @@ import { useQuickAdd } from '../context/QuickAddContext.jsx'
 // going - post the first slip, and pull more mates in - with the emphasis
 // keyed to whether they're still on their own. `onInvite` reuses the page's
 // existing share-invite handler (shareOrCopy + groupInviteUrl).
-export default function GroupColdStart({ group, memberCount, onInvite, shareStatus }) {
+export default function GroupColdStart({ group, memberCount, onInvite, shareStatus, hideInvite = false }) {
   const quickAdd = useQuickAdd()
   const soloish = (memberCount ?? 0) <= 1
   // The log-a-bet sheet, not the Odds tab: the usual newcomer has already placed a bet
@@ -27,9 +28,7 @@ export default function GroupColdStart({ group, memberCount, onInvite, shareStat
       <div className="cold-start-actions">
         {soloish ? (
           <>
-            <button className="btn btn-primary" type="button" onClick={onInvite}>
-              Send the invite
-            </button>
+            {!hideInvite && <GroupInviteActions group={group} />}
             <button className="btn btn-secondary" type="button" onClick={logFirst}>
               Share the first slip
             </button>

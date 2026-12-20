@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { cleanReferralCode, cleanSource, creatorLink, kitCaptions, CHANNELS } from './referral.js'
+import { cleanReferralCode, cleanSource, creatorLink, kitCaptions, CHANNELS, sourceFromSearch } from './referral.js'
 
 test('referral codes and channel tags only accept safe shapes', () => {
   assert.equal(cleanReferralCode('ab12cd'), 'AB12CD')
@@ -34,4 +34,12 @@ test('every caption carries the 18+ line, the league and never promises winnings
 
 test('channel keys are valid tags', () => {
   for (const c of CHANNELS) assert.equal(cleanSource(c.key), c.key)
+})
+
+test('src wins over utm_source, and either one is captured', () => {
+  assert.equal(sourceFromSearch('?src=cup'), 'cup')
+  assert.equal(sourceFromSearch('?utm_source=whatsapp'), 'whatsapp')
+  assert.equal(sourceFromSearch('?src=tiktok&utm_source=google'), 'tiktok')
+  assert.equal(sourceFromSearch('?utm_source=bad tag'), null)
+  assert.equal(sourceFromSearch(''), null)
 })

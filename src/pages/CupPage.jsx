@@ -12,6 +12,7 @@ import Avatar from '../components/Avatar.jsx'
 import UserLink from '../components/UserLink.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { CrownIcon, TrophyIcon } from '../components/icons/Icons.jsx'
+import CupShareButton from '../components/CupShareButton.jsx'
 
 const cup = CUPS[0]
 
@@ -87,6 +88,8 @@ export default function CupPage() {
       <p className="hint">
         {formatWindow(cup.startsAt, cup.endsAt)} · free to enter · football · 18+ only. It never takes bets or money - it only ranks picks.
       </p>
+
+      <CupShareButton />
 
       {winner && (
         <div className="report-card">

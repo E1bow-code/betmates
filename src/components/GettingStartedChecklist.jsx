@@ -4,6 +4,7 @@ import { useQuickAdd } from '../context/QuickAddContext.jsx'
 import * as dataStore from '../lib/dataStore.js'
 import { SHOW_PUBLIC } from '../lib/features.js'
 import { computeOnboardingSteps } from '../utils/onboardingSteps.js'
+import { CUPS, cupIsOpen } from '../lib/cup.js'
 import { CheckIcon, ArrowUpRightIcon } from './icons/Icons.jsx'
 
 const DISMISSED_KEY = 'betmates:gettingStartedDismissed'
@@ -41,7 +42,14 @@ export default function GettingStartedChecklist({ user, entries }) {
   // Hold space until we know all three signals, then only render while the
   // user is new, undismissed, and has something left to do.
   if (dismissed || !isNew || signals === null) return null
-  const { steps, doneCount, total, complete } = computeOnboardingSteps({ hasBet, ...signals, includeFollow: SHOW_PUBLIC })
+  const cup = CUPS.find((c) => cupIsOpen(c))
+  const { steps, doneCount, total, complete } = computeOnboardingSteps({
+    hasBet,
+    ...signals,
+    includeFollow: SHOW_PUBLIC,
+    includeCup: Boolean(cup),
+    joinedCup: cup ? dataStore.hasJoinedCup(cup.key) : false
+  })
   if (complete) return null
 
   function dismiss() {
@@ -82,8 +90,8 @@ export default function GettingStartedChecklist({ user, entries }) {
                 </button>
               ) : (
                 <Link
-                  to={step.key === 'group' ? '/groups' : '/explore'}
-                  className="btn btn-ghost btn-small getting-started-cta"
+                  to={step.key === 'cup' ? '/cup' : step.key === 'group' ? '/groups' : '/explore'}
+                  className={`btn btn-small getting-started-cta ${step.key === 'cup' ? 'btn-primary' : 'btn-ghost'}`}
                 >
                   {step.cta} <ArrowUpRightIcon width={13} height={13} />
                 </Link>
