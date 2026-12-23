@@ -64,6 +64,7 @@ const AdminErrorLogsPage = lazy(() => import('./pages/AdminErrorLogsPage.jsx'))
 const AdminSuggestionsPage = lazy(() => import('./pages/AdminSuggestionsPage.jsx'))
 const TipsterKitPage = lazy(() => import('./pages/TipsterKitPage.jsx'))
 const CupPage = lazy(() => import('./pages/CupPage.jsx'))
+const CupPublicPage = lazy(() => import('./pages/CupPublicPage.jsx'))
 const AdminAnalyticsPage = lazy(() => import('./pages/AdminAnalyticsPage.jsx'))
 const AgentHqPage = lazy(() => import('./pages/AgentHqPage.jsx'))
 const DirectMessagePage = lazy(() => import('./pages/DirectMessagePage.jsx'))
@@ -73,7 +74,8 @@ import NewsTickerBar from './components/NewsTickerBar.jsx'
 import ScatteredSportPhotos from './components/ScatteredSportPhotos.jsx'
 import NewsSidebar from './components/NewsSidebar.jsx'
 import { fetchSportsNews } from './api/newsClient.js'
-import { PENDING_REFERRAL_KEY, PENDING_SOURCE_KEY, cleanReferralCode, cleanSource } from './lib/referral.js'
+import { PENDING_REFERRAL_KEY, PENDING_SOURCE_KEY, cleanReferralCode, cleanSource, captureSignupSourceFromSearch } from './lib/referral.js'
+import { PENDING_CUP_KEY } from './lib/cupShare.js'
 import { installSheetA11y } from './lib/sheetA11y.js'
 
 const NEWS_REFRESH_MS = 10 * 60 * 1000
@@ -184,12 +186,16 @@ function HomeRedirect() {
     handled.current = true
     const pendingJoin = localStorage.getItem(PENDING_JOIN_KEY)
     const pendingChallenge = localStorage.getItem(PENDING_CHALLENGE_KEY)
+    const pendingCup = localStorage.getItem(PENDING_CUP_KEY)
     if (pendingJoin) {
       localStorage.removeItem(PENDING_JOIN_KEY)
       navigate(`/join/${pendingJoin}`, { replace: true })
     } else if (pendingChallenge) {
       localStorage.removeItem(PENDING_CHALLENGE_KEY)
       navigate(`/challenge/${pendingChallenge}`, { replace: true })
+    } else if (pendingCup) {
+      localStorage.removeItem(PENDING_CUP_KEY)
+      navigate('/cup', { replace: true })
     } else if (!user) {
       navigate('/dashboard', { replace: true })
     } else {
@@ -253,6 +259,13 @@ function Shell() {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [location.pathname])
+
+  // ?src= / ?utm_source= used to be read only on /r/:code and /join/:code, so a
+  // visit to / or /cup left signup_source empty. Capture on every route and keep
+  // the tag until sign-up consumes it.
+  useEffect(() => {
+    captureSignupSourceFromSearch(location.search)
+  }, [location.search])
 
   // Give every bottom-sheet modal dialog semantics + focus management in one
   // place (see lib/sheetA11y.js) - the sheets hand-roll identical markup with
@@ -350,6 +363,7 @@ function Shell() {
           <Route path="/u/:code" element={<PublicProfilePage />} />
           <Route path="/user/:id" element={<PublicProfilePage />} />
           <Route path="/hall-of-fame" element={<HallOfFamePage />} />
+          <Route path="/cup" element={<CupPublicPage />} />
           <Route path="*" element={<AuthPage />} />
         </Routes>
       </Suspense>

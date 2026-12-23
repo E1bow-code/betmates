@@ -21,7 +21,8 @@ const EXACT = {
   '/messages': 'Messages',
   '/hall-of-fame': 'Hall of Fame',
   '/legal': 'Legal',
-  '/help': 'Help'
+  '/help': 'Help',
+  '/cup': 'Festive Cup'
 }
 // Longest prefix wins, so '/odds/football/x' -> 'Odds', '/messages/123' ->
 // 'Messages', '/u/CODE' -> 'Profile'.

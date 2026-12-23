@@ -18,6 +18,56 @@ export function cleanSource(raw) {
   return /^[a-z0-9_-]{1,24}$/.test(src) ? src : null
 }
 
+// ?src= is the in-app tag (Tipster Kit, Cup invites). ?utm_source= is what ads and some share tools
+// append. Prefer src when both are present so a creator's own tag isn't overwritten by a generic UTM.
+export function sourceFromSearch(search) {
+  const params = new URLSearchParams(typeof search === 'string' ? search : '')
+  return cleanSource(params.get('src')) || cleanSource(params.get('utm_source'))
+}
+
+function safeStorage() {
+  try {
+    return localStorage
+  } catch {
+    return null
+  }
+}
+
+// Keep the tag until sign-up finishes. A later tagged link replaces an earlier one (last tagged visit
+// wins); navigating to a page with no tag leaves the stored value alone.
+export function persistSignupSource(src) {
+  const cleaned = cleanSource(src)
+  if (!cleaned) return null
+  try {
+    safeStorage()?.setItem(PENDING_SOURCE_KEY, cleaned)
+  } catch {
+    /* storage blocked - sign-up still works, just without the tag */
+  }
+  return cleaned
+}
+
+export function captureSignupSourceFromSearch(search) {
+  const src = sourceFromSearch(search)
+  if (src) persistSignupSource(src)
+  return src
+}
+
+export function readPendingSignupSource() {
+  try {
+    return cleanSource(safeStorage()?.getItem(PENDING_SOURCE_KEY))
+  } catch {
+    return null
+  }
+}
+
+export function clearPendingSignupSource() {
+  try {
+    safeStorage()?.removeItem(PENDING_SOURCE_KEY)
+  } catch {
+    /* ignore */
+  }
+}
+
 // Where a creator posts. `key` is what ends up on the sign-up (profiles.signup_source).
 export const CHANNELS = [
   { key: 'tiktok', label: 'TikTok' },

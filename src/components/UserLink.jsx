@@ -8,9 +8,10 @@ import { Link } from 'react-router-dom'
 // avatar and a name as separate siblings rather than adjacent, so keeping
 // this single-purpose lets each call site decide what's inside the link.
 export default function UserLink({ id, displayName, className, children }) {
-  if (!id) return <span className={className}>{children ?? displayName}</span>
+  const linkClass = className ? `user-link ${className}` : 'user-link'
+  if (!id) return <span className={linkClass}>{children ?? displayName}</span>
   return (
-    <Link to={`/user/${id}`} className={className}>
+    <Link to={`/user/${id}`} className={linkClass}>
       {children ?? displayName}
     </Link>
   )

@@ -44,3 +44,15 @@ test('computeOnboardingSteps drops the follow step when stranger surfaces are pa
   assert.deepEqual(friendsOnly.steps.map((s) => s.key), ['group', 'bet'])
   assert.equal(friendsOnly.complete, true)
 })
+
+test('the Festive Cup is a solo first step while a cup is open', () => {
+  const open = computeOnboardingSteps({ hasBet: false, inGroup: false, includeCup: true, joinedCup: false })
+  assert.deepEqual(
+    open.steps.map((s) => s.key),
+    ['cup', 'group', 'bet', 'follow']
+  )
+  assert.equal(open.steps[0].done, false)
+  const joined = computeOnboardingSteps({ hasBet: false, inGroup: false, includeCup: true, joinedCup: true })
+  assert.equal(joined.steps.find((s) => s.key === 'cup').done, true)
+  assert.equal(joined.doneCount, 1)
+})

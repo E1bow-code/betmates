@@ -28,6 +28,72 @@ export function foundLines(/** @type {ScanGuess} */ guess) {
   return out
 }
 
+const GENERIC_EVENT = /^(football|soccer|ufc|mma|boxing|racing|tennis|golf|cricket|basketball|multi|sport)$/i
+const JUNK_TEXT = /©|®|\(c\)|bet\s*builder|reuse selections|early payout|sub on play on|placeholder|lorem ipsum|all rights reserved/i
+const FIXTURE_SPLIT = /\s+(?:v|vs\.?|versus)\s+/i
+
+function letterCount(value) {
+  return (String(value ?? '').match(/[a-z]/gi) || []).length
+}
+
+function looksGarbled(value) {
+  const s = String(value ?? '').trim()
+  if (!s) return true
+  if (letterCount(s) < 2) return true
+  const junk = (s.match(/[^a-z0-9\s.'’+/-]/gi) || []).length
+  return junk / s.length > 0.35
+}
+
+function looksLikeFixture(event) {
+  const parts = String(event ?? '')
+    .split(FIXTURE_SPLIT)
+    .map((p) => p.trim())
+    .filter(Boolean)
+  return parts.length === 2 && parts.every((p) => letterCount(p) >= 2 && !GENERIC_EVENT.test(p) && !JUNK_TEXT.test(p))
+}
+
+function fieldIsJunk(value) {
+  const s = String(value ?? '').trim()
+  if (!s) return true
+  if (GENERIC_EVENT.test(s)) return true
+  if (JUNK_TEXT.test(s)) return true
+  return looksGarbled(s)
+}
+
+/**
+ * After a scan, say whether the filled-in game/pick looks like OCR junk rather than a real slip.
+ * Used to warn before save - a Bet365 builder that only yielded "© BET BUILDER" or "Football"
+ * should not land on the board as if it were a real fixture.
+ * @param {{sport?: string, event?: string, market?: string, selection?: string, extraLegs?: Array<{event?: string, market?: string, selection?: string}>, bets?: Array<{event?: string, legs?: Array<{market?: string, selection?: string}>}>|null, scanned?: boolean}} draft
+ * @returns {string|null}
+ */
+export function scanJunkWarning(draft = {}) {
+  if (!draft.scanned) return null
+  const sport = draft.sport ?? 'football'
+  /** @type {Array<{event?: string, market?: string, selection?: string}>} */
+  const rows = []
+  if (draft.bets?.length) {
+    for (const bet of draft.bets) {
+      const legs = bet.legs?.length ? bet.legs : [{}]
+      for (const leg of legs) rows.push({ event: bet.event, market: leg.market, selection: leg.selection })
+    }
+  } else {
+    rows.push({ event: draft.event, market: draft.market, selection: draft.selection })
+    for (const leg of draft.extraLegs ?? []) rows.push(leg)
+  }
+
+  for (const row of rows) {
+    if (fieldIsJunk(row.event) || fieldIsJunk(row.selection) || (row.market && fieldIsJunk(row.market))) {
+      return 'This scan looks incomplete or garbled. Check the game and pick, and edit anything that isn\'t right, before saving.'
+    }
+    // Football (the default, and what Bet365 builders are) needs two sides. A race or a fight can be a single name.
+    if ((sport === 'football' || sport === 'multi') && !looksLikeFixture(row.event)) {
+      return 'This scan didn\'t pick up a real fixture. Check the game and pick, and edit them before saving.'
+    }
+  }
+  return null
+}
+
 // Lines from a scan that could be a game, market or pick (not money, not a bare price), for the tap-to-use chips: when a
 // scan reads the odds and stake but not the game, the text is still on the slip - let the person tap it into the boxes
 // rather than retype it. Nothing is guessed: a line only goes where they tap it.

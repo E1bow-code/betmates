@@ -7,6 +7,9 @@ import * as dataStore from '../lib/dataStore.js'
 // failure mode routine rather than exotic: a user holding a cached
 // index.html from the previous deploy navigates, the app asks for a chunk
 // whose hashed filename no longer exists, and the dynamic import rejects.
+// iOS Safari and Brave report the same stale-chunk miss as a MIME-type error
+// ("not a valid JavaScript MIME type") when the host returns index.html for
+// the missing hashed file.
 // React has no way to recover from that on its own - without a boundary it
 // unmounts the whole tree and leaves a blank page, on what is really just a
 // stale tab.
@@ -21,7 +24,9 @@ function isChunkLoadError(error) {
   const message = String(error?.message ?? '')
   return (
     error?.name === 'ChunkLoadError' ||
-    /Loading chunk|Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed/i.test(message)
+    /Loading chunk|Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|not a valid JavaScript MIME type|Expected a JavaScript module script/i.test(
+      message
+    )
   )
 }
 
